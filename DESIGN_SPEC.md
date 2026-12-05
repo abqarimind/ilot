@@ -9,6 +9,7 @@ Ce document sert de référence pour la refonte de l’Atelier, puis de l’îlo
 - L’Atelier suit l’apparence du système, sans réglage propre à l’app (`dark-mode.md` › « Avoid offering an app-specific appearance setting »).
 - L’îlot reste noir. Il prolonge l’encoche matérielle : ce n’est pas une couche de contrôles posée sur du contenu.
 - Les composants système portent la navigation et les contrôles. L’identité tient dans trois choses : un moment signature par écran, la règle de l’ambre et la voix française en « tu ».
+- L’icône dit la même chose : l’îlot noir au centre (toi), les anneaux des projets en étapes autour, comme des ronds dans l’eau, et une seule étape en ambre, celle qui t’attend. Source dans `Resources/Logo/`, `make icon` la redessine.
 
 ## 2. Couleur
 
@@ -240,6 +241,5 @@ Le travail se fait sur la branche `design/atelier-natif`, ouverte une fois le co
 - `DurationDial` est partagé entre l’îlot et l’Atelier.
 
 **Hors périmètre**
-- L’icône de l’app : elle demande un designer ou Icon Composer, jamais un dessin généré.
 - La localisation.
 - Les règles qui vivent dans des vues non réécrites.
