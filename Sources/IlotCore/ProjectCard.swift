@@ -26,10 +26,13 @@ public enum ProjectAudience: String, Codable, Sendable, CaseIterable {
     }
   }
 
-  /// Proposé tant que l’utilisateur n’a pas choisi : agence si le projet est dans `~/dev` (ses outils) ou si son client est
+  /// Proposé tant que l’utilisateur n’a pas choisi : agence si le projet est dans `~/dev` (ses outils), dans un dossier
+  /// d’école ou si son client est
   /// l’une de ses marques ; client sinon.
   public static func proposed(root: String, client: String?, agencyBrands: [String], home: String) -> ProjectAudience {
     if root.hasPrefix(home + "/dev/") { return .agency }
+    // L’école, c’est ma propre activité : elle se range avec ~/dev, pas parmi les clients.
+    if ProjectPaths.groupFolder(ofRoot: root, home: home) != nil { return .agency }
     if let client = client?.trimmingCharacters(in: .whitespaces), !client.isEmpty {
       // Casse, accents et ponctuation ignorés : « Domaine Étoilé » = « domaine-etoile ».
       let key = Playbook.slug(client)

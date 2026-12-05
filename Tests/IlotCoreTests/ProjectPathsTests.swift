@@ -143,3 +143,14 @@ func `the client is the first folder after a container`(path: String, client: St
   #expect(ProjectPaths.gitdir(fromGitFile: "gitdir:../.git/modules/y") == "../.git/modules/y")
   #expect(ProjectPaths.gitdir(fromGitFile: "autre chose") == nil)
 }
+
+@Test(arguments: [
+  ("/Desktop/school/2026-2027/algo-tp3", "school"),
+  ("/Desktop/School/CV/site", "School"),
+  ("/Documents/École/L3/projet-web", "École"),
+  ("/Documents/ecole/projet-c", "ecole"),
+  ("/Desktop/school", nil),
+])
+func `a school folder is a group of its own`(path: String, client: String?) {
+  #expect(ProjectPaths.client(ofRoot: home + path, home: home) == client)
+}

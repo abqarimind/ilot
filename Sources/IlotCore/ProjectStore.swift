@@ -44,6 +44,19 @@ public struct ProjectStore: Codable, Equatable, Sendable {
     return changed
   }
 
+  /// Client deviné d’après le chemin pour les fiches sans client que l’utilisateur n’a pas touchées : une règle ajoutée
+  /// après la découverte d’un projet s’applique aussi à lui. Renvoie vrai si une fiche a changé.
+  @discardableResult
+  public mutating func refreshClients(home: String) -> Bool {
+    var changed = false
+    for index in cards.indices where cards[index].clientIsProposed && cards[index].client == nil {
+      guard let client = ProjectPaths.client(ofRoot: cards[index].root, home: home) else { continue }
+      cards[index].client = knownSpelling(of: client)
+      changed = true
+    }
+    return changed
+  }
+
   /// Agence ou client, proposé pour chaque fiche que l’utilisateur n’a pas tranchée. Renvoie vrai si une fiche a changé.
   @discardableResult
   public mutating func refreshAudiences(agencyBrands: [String], home: String) -> Bool {

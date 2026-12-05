@@ -94,11 +94,13 @@ final class AtelierController: AtelierActions {
     discover()
   }
 
-  /// Agence ou client, proposé d’après « Mes marques » pour chaque fiche que l’utilisateur n’a pas tranchée.
+  /// Client et agence ou client, proposés d’après le chemin et « Mes marques » pour chaque fiche que l’utilisateur n’a pas tranchée.
   @discardableResult
   private func refreshAudiences() -> Bool {
     let brands = Preferences.load(from: files.preferences).agencyBrands
-    return store.refreshAudiences(agencyBrands: brands, home: FileManager.default.homeDirectoryForCurrentUser.path)
+    let home = FileManager.default.homeDirectoryForCurrentUser.path
+    let clients = store.refreshClients(home: home)
+    return store.refreshAudiences(agencyBrands: brands, home: home) || clients
   }
 
   /// Seule l’empreinte des sessions (identité, phase, depuis quand) est observée, pas chaque évènement.
