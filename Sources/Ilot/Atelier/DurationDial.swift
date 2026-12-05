@@ -10,6 +10,8 @@ struct DurationDial: View {
   let values: [Int]
   @Binding var minutes: Int
   var tint: Color
+  /// Couleur des crans au-delà du repère : blanc dans l’îlot (toujours noir), le texte du système dans l’Atelier.
+  var rest: Color = .white
   /// Écart entre deux crans.
   var spacing: CGFloat = 16
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -55,20 +57,20 @@ struct DurationDial: View {
       var tick = Path()
       tick.move(to: CGPoint(x: x, y: baseline - height))
       tick.addLine(to: CGPoint(x: x, y: baseline))
-      context.stroke(tick, with: .color(lit ? tint : Color.white.opacity(0.32)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+      context.stroke(tick, with: .color(lit ? tint : rest.opacity(0.32)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
       // Demi-cran entre deux valeurs : la règle reste dense, comme celle du minuteur.
       if i < values.count - 1 {
         let half = x + spacing / 2
         var minor = Path()
         minor.move(to: CGPoint(x: half, y: baseline - 7))
         minor.addLine(to: CGPoint(x: half, y: baseline))
-        context.stroke(minor, with: .color(half <= center ? tint.opacity(0.55) : Color.white.opacity(0.18)),
+        context.stroke(minor, with: .color(half <= center ? tint.opacity(0.55) : rest.opacity(0.18)),
                        style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
       }
       if labelled {
         let text = Text(DurationScale.label(values[i]))
           .font(.system(size: 10, weight: .semibold).monospacedDigit())
-          .foregroundStyle(lit ? tint : Color.white.opacity(0.45))
+          .foregroundStyle(lit ? tint : rest.opacity(0.55))
         context.draw(text, at: CGPoint(x: x, y: 7), anchor: .center)
       }
     }
@@ -107,7 +109,9 @@ struct DurationDial: View {
 
   private func step(_ delta: Int) {
     let next = min(max(index + delta, 0), values.count - 1)
-    withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) { minutes = values[next] }
+    withAnimation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.3, dampingFraction: 0.82)) {
+      minutes = values[next]
+    }
   }
 }
 
@@ -116,6 +120,7 @@ struct DurationReadout: View {
   let minutes: Int
   var size: CGFloat = 30
   var color: Color
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     Text(IslandText.duration(seconds: TimeInterval(minutes * 60)))
@@ -123,7 +128,7 @@ struct DurationReadout: View {
       .monospacedDigit()
       .foregroundStyle(color)
       .contentTransition(.numericText(value: Double(minutes)))
-      .animation(.snappy(duration: 0.22), value: minutes)
+      .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: minutes)
       .lineLimit(1)
   }
 }

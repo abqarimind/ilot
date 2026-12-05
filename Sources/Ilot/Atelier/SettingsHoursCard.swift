@@ -10,9 +10,9 @@ struct HoursCard: View {
   var body: some View {
     settingsCard("Horaires souhaités", detail: total) {
       Text("La fin proposée d’une séance, et la mesure de ta semaine.")
-        .font(Typo.small)
-        .foregroundStyle(Tone.tertiary)
-      VStack(spacing: 6) {
+        .font(Typo.secondary)
+        .foregroundStyle(Tone.secondary)
+      VStack(spacing: Space.s) {
         ForEach(0..<7, id: \.self) { index in
           row(index)
         }
@@ -27,36 +27,36 @@ struct HoursCard: View {
 
   private func row(_ index: Int) -> some View {
     let hours = state.preferences.workHours.days[index]
-    return HStack(spacing: 10) {
+    return HStack(spacing: Space.m) {
       Toggle(isOn: Binding(get: { hours != nil }, set: { on in
         update(index, on ? DayHours(start: 9 * 60, end: 18 * 60) : nil)
       })) {
         Text(Self.names[index])
           .font(Typo.body)
-          .foregroundStyle(hours == nil ? Tone.tertiary : Tone.primary)
+          .foregroundStyle(hours == nil ? Tone.secondary : Tone.primary)
           .frame(width: 76, alignment: .leading)
       }
-      .toggleStyle(AtelierSwitchStyle())
-      .frame(width: 124)
-      Spacer(minLength: 4)
+      .toggleStyle(.switch)
+      .frame(width: 132, alignment: .leading)
+      Spacer(minLength: Space.xs)
       if let hours {
-        TimeStepper(label: clock(hours.start),
-                    decrement: { update(index, DayHours(start: max(0, hours.start - Self.step), end: hours.end)) },
-                    increment: { update(index, DayHours(start: min(hours.end - Self.step, hours.start + Self.step), end: hours.end)) },
-                    canDecrement: hours.start > 0)
+        ValueStepper(label: clock(hours.start), accessibilityLabel: Self.names[index] + ", début",
+                     decrement: { update(index, DayHours(start: max(0, hours.start - Self.step), end: hours.end)) },
+                     increment: { update(index, DayHours(start: min(hours.end - Self.step, hours.start + Self.step), end: hours.end)) },
+                     canDecrement: hours.start > 0, canIncrement: hours.start + Self.step < hours.end)
         Text("à")
-          .font(Typo.small)
-          .foregroundStyle(Tone.tertiary)
+          .font(Typo.secondary)
+          .foregroundStyle(Tone.secondary)
           .fixedSize()
-        TimeStepper(label: clock(hours.end),
-                    decrement: { update(index, DayHours(start: hours.start, end: max(hours.start + Self.step, hours.end - Self.step))) },
-                    increment: { update(index, DayHours(start: hours.start, end: min(24 * 60, hours.end + Self.step))) },
-                    canDecrement: hours.end - Self.step > hours.start)
+        ValueStepper(label: clock(hours.end), accessibilityLabel: Self.names[index] + ", fin",
+                     decrement: { update(index, DayHours(start: hours.start, end: max(hours.start + Self.step, hours.end - Self.step))) },
+                     increment: { update(index, DayHours(start: hours.start, end: min(24 * 60, hours.end + Self.step))) },
+                     canDecrement: hours.end - Self.step > hours.start, canIncrement: hours.end < 24 * 60)
       } else {
         Text("Pas de travail prévu")
-          .font(Typo.small)
-          .foregroundStyle(Tone.quaternary)
-          .frame(height: 32)
+          .font(Typo.secondary)
+          .foregroundStyle(Tone.secondary)
+          .frame(height: 28)
       }
     }
   }
@@ -81,12 +81,13 @@ struct AgencyBrandsCard: View {
 
   var body: some View {
     settingsCard("Mes marques", detail: "côté Agence") {
-      VStack(alignment: .leading, spacing: 8) {
-        AtelierField(placeholder: "Le nom de ton agence, de tes marques…", text: $text, isStatic: state.isStatic,
-                     onCommit: commit)
+      VStack(alignment: .leading, spacing: Space.s) {
+        TextField("Le nom de ton agence, de tes marques…", text: $text)
+          .textFieldStyle(.roundedBorder)
+          .onSubmit(commit)
         Text("Séparées par des virgules. Un projet de l’une de ces marques, ou rangé dans ~/dev, va côté « Agence » ; tu peux toujours le changer dans sa fiche.")
-          .font(Typo.caption)
-          .foregroundStyle(Tone.tertiary)
+          .font(Typo.legend)
+          .foregroundStyle(Tone.secondary)
           .fixedSize(horizontal: false, vertical: true)
       }
     }

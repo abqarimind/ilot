@@ -8,7 +8,7 @@ struct ProjectDetailPage: View {
   let item: ProjectItem
 
   var body: some View {
-    PageScaffold(isStatic: state.isStatic) {
+    PageScaffold {
       NextGateCard(state: state, item: item)
       CardSheet(state: state, card: item.card)
       IntentCard(state: state, card: item.card)
@@ -16,20 +16,20 @@ struct ProjectDetailPage: View {
     }
     .frame(maxWidth: 820, alignment: .topLeading)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    // La pile de navigation pose son propre fond : celui de la marque repasse dessous.
-    .background { Tone.background.ignoresSafeArea() }
     // Une fiche par projet : changer de projet repart de la fiche enregistrée.
     .id(item.card.root)
     .navigationTitle(item.card.name)
     .navigationSubtitle(subtitle)
     .inspector(isPresented: $state.showsInspector) {
-      AtelierScroll(isStatic: state.isStatic) {
-        VStack(spacing: 14) {
+      ScrollView(.vertical) {
+        VStack(alignment: .leading, spacing: Space.l) {
           ProjectReviewCard(state: state, item: item)
+          Divider()
           ProjectActivityCard(state: state, item: item)
+          Divider()
           DesktopSessionsCard(state: state, item: item)
         }
-        .padding(14)
+        .padding(Space.l)
       }
       .inspectorColumnWidth(min: 280, ideal: 310, max: 380)
     }
@@ -47,7 +47,7 @@ struct ProjectDetailPage: View {
           state.showsInspector = true
           state.actions?.requestProjectReview(root: item.card.root)
         } label: {
-          Label("Où on en est", systemImage: "sparkles")
+          Label("Où on en est", systemImage: "text.magnifyingglass")
         }
         .help("Faire le point du projet avec l’IA")
         Menu {

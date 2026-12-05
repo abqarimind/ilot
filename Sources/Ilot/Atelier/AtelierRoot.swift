@@ -14,15 +14,11 @@ struct AtelierRoot: View {
     } detail: {
       detail
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        // Le fond de marque passe sous la barre d’outils : le verre du système flotte au-dessus du contenu.
-        .background { Tone.background.ignoresSafeArea() }
-        .foregroundStyle(Tone.primary)
     }
     .toolbar {
       ToolbarItem(placement: .navigation) { ScopePicker(state: state) }
       SeanceToolbar(state: state)
     }
-    .tint(Tone.mint)
     // Changer de client ou de page referme la fiche ouverte.
     .onChange(of: state.place) { state.projectPath = [] }
   }
@@ -51,7 +47,7 @@ struct ProjectsStack: View {
             ProjectDetailPage(state: state, item: item)
           } else {
             EmptyNote(symbol: "questionmark.folder", title: "Ce projet n’est plus dans la liste.")
-              .padding(32)
+              .padding(Space.xxl)
               .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
           }
         }
@@ -87,8 +83,8 @@ struct AtelierSidebar: View {
     .listStyle(.sidebar)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       status
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.horizontal, Space.l)
+        .padding(.vertical, Space.m)
     }
   }
 
@@ -105,30 +101,30 @@ struct AtelierSidebar: View {
   /// En bas : ce que font les agents et la séance, d’un coup d’œil.
   private var status: some View {
     VStack(alignment: .leading, spacing: 8) {
-      statusLine(color: state.workingCount > 0 ? Tone.mint : Tone.quaternary,
+      statusLine(color: state.workingCount > 0 ? Tone.work : Tone.quaternary,
                  text: state.workingCount == 0 ? "Aucun agent au travail"
                    : IslandText.agents(state.workingCount) + " au travail")
       if !state.waiting.isEmpty {
-        statusLine(color: Tone.amber,
+        statusLine(color: Signal.waiting,
                    text: state.waiting.count == 1 ? "1 session t’attend" : "\(state.waiting.count) sessions t’attendent")
       }
       if let seance = state.seance {
-        statusLine(color: Tone.text.opacity(0.8),
+        statusLine(color: Tone.secondary,
                    text: "Séance jusqu’à " + IslandText.clock(seance.plannedEnd, calendar: state.calendar))
       } else {
         statusLine(color: Tone.quaternary, text: "Hors séance")
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .animation(AtelierMotion.spring, value: state.waiting.count)
-    .animation(AtelierMotion.spring, value: state.seance != nil)
+    .motion(AtelierMotion.spring, value: state.waiting.count)
+    .motion(AtelierMotion.spring, value: state.seance != nil)
   }
 
   private func statusLine(color: Color, text: String) -> some View {
     HStack(spacing: 8) {
-      StatusDot(color: color, size: 6)
+      StatusDot(color: color)
       Text(text)
-        .font(Typo.caption)
+        .font(Typo.legend)
         .monospacedDigit()
         .foregroundStyle(Tone.secondary)
         .lineLimit(1)
@@ -202,23 +198,5 @@ struct SeanceToolbar: ToolbarContent {
     ]
     if let end = state.workdayEnd { choices.append(("Jusqu’à " + IslandText.clock(end, calendar: state.calendar), end)) }
     return choices
-  }
-}
-
-/// Mise en page commune : marges et défilement. Le titre est dans la barre d’outils (`navigationTitle`).
-struct PageScaffold<Content: View>: View {
-  let isStatic: Bool
-  @ViewBuilder var content: Content
-
-  var body: some View {
-    AtelierScroll(isStatic: isStatic) {
-      VStack(alignment: .leading, spacing: 20) {
-        content
-      }
-      .padding(.horizontal, 28)
-      .padding(.top, 20)
-      .padding(.bottom, 32)
-      .frame(maxWidth: .infinity, alignment: .topLeading)
-    }
   }
 }

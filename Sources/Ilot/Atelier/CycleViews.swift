@@ -2,7 +2,7 @@ import IlotCore
 import SwiftUI
 
 /// L’anneau d’un projet : les étapes de son playbook en arcs, dans le sens des aiguilles d’une montre depuis midi.
-/// Les étapes passées sont pleines, l’étape en cours est en menthe, les suivantes à peine tracées ; au centre,
+/// Les étapes passées sont pleines, l’étape en cours est la plus sombre, les suivantes à peine tracées ; au centre,
 /// l’étape et le numéro du cycle (un projet peut faire plusieurs fois le tour).
 struct CycleRing: View {
   let playbook: Playbook?
@@ -10,7 +10,6 @@ struct CycleRing: View {
   let cycle: Int
   var size: CGFloat = 132
   var lineWidth: CGFloat = 9
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let stages = playbook?.stages ?? []
@@ -18,7 +17,7 @@ struct CycleRing: View {
     ZStack {
       if stages.isEmpty {
         Circle()
-          .strokeBorder(Color.white.opacity(0.08), style: StrokeStyle(lineWidth: lineWidth, dash: [3, 5]))
+          .strokeBorder(Tone.track, style: StrokeStyle(lineWidth: lineWidth, dash: [3, 5]))
       } else {
         ForEach(stages.indices, id: \.self) { index in
           RingArc(index: index, count: stages.count)
@@ -26,34 +25,37 @@ struct CycleRing: View {
             .padding(lineWidth / 2)
         }
       }
-      VStack(spacing: 2) {
-        Text(current.map { stages[$0].title } ?? (playbook == nil ? "Playbook ?" : "À poser"))
-          .font(.system(size: size > 100 ? 14 : 10, weight: .semibold))
-          .foregroundStyle(current == nil ? Tone.tertiary : Tone.primary)
-          .lineLimit(1)
-          .minimumScaleFactor(0.7)
-          .contentTransition(.interpolate)
-        if size > 100, playbook != nil {
-          Text("cycle \(cycle)")
-            .font(Typo.caption)
-            .monospacedDigit()
-            .foregroundStyle(Tone.tertiary)
-            .contentTransition(.numericText(value: Double(cycle)))
+      // Au centre, l’étape et le cycle ; un petit anneau (fiche, ligne) n’a pas la place d’un texte lisible.
+      if size > 100 {
+        VStack(spacing: 2) {
+          Text(current.map { stages[$0].title } ?? (playbook == nil ? "Playbook ?" : "À poser"))
+            .font(Typo.section)
+            .foregroundStyle(current == nil ? Tone.secondary : Tone.primary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .contentTransition(.interpolate)
+          if playbook != nil {
+            Text("cycle \(cycle)")
+              .font(Typo.legend)
+              .monospacedDigit()
+              .foregroundStyle(Tone.secondary)
+              .contentTransition(.numericText(value: Double(cycle)))
+          }
         }
+        .padding(.horizontal, lineWidth * 2.2)
       }
-      .padding(.horizontal, lineWidth * 2.2)
     }
     .frame(width: size, height: size)
-    .animation(reduceMotion ? AtelierMotion.appear : AtelierMotion.spring, value: step)
-    .animation(reduceMotion ? AtelierMotion.appear : AtelierMotion.spring, value: cycle)
+    .motion(AtelierMotion.spring, value: step)
+    .motion(AtelierMotion.spring, value: cycle)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(accessibility(stages: stages, current: current))
   }
 
   private func color(_ index: Int, current: Int?) -> Color {
-    guard let current else { return Color.white.opacity(0.10) }
-    if index == current { return Tone.mint }
-    return index < current ? Tone.text.opacity(0.42) : Color.white.opacity(0.10)
+    guard let current else { return Tone.track }
+    if index == current { return Tone.primary }
+    return index < current ? Tone.work : Tone.track
   }
 
   private func accessibility(stages: [PlaybookStage], current: Int?) -> String {
@@ -81,7 +83,7 @@ private struct RingArc: Shape {
 }
 
 /// Une carte de la vue « Cycles » : l’anneau, le projet, son client, le fichier attendu à la prochaine porte.
-/// En verre Liquid Glass sous macOS 26, en verre de la marque avant.
+/// Un panneau : pas de verre dans le contenu (`materials.md`).
 struct CycleCard: View {
   let state: AtelierState
   let item: ProjectItem
@@ -90,61 +92,44 @@ struct CycleCard: View {
   var body: some View {
     let playbook = state.playbook(item.card.playbook)
     let stage = playbook?.stage(item.card.step)
-    VStack(spacing: 12) {
+    VStack(spacing: Space.m) {
       CycleRing(playbook: playbook, step: item.card.step, cycle: item.card.cycle)
-        .padding(.top, 4)
-      VStack(spacing: 3) {
-        HStack(spacing: 6) {
-          StatusDot(color: liveColor, size: 6)
+        .padding(.top, Space.xs)
+      VStack(spacing: Space.xs) {
+        HStack(spacing: Space.s) {
+          if item.live == .waiting { StatusDot(color: Signal.waiting) }
           Text(item.card.name)
-            .font(.system(size: 13, weight: .semibold))
+            .font(Typo.rowTitle)
             .lineLimit(1)
             .truncationMode(.middle)
         }
         Text([item.card.client?.nilIfEmpty, playbook?.title].compactMap { $0 }.joined(separator: " · "))
-          .font(Typo.caption)
-          .foregroundStyle(Tone.tertiary)
+          .font(Typo.legend)
+          .foregroundStyle(Tone.secondary)
           .lineLimit(1)
-        Text(stage?.artifacts.first.map { "→ " + $0 } ?? (playbook == nil ? "Choisis un playbook" : "Pose l’étape"))
-          .font(Typo.mono)
-          .foregroundStyle(stage == nil ? Tone.quaternary : Tone.secondary)
+        Text(stage?.artifacts.first ?? (playbook == nil ? "Choisis un playbook" : "Pose l’étape"))
+          .font(stage?.artifacts.first == nil ? Typo.secondary : Typo.mono)
+          .foregroundStyle(Tone.secondary)
           .lineLimit(1)
           .padding(.top, 2)
+        // Toujours à sa place, visible ou non : les cartes d’une rangée gardent la même hauteur.
+        Text("T’attend")
+          .font(Typo.legend.weight(.medium))
+          .foregroundStyle(Signal.waiting)
+          .opacity(item.live == .waiting ? 1 : 0)
+          .accessibilityHidden(item.live != .waiting)
       }
     }
-    .padding(16)
     .frame(maxWidth: .infinity)
-    .modifier(CycleGlass(hovering: hovering))
-    .scaleEffect(hovering ? 1.015 : 1)
-    .animation(AtelierMotion.press, value: hovering)
+    .panel()
+    .overlay {
+      if hovering {
+        RoundedRectangle(cornerRadius: Radius.panel, style: .continuous).fill(Tone.hover).allowsHitTesting(false)
+      }
+    }
     .onHover { hovering = $0 }
-    .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-  }
-
-  private var liveColor: Color {
-    switch item.live {
-    case .working: Tone.mint
-    case .waiting: Tone.amber
-    case .idle: Tone.quaternary
-    }
-  }
-}
-
-/// Le fond d’une carte de cycle : Liquid Glass sous macOS 26, verre de la marque sinon.
-private struct CycleGlass: ViewModifier {
-  let hovering: Bool
-
-  func body(content: Content) -> some View {
-    if #available(macOS 26, *) {
-      content
-        .glassEffect(.regular.tint(Color.white.opacity(hovering ? 0.05 : 0.02)).interactive(),
-                     in: .rect(cornerRadius: 18, style: .continuous))
-    } else {
-      content
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Tone.glass))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-          .strokeBorder(hovering ? Tone.glassBorderHover : Tone.glassBorder, lineWidth: 1))
-    }
+    .contentShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+    .accessibilityElement(children: .combine)
   }
 }
 
@@ -155,16 +140,17 @@ struct CyclesGrid: View {
   let showsHeaders: Bool
 
   var body: some View {
-    AtelierScroll(isStatic: state.isStatic) {
-      VStack(alignment: .leading, spacing: 22) {
+    ScrollView(.vertical) {
+      VStack(alignment: .leading, spacing: Space.xl) {
         ForEach(groups, id: \.client) { group in
-          VStack(alignment: .leading, spacing: 10) {
+          VStack(alignment: .leading, spacing: Space.m) {
             if showsHeaders {
               Text(group.client)
-                .font(Typo.sectionTitle)
-                .foregroundStyle(Tone.secondary)
+                .font(Typo.section)
+                .foregroundStyle(Tone.primary)
+                .accessibilityAddTraits(.isHeader)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200, maximum: 260), spacing: 14)], spacing: 14) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200, maximum: 260), spacing: Space.l, alignment: .top)], spacing: Space.l) {
               ForEach(group.items) { item in
                 NavigationLink(value: item.card.root) {
                   CycleCard(state: state, item: item)
@@ -176,8 +162,9 @@ struct CyclesGrid: View {
           }
         }
       }
-      .padding(.horizontal, 28)
-      .padding(.vertical, 20)
+      .padding(.horizontal, Space.xl)
+      .padding(.top, Space.xl)
+      .padding(.bottom, Space.xxl)
     }
   }
 }

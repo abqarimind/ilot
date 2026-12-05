@@ -18,40 +18,38 @@ struct IntentCard: View {
   private var dirty: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines) != (card.intent ?? "") }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: Space.m) {
       SectionHeader(title: "Intention", detail: source) {
         if dirty {
           Button("Enregistrer", action: commit)
-            .buttonStyle(AtelierButtonStyle(kind: .secondary, compact: true))
+            .buttonStyle(.bordered)
         }
       }
-      Group {
-        if state.isStatic {
-          Text(draft.isEmpty ? placeholder : draft)
-            .foregroundStyle(draft.isEmpty ? Tone.quaternary : Tone.primary)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
-        } else {
-          TextEditor(text: $draft)
-            .scrollContentBackground(.hidden)
-            .foregroundStyle(Tone.primary)
-            .frame(minHeight: 72, maxHeight: 140)
-            .overlay(alignment: .topLeading) {
-              if draft.isEmpty {
-                Text(placeholder)
-                  .foregroundStyle(Tone.quaternary)
-                  .padding(.leading, 5)
-                  .allowsHitTesting(false)
-              }
-            }
+      // Un champ de texte du système : fond du texte, filet, comme `TextField` en `.roundedBorder`.
+      TextEditor(text: $draft)
+        .scrollContentBackground(.hidden)
+        .font(Typo.body)
+        .lineSpacing(3)
+        .foregroundStyle(Tone.primary)
+        .frame(minHeight: 72, maxHeight: 140)
+        .overlay(alignment: .topLeading) {
+          if draft.isEmpty {
+            Text(placeholder)
+              .font(Typo.body)
+              .foregroundStyle(Color(nsColor: .placeholderTextColor))
+              .padding(.leading, 5)
+              .allowsHitTesting(false)
+          }
         }
-      }
-      .font(Typo.body)
-      .lineSpacing(3)
-      .padding(10)
-      .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Tone.well))
+        .padding(Space.s)
+        .background(RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+          .fill(Color(nsColor: .textBackgroundColor)))
+        .overlay(RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+          .strokeBorder(Tone.separator, lineWidth: 1))
+        .accessibilityLabel("Intention")
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .glassCard()
+    .panel()
     // La fenêtre qui se ferme ne fait pas disparaître la vue : la saisie en cours part aussi par `pendingEdits`.
     .onAppear {
       state.pendingEdits[editKey] = { [state, root = card.root, draft = $draft] in

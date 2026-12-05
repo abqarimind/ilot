@@ -5,6 +5,11 @@ import IlotCore
 import os
 import SwiftUI
 
+#if DEBUG
+// Captures de revue : avant tout accès aux fichiers de l’app (DESIGN_SPEC.md § 8).
+if let folder = ProcessInfo.processInfo.environment["ILOT_SNAPSHOTS"] { ReviewSnapshots.run(into: folder) }
+#endif
+
 let files = IlotFiles.standard
 
 if CommandLine.arguments.contains("--install-hooks") { exit(HookSetup.run(install: true, support: files.support)) }

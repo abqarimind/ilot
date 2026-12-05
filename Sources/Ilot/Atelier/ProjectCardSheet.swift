@@ -18,60 +18,60 @@ struct CardSheet: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
+    VStack(alignment: .leading, spacing: Space.l) {
       SectionHeader(title: "Fiche")
-      Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 10) {
+      Grid(alignment: .leading, horizontalSpacing: Space.m, verticalSpacing: Space.m) {
         GridRow {
           fieldLabel("Nom")
-          AtelierField(placeholder: "Nom du projet", text: $name, isStatic: state.isStatic, onCommit: commitText)
+          TextField("Nom du projet", text: $name)
+            .textFieldStyle(.roundedBorder)
+            .onSubmit(commitText)
         }
         GridRow {
           fieldLabel("Client")
-          HStack(spacing: 10) {
-            AtelierField(placeholder: "Client à préciser", text: $client, isStatic: state.isStatic, onCommit: commitText)
+          HStack(spacing: Space.m) {
+            TextField("Client à préciser", text: $client)
+              .textFieldStyle(.roundedBorder)
+              .onSubmit(commitText)
             // Deviné d’après le dossier, comme l’intention : « proposé » tant que l’utilisateur n’y a pas touché.
-            if isProposed {
-              Text("proposé")
-                .font(Typo.caption)
-                .foregroundStyle(Tone.tertiary)
-                .fixedSize()
-            }
+            if isProposed { ProposedTag() }
           }
         }
         GridRow {
           fieldLabel("Pour")
-          HStack(spacing: 10) {
-            SegmentedChoice(options: [(ProjectAudience.agency, "Agence"), (.client, "Client")],
-                            selection: card.audience ?? .client) { audience in
+          HStack(spacing: Space.m) {
+            Picker("Pour", selection: Binding(get: { card.audience ?? .client }, set: { audience in
               save {
                 $0.audience = audience
                 $0.audienceIsProposed = false
               }
+            })) {
+              Text("Agence").tag(ProjectAudience.agency)
+              Text("Client").tag(ProjectAudience.client)
             }
-            if card.audienceIsProposed {
-              Text("proposé")
-                .font(Typo.caption)
-                .foregroundStyle(Tone.tertiary)
-            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            if card.audienceIsProposed { ProposedTag() }
           }
         }
         GridRow {
           fieldLabel("Nature")
-          SegmentedChoice(options: [(nil, "—"), (ProjectNature.nouveau, "Nouveau"), (.evolution, "Évolution")],
-                          selection: card.nature) { nature in
-            save { $0.nature = nature }
+          Picker("Nature", selection: Binding(get: { card.nature }, set: { nature in save { $0.nature = nature } })) {
+            Text("Aucune").tag(ProjectNature?.none)
+            Text("Nouveau").tag(ProjectNature?.some(.nouveau))
+            Text("Évolution").tag(ProjectNature?.some(.evolution))
           }
+          .pickerStyle(.segmented)
+          .labelsHidden()
+          .fixedSize()
         }
       }
-      VStack(alignment: .leading, spacing: 12) {
-        HStack(alignment: .firstTextBaseline, spacing: 14) {
+      VStack(alignment: .leading, spacing: Space.m) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.m) {
           fieldLabel("Playbook")
           playbookChoice
-          if card.stepIsProposed, card.playbook != nil {
-            Text("proposé d’après les fichiers du dossier")
-              .font(Typo.caption)
-              .foregroundStyle(Tone.tertiary)
-          }
+          if card.stepIsProposed, card.playbook != nil { ProposedTag(text: "proposé d’après les fichiers du dossier") }
           Spacer(minLength: 0)
         }
         if let playbook = state.playbook(card.playbook) {
@@ -83,26 +83,27 @@ struct CardSheet: View {
           }
         }
       }
-      Rectangle().fill(Tone.hairline).frame(height: 1)
-      HStack(spacing: 8) {
+      Divider()
+      HStack(spacing: Space.s) {
         Image(systemName: "folder")
-          .font(.system(size: 11))
-          .foregroundStyle(Tone.tertiary)
+          .font(Typo.secondary)
+          .accessibilityHidden(true)
+          .foregroundStyle(Tone.secondary)
         Text(abbreviated(card.root))
           .font(Typo.mono)
-          .foregroundStyle(Tone.tertiary)
+          .foregroundStyle(Tone.secondary)
           .lineLimit(1)
           .truncationMode(.middle)
         Spacer(minLength: 8)
         if card.archived {
           Text("Archivé")
-            .font(Typo.caption)
-            .foregroundStyle(Tone.tertiary)
+            .font(Typo.legend)
+            .foregroundStyle(Tone.secondary)
         }
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .glassCard()
+    .panel()
     // La fenêtre qui se ferme ne fait pas disparaître la vue : la saisie en cours part aussi par `pendingEdits`.
     .onAppear {
       state.pendingEdits[editKey] = { [state, root = card.root, name = $name, client = $client] in
@@ -115,23 +116,18 @@ struct CardSheet: View {
     }
   }
 
-  /// Jusqu’à trois playbooks : des segments, tout se voit. Au-delà (chacun ajoute les siens) : un menu.
-  @ViewBuilder private var playbookChoice: some View {
-    if state.playbooks.count <= 3 {
-      SegmentedChoice(options: [(String?.none, "—")] + state.playbooks.map { (Optional($0.id), $0.title) },
-                      selection: card.playbook) { id in choosePlaybook(id) }
-    } else {
-      Picker("Playbook", selection: Binding(get: { card.playbook }, set: { id in choosePlaybook(id) })) {
-        Text("Aucun").tag(String?.none)
-        Divider()
-        ForEach(state.playbooks) { playbook in
-          Text(playbook.title).tag(Optional(playbook.id))
-        }
+  /// Un menu : les titres de playbook sont longs, et chacun ajoute les siens.
+  private var playbookChoice: some View {
+    Picker("Playbook", selection: Binding(get: { card.playbook }, set: { id in choosePlaybook(id) })) {
+      Text("Aucun").tag(String?.none)
+      Divider()
+      ForEach(state.playbooks) { playbook in
+        Text(playbook.title).tag(Optional(playbook.id))
       }
-      .labelsHidden()
-      .pickerStyle(.menu)
-      .fixedSize()
     }
+    .labelsHidden()
+    .pickerStyle(.menu)
+    .fixedSize()
   }
 
   private func choosePlaybook(_ id: String?) {
@@ -152,6 +148,7 @@ struct CardSheet: View {
       .font(Typo.label)
       .foregroundStyle(Tone.secondary)
       .frame(width: 64, alignment: .leading)
+      .accessibilityHidden(true)
   }
 
   private func commitText() {

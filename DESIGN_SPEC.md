@@ -29,12 +29,22 @@ Chaque couleur a un seul sens.
   | `#248A3D` (graphique, 3:1 exigé) | 4,40 | 3,96 | 3,72 | 3,36 |
 
   En sombre, sur `#1E1E1E` puis sur un panneau : ambre 7,47 et 6,52, vert 8,25 et 7,20. En clair, `systemOrange` plafonne à 2,31:1, d’où la variante foncée de l’ambre ; `#A85700` tombait à 3,99:1 sur un panneau gris.
-- Les couleurs adaptatives passent par `NSColor(name:dynamicProvider:)`, avec une branche pour `.accessibilityHighContrastAqua` et une pour `.accessibilityHighContrastDarkAqua`. Leurs valeurs se fixent en P1, au moins 7:1 sur panneau.
-- **Neutres.** Le texte n’utilise que `.primary`, `.secondary` et `.tertiary`. Les agents au travail, la séance et la dérive sont en gris. Jamais d’opacité de blanc.
+- Les couleurs adaptatives passent par `NSColor(name:dynamicProvider:)`, avec une branche pour `.accessibilityHighContrastAqua` et une pour `.accessibilityHighContrastDarkAqua`. Valeurs fixées en P1 ; les textes tiennent 7:1 sur un panneau, pire cas compris :
+
+  | Contraste accru | Clair | Pire cas clair | Sombre | Pire cas sombre |
+  |---|---|---|---|---|
+  | `Signal.waiting` | `#6E3900` | 7,14 | `#FFB24D` | 8,12 |
+  | `Tone.secondary` | `#3D3D40` | 8,28 | `#D0D0D4` | 9,46 |
+  | `Signal.ready` (graphique) | `#1A6B2E` | 5,04 | `#5BE07D` | 8,59 |
+- **Neutres** (`Tone`). Jamais d’opacité de blanc.
+  - Texte : `Tone.primary` (`.primary`) et `Tone.secondary`. Le gris secondaire du système ne tient que 3,10:1 en clair : `Tone.secondary` vaut `#626266` en clair (6,07 sur blanc, 4,64 au pire, panneau sur `#ECECEC`) et reprend `secondaryLabelColor` en sombre (6,92).
+  - `Tone.tertiary` (1,66:1 en clair) ne sert qu’aux textes d’exemple et aux éléments désactivés, jamais à une information. `Tone.quaternary` ne sert qu’aux graphiques.
+  - Les agents au travail (`Tone.work`, `secondaryLabelColor`), la séance (`Tone.seance`, `quaternaryLabelColor`) et la dérive sont en gris. Ce sont des `NSColor` dynamiques : un `Color.primary.opacity` passé en teinte à un contrôle AppKit se résout en noir.
+  - `ProgressView` peint en noir toute teinte translucide sur macOS : les jauges neutres passent par `MeterBar`.
 - **Le contenu n’utilise jamais l’accent.** Un accent système réglé sur orange se confondrait avec l’ambre. La séance, l’étape en cours, la ligne de l’heure et les anneaux restent donc en neutres (`.primary`, `.secondary`, `.quaternary`).
 - **Surfaces.**
   - Le fond de page reste celui de la fenêtre.
-  - Un panneau est un rectangle arrondi rempli de `Color(nsColor: .tertiarySystemFill)` (noir ou blanc à 4,7 %), sans bordure. On écarte `.quaternarySystemFill` (2,7 %), trop pâle, et `.quinary`, qui dépend du style de premier plan hérité. L’opacité se confirme sur les captures de P1.
+  - Un panneau est un rectangle arrondi rempli de `Color(nsColor: .tertiarySystemFill)` (noir ou blanc à 4,7 %), sans bordure. On écarte `.quaternarySystemFill` (2,7 %), trop pâle, et `.quinary`, qui dépend du style de premier plan hérité. Confirmé sur les captures de P1.
   - Avec Contraste accru, le panneau reçoit un filet `.separator` de 1 pt.
   - L’inspecteur n’a pas de panneaux : des sections séparées par `Divider()`.
 - **Retirés** :
@@ -53,7 +63,7 @@ On utilise SF partout, avec les styles de texte de macOS et sans tracking manuel
 | Titre de section | `.headline` | 13 gras |
 | Titre de ligne | `.body.weight(.medium)` | 13 |
 | Corps | `.body` | 13 |
-| Secondaire | `.callout` + `.secondary` | 12 |
+| Secondaire | `.callout` + `Tone.secondary` | 12 |
 | Légende | `.subheadline` | 11 |
 | Axe, graduation | `.caption` | 10, le minimum (`typography.md`) |
 
@@ -118,7 +128,7 @@ La frise doit rester visible sans défiler quand deux sessions attendent, à 118
 - Chaque ligne porte un mini-anneau de 16 pt (étape et cycle) ; la pastille ambre n’apparaît que si le projet attend.
 - La vue Cycles est une grille adaptative. C’est une collection de données, pas une grille de fonctionnalités : la règle de symétrie ne s’y applique pas.
 
-*Signature* : l’anneau des cycles. L’étape en cours est en `.primary`, plus épaisse ; les étapes passées sont en `.secondary`, les suivantes en `.quaternary`. L’ambre n’y entre que si le projet attend.
+*Signature* : l’anneau des cycles. L’étape en cours est en `.primary`, plus épaisse ; les étapes passées sont en `Tone.work`, les suivantes en `Tone.track`. L’ambre n’y entre que si le projet attend.
 
 **Fiche projet.** *Quelle est la prochaine porte.*
 - **La porte** ouvre la page, sans panneau, sur toute la largeur de lecture : anneau de 44 pt, titre de l’étape en style signature, fichier attendu en monospace, décision de sortie, puis « Copier le prompt » en action prominente, alignée à gauche.
@@ -197,9 +207,9 @@ Pour chaque phase, avant la suivante :
 3. `xcodebuild -scheme Ilot -destination 'platform=macOS' -derivedDataPath <hors du dépôt> build` réussit sans avertissement. C’est une porte ajoutée pour cette refonte ; le projet reste construisible sans Xcode.
 4. **Captures** en clair, en sombre et avec Contraste accru, faites par un mode debug `ILOT_SNAPSHOTS=<dossier>`, à construire et à éprouver en P1.
    - Il bifurque dans `main.swift` **avant** `AppModel`. Il utilise des `UserDefaults` éphémères et des données inventées (« La Ruche », « DELTA »). Il ne touche ni `~/Library/Application Support/Ilot` ni `~/.claude`.
-   - Il ouvre de vraies fenêtres et les capture avec `screencapture -l <id>`. Hypothèse à éprouver en P1 : `cacheDisplay` ne rendrait ni les `Canvas` ni les Charts.
-   - Un `EnvironmentKey` interne force le contraste accru. Hypothèse à éprouver en P1 : `NSAppearance` ne changerait pas `colorSchemeContrast`.
-   - Si ce n’est pas faisable, on revient à des captures manuelles de l’app installée.
+   - Il ouvre de vraies fenêtres et les capture avec `screencapture -l <id>` (`Sources/Ilot/Review/`, compilé en debug seulement). Commande : `swift build && ILOT_SNAPSHOTS=<dossier> .build/debug/Ilot`, 21 captures (7 scènes × 3 apparences) en une minute environ.
+   - Lancée depuis un terminal, l’app n’obtient pas le premier plan et Stage Manager range ses fenêtres sur le côté : System Events la passe devant (`osascript`). L’écran doit être déverrouillé.
+   - Contraste accru : `NSAppearance(named: .accessibilityHighContrastAqua)` rend Aqua, on ne peut pas créer cette apparence. La capture « contraste » est donc en clair, avec `Signal.forcesHighContrast` (debug seulement), qui force les variantes à fort contraste de nos couleurs, et l’`EnvironmentKey` `forcesIncreasedContrast`, qui ajoute le filet des panneaux. Les couleurs du système n’y changent pas : le vrai réglage se vérifie à la main, dans l’app installée.
 5. La revue en 5 dimensions est consignée dans `docs/design-review.md` : un tableau par vue modifiée, en clair et en sombre.
 6. On regarde le résultat dans l’app (`make install`) et on teste au clavier (Tab, VoiceOver sur la page).
 

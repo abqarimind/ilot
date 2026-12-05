@@ -37,8 +37,7 @@ struct ProjectsPage: View {
           }
         }
         .listStyle(.inset)
-        .scrollContentBackground(.hidden)
-        .animation(AtelierMotion.spring, value: visible.map(\.id))
+        .motion(AtelierMotion.spring, value: visible.map(\.id))
       }
     }
     .navigationTitle(title)
@@ -172,64 +171,64 @@ struct ProjectRow: View {
   var showsClient = false
 
   var body: some View {
-    HStack(alignment: .top, spacing: 10) {
-      StatusDot(color: liveColor, size: 7)
-        .padding(.top, 5)
-      VStack(alignment: .leading, spacing: 3) {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+    HStack(alignment: .top, spacing: Space.m) {
+      StatusDot(color: liveColor)
+        .padding(.top, Space.xs)
+      VStack(alignment: .leading, spacing: Space.xs) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
           Text(item.card.name)
-            .font(.system(size: 13, weight: .semibold))
+            .font(Typo.rowTitle)
             .foregroundStyle(Tone.primary)
             .lineLimit(1)
             .truncationMode(.middle)
           if showsClient {
             Text(item.card.client?.nilIfEmpty ?? "Client à préciser")
-              .font(Typo.small)
-              .foregroundStyle(Tone.tertiary)
+              .font(Typo.secondary)
+              .foregroundStyle(Tone.secondary)
               .lineLimit(1)
           }
           Spacer(minLength: 8)
           Text(liveText)
-            .font(Typo.small)
+            .font(Typo.secondary)
             .monospacedDigit()
-            .foregroundStyle(item.live == .waiting ? Tone.amber : item.live == .working ? Tone.mint : Tone.tertiary)
+            .foregroundStyle(Tone.secondary)
             .lineLimit(1)
             .fixedSize()
         }
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           Text(item.card.intent ?? "Pas encore d’intention.")
-            .font(Typo.small)
-            .foregroundStyle(item.card.intent == nil ? Tone.quaternary : Tone.secondary)
+            .font(Typo.secondary)
+            .foregroundStyle(Tone.secondary)
             .lineLimit(1)
           Spacer(minLength: 8)
           if let step {
             Text(step)
-              .font(Typo.caption)
+              .font(Typo.legend)
               .foregroundStyle(Tone.secondary)
               .fixedSize()
           }
           if !item.card.milestones.isEmpty {
-            HStack(spacing: 5) {
+            HStack(spacing: Space.s) {
               ProgressLine(fraction: item.card.progress ?? 0).frame(width: 36)
               Text("\(item.card.doneCount)/\(item.card.milestones.count)")
-                .font(Typo.caption)
+                .font(Typo.legend)
                 .monospacedDigit()
-                .foregroundStyle(Tone.tertiary)
+                .foregroundStyle(Tone.secondary)
             }
             .fixedSize()
           }
         }
       }
     }
-    .padding(.vertical, 5)
+    .padding(.vertical, Space.xs)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }
 
   private var liveColor: Color {
     switch item.live {
-    case .working: Tone.mint
-    case .waiting: Tone.amber
+    case .working: Tone.work
+    case .waiting: Signal.waiting
     case .idle: Tone.quaternary
     }
   }
@@ -271,14 +270,6 @@ struct ProgressLine: View {
   let fraction: Double
 
   var body: some View {
-    GeometryReader { proxy in
-      ZStack(alignment: .leading) {
-        Capsule().fill(Color.white.opacity(0.08))
-        Capsule().fill(Tone.text.opacity(0.75))
-          .frame(width: max(fraction > 0 ? 4 : 0, proxy.size.width * fraction))
-      }
-    }
-    .frame(height: 4)
-    .animation(AtelierMotion.spring, value: fraction)
+    MeterBar(fraction: fraction, label: "Jalons faits")
   }
 }

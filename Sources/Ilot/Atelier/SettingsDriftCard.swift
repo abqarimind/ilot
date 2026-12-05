@@ -7,22 +7,22 @@ struct DriftCard: View {
 
   var body: some View {
     settingsCard("Dérive") {
-      HStack(spacing: 12) {
-        VStack(alignment: .leading, spacing: 3) {
+      HStack(spacing: Space.m) {
+        VStack(alignment: .leading, spacing: Space.xs) {
           Text("Délai avant de parler de dérive")
             .font(Typo.body)
           Text("Quand un agent t’attend et que tu es dans une autre app.")
-            .font(Typo.caption)
-            .foregroundStyle(Tone.tertiary)
+            .font(Typo.legend)
+            .foregroundStyle(Tone.secondary)
         }
-        Spacer(minLength: 8)
-        TimeStepper(label: grace(state.preferences.driftGrace),
-                    decrement: { setGrace(state.preferences.driftGrace - 15) },
-                    increment: { setGrace(state.preferences.driftGrace + 15) },
-                    canDecrement: state.preferences.driftGrace > 15)
+        Spacer(minLength: Space.s)
+        ValueStepper(label: grace(state.preferences.driftGrace), accessibilityLabel: "Délai avant de parler de dérive",
+                     decrement: { setGrace(state.preferences.driftGrace - 15) },
+                     increment: { setGrace(state.preferences.driftGrace + 15) },
+                     canDecrement: state.preferences.driftGrace > 15, canIncrement: state.preferences.driftGrace < 15 * 60)
       }
-      Rectangle().fill(Tone.hairline).frame(height: 1)
-      VStack(alignment: .leading, spacing: 10) {
+      Divider()
+      VStack(alignment: .leading, spacing: Space.m) {
         HStack {
           Text("Apps de travail")
             .font(Typo.body)
@@ -32,12 +32,17 @@ struct DriftCard: View {
           } label: {
             Label("Ajouter", systemImage: "plus")
           }
-          .buttonStyle(AtelierButtonStyle(kind: .ghost, compact: true))
+          .buttonStyle(.borderless)
         }
         Text("Pas de dérive tant que l’une d’elles est au premier plan.")
-          .font(Typo.caption)
-          .foregroundStyle(Tone.tertiary)
-        FlowLayout(spacing: 6) {
+          .font(Typo.legend)
+          .foregroundStyle(Tone.secondary)
+        if state.preferences.workApps.isEmpty {
+          Text("Aucune app de travail : la dérive compte dès que tu quittes Claude.")
+            .font(Typo.secondary)
+            .foregroundStyle(Tone.secondary)
+        }
+        FlowLayout(spacing: Space.s) {
           ForEach(state.preferences.workApps, id: \.self) { bundle in
             AppChip(name: state.appNames[bundle] ?? bundle) {
               var preferences = state.preferences
@@ -70,26 +75,27 @@ struct AppChip: View {
   @State private var hovering = false
 
   var body: some View {
-    HStack(spacing: 6) {
+    HStack(spacing: Space.xs) {
       Text(name)
-        .font(Typo.small)
+        .font(Typo.secondary)
         .foregroundStyle(Tone.primary)
         .lineLimit(1)
       Button(action: remove) {
-        Image(systemName: "xmark")
-          .font(.system(size: 8, weight: .bold))
-          .foregroundStyle(hovering ? Tone.primary : Tone.tertiary)
-          .frame(width: 14, height: 14)
+        Image(systemName: "xmark.circle.fill")
+          .font(Typo.secondary)
+          .foregroundStyle(hovering ? Tone.primary : Tone.secondary)
+          .frame(width: 20, height: 20)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      .help("Retirer \(name)")
       .accessibilityLabel("Retirer \(name)")
     }
-    .padding(.leading, 10)
-    .padding(.trailing, 6)
-    .frame(height: 26)
-    .background(Capsule().fill(Tone.well))
-    .overlay(Capsule().strokeBorder(Tone.glassBorder, lineWidth: 1))
+    .padding(.leading, Space.m)
+    .padding(.trailing, Space.xs)
+    .frame(height: 28)
+    .background(Capsule().fill(Color(nsColor: .controlBackgroundColor)))
+    .overlay(Capsule().strokeBorder(Tone.separator, lineWidth: 1))
     .onHover { hovering = $0 }
   }
 }

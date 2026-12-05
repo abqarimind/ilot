@@ -7,16 +7,16 @@ struct SettingsPage: View {
   @Bindable var state: AtelierState
 
   var body: some View {
-    PageScaffold(isStatic: state.isStatic) {
-      HStack(alignment: .top, spacing: 16) {
-        VStack(spacing: 16) {
+    PageScaffold {
+      HStack(alignment: .top, spacing: Space.l) {
+        VStack(spacing: Space.l) {
           HoursCard(state: state)
           AgencyBrandsCard(state: state)
           PlaybooksCard(state: state)
           ShortcutsCard()
         }
         .frame(maxWidth: .infinity)
-        VStack(spacing: 16) {
+        VStack(spacing: Space.l) {
           HooksCard(state: state)
           DriftCard(state: state)
           LoginCard(state: state)
@@ -25,9 +25,6 @@ struct SettingsPage: View {
       }
     }
     .navigationTitle("Réglages")
-    .background { Tone.background.ignoresSafeArea() }
-    .foregroundStyle(Tone.primary)
-    .tint(Tone.mint)
     // L’état des hooks et de l’ouverture à la connexion n’est relu que lorsqu’on le regarde.
     .onAppear { state.actions?.settingsAppeared() }
   }
@@ -35,10 +32,10 @@ struct SettingsPage: View {
 
 func settingsCard<Content: View>(_ title: String, detail: String? = nil,
                                  @ViewBuilder content: () -> Content) -> some View {
-  VStack(alignment: .leading, spacing: 14) {
+  VStack(alignment: .leading, spacing: Space.m) {
     SectionHeader(title: title, detail: detail)
     content()
   }
   .frame(maxWidth: .infinity, alignment: .leading)
-  .glassCard()
+  .panel()
 }
