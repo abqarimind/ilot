@@ -119,14 +119,26 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     hosting.sizingOptions = []
     let window = makeEmptyWindow()
     window.contentViewController = hosting
-    window.title = "Réglages"
+    Self.styleAsSettings(window)
     window.isReleasedWhenClosed = false
-    window.setContentSize(NSSize(width: 900, height: 640))
-    window.minSize = NSSize(width: 760, height: 520)
     window.delegate = self
     window.center()
     window.setFrameAutosaveName("Réglages")
     return window
+  }
+
+  /// Taille et boutons de la fenêtre « Réglages », partagés avec les captures de revue. Comme toute fenêtre de réglages
+  /// (`settings.md` › Desktop) : ⌘, la rouvre, elle n’a besoin ni du Dock ni du plein écran.
+  static let settingsSize = NSSize(width: 760, height: 560)
+
+  static func styleAsSettings(_ window: NSWindow) {
+    window.toolbarStyle = .unified
+    window.title = "Réglages"
+    window.styleMask.remove(.miniaturizable)
+    window.collectionBehavior.insert(.fullScreenNone)
+    window.setContentSize(settingsSize)
+    window.minSize = NSSize(width: 680, height: 440)
+    window.standardWindowButton(.zoomButton)?.isEnabled = false
   }
 
   private func makeEmptyWindow() -> NSWindow {
@@ -172,9 +184,8 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
       entry.tag = index
     }
     view.addItem(.separator())
-    // La barre latérale de `NavigationSplitView` répond à l’action standard d’AppKit.
-    let sidebar = view.addItem(withTitle: "Afficher ou masquer la barre latérale",
-                               action: #selector(NSSplitViewController.toggleSidebar(_:)), keyEquivalent: "s")
+    // La barre latérale de l’Atelier seulement : celle des Réglages reste visible, c’est leur seule navigation.
+    let sidebar = item("Afficher ou masquer la barre latérale", #selector(toggleSidebar), "s", in: view)
     sidebar.keyEquivalentModifierMask = [.command, .control]
     let inspector = item("Afficher ou masquer le panneau", #selector(toggleInspector), "i", in: view)
     inspector.keyEquivalentModifierMask = [.command, .option]
@@ -216,6 +227,7 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     case #selector(endSeance): return state.seance != nil
     case #selector(goBack): return isOpen && !state.projectPath.isEmpty
     case #selector(toggleInspector): return isOpen && state.openProject != nil
+    case #selector(toggleSidebar): return isOpen && NSApp.keyWindow === window
     case #selector(showPage(_:)):
       // Coche la page affichée, comme le menu Présentation des apps Apple.
       menuItem.state = AtelierPlace.pages.indices.contains(menuItem.tag) && state.place == AtelierPlace.pages[menuItem.tag]
@@ -243,6 +255,12 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     state.projectPath = []
     show()
     state.searchRequests += 1
+  }
+
+  /// L’action standard d’AppKit, envoyée dans la fenêtre de l’Atelier : `NavigationSplitView` y répond.
+  @objc private func toggleSidebar() {
+    guard let window, let responder = window.firstResponder else { return }
+    NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: nil, from: responder)
   }
 
   @objc private func toggleInspector() {

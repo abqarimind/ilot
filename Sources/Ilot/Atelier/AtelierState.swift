@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import IlotCore
 import Observation
 
@@ -125,6 +125,9 @@ enum HookState: Equatable {
   case partial
   case absent
   case unreadable
+
+  /// Tout sauf « installés » demande un regard : Îlot ne voit pas, ou mal, tes agents.
+  var needsAttention: Bool { self != .installed }
 }
 
 enum LoginState: Equatable {
@@ -203,6 +206,8 @@ enum LoginState: Equatable {
   // Réglages.
   var preferences = Preferences()
   var appNames: [String: String] = [:]
+  /// Icônes des apps de travail, lues avec leurs noms.
+  var appIcons: [String: NSImage] = [:]
   var hooks: HookState = .absent
   var settingsPath = "~/.claude/settings.json"
   var login: LoginState = .disabled

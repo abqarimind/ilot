@@ -45,8 +45,12 @@ enum ReviewSnapshots {
       bringToFront()
       try? await Task.sleep(for: .milliseconds(600))
       for scene in Scene.allCases {
-        for variant in Variant.allCases {
-          await capture(scene, variant, into: output)
+        // Les réglages : chaque volet, comme si on l’avait regardé en dernier.
+        let panes: [SettingsPane?] = scene == .settings ? SettingsPane.allCases : [nil]
+        for pane in panes {
+          for variant in Variant.allCases {
+            await capture(scene, variant, pane: pane, into: output)
+          }
         }
       }
       UserDefaults.standard.removePersistentDomain(forName: suite)
@@ -73,25 +77,29 @@ enum ReviewSnapshots {
     process.waitUntilExit()
   }
 
-  private static func capture(_ scene: Scene, _ variant: Variant, into folder: URL) async {
+  private static func capture(_ scene: Scene, _ variant: Variant, pane: SettingsPane?, into folder: URL) async {
     guard let defaults = UserDefaults(suiteName: suite) else { return }
     defaults.removePersistentDomain(forName: suite)
+    if let pane { defaults.set(pane.rawValue, forKey: "settingsPane") }
     let state = makeState(scene, defaults: defaults)
+    // Le volet Claude Code se regarde dans son pire état ordinaire : hooks incomplets.
+    if pane == .claudeCode { state.hooks = .partial }
     let forced = variant == .contrast
     Signal.forcesHighContrast = forced
     let root: AnyView = scene == .settings
-      ? AnyView(SettingsPage(state: state).environment(\.forcesIncreasedContrast, forced))
+      ? AnyView(SettingsPage(state: state).defaultAppStorage(defaults).environment(\.forcesIncreasedContrast, forced))
       : AnyView(AtelierRoot(state: state).environment(\.forcesIncreasedContrast, forced))
     let hosting = NSHostingController(rootView: root)
     hosting.sizingOptions = []
-    let size = scene == .settings ? NSSize(width: 900, height: 640) : NSSize(width: 1180, height: 760)
+    let size = scene == .settings ? AtelierWindow.settingsSize : NSSize(width: 1180, height: 760)
     // Comme `AtelierWindow` : fenêtre vide d’abord, contrôleur ensuite (voir CLAUDE.md, pièges).
     let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
     window.contentViewController = hosting
     window.toolbarStyle = .unified
-    window.title = scene == .settings ? "Réglages" : "Atelier"
+    window.title = "Atelier"
+    if scene == .settings { AtelierWindow.styleAsSettings(window) }
     window.isReleasedWhenClosed = false
     window.appearance = variant.appearance
     // Sans l’animation d’ouverture : la capture la prendrait en plein zoom.
@@ -100,7 +108,7 @@ enum ReviewSnapshots {
     window.center()
     window.makeKeyAndOrderFront(nil)
     try? await Task.sleep(for: .milliseconds(1200))
-    let file = folder.appendingPathComponent("\(scene.rawValue)-\(variant.rawValue).png")
+    let file = folder.appendingPathComponent(scene.rawValue + (pane.map { "-" + $0.rawValue } ?? "") + "-\(variant.rawValue).png")
     run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window.windowNumber), file.path])
     window.close()
   }
