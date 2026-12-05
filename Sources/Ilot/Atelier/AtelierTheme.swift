@@ -133,9 +133,18 @@ private struct MotionModifier<Value: Equatable>: ViewModifier {
   }
 }
 
+/// Clé écrite à la main plutôt qu’avec `@Entry` : la macro demande Xcode complet, et Îlot doit se compiler avec les seuls
+/// outils de ligne de commande.
+private struct ForcesIncreasedContrastKey: EnvironmentKey {
+  nonisolated static let defaultValue = false
+}
+
 extension EnvironmentValues {
   /// Contraste accru forcé (captures de revue) : `NSAppearance` ne change pas `colorSchemeContrast`.
-  @Entry var forcesIncreasedContrast = false
+  nonisolated var forcesIncreasedContrast: Bool {
+    get { self[ForcesIncreasedContrastKey.self] }
+    set { self[ForcesIncreasedContrastKey.self] = newValue }
+  }
 }
 
 private struct PanelModifier: ViewModifier {
