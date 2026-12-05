@@ -174,6 +174,11 @@ enum LoginState: Equatable {
   var scope: ProjectAudience = ProjectAudience(rawValue: UserDefaults.standard.string(forKey: "atelier.scope") ?? "") ?? .client {
     didSet { UserDefaults.standard.set(scope.rawValue, forKey: "atelier.scope") }
   }
+  /// Section « Marques » ou « Clients » de la barre latérale, dépliée ou repliée : gardée d’une ouverture à l’autre, comme
+  /// dans le Finder.
+  var clientsExpanded: Bool = UserDefaults.standard.object(forKey: "atelier.clientsExpanded") as? Bool ?? true {
+    didSet { UserDefaults.standard.set(clientsExpanded, forKey: "atelier.clientsExpanded") }
+  }
   var projectsLayout: ProjectsLayout = ProjectsLayout(rawValue: UserDefaults.standard.string(forKey: "atelier.layout") ?? "") ?? .list {
     didSet { UserDefaults.standard.set(projectsLayout.rawValue, forKey: "atelier.layout") }
   }
