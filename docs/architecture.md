@@ -1,0 +1,81 @@
+# La carte du code
+
+Îlot est un paquet SwiftPM avec trois cibles :
+
+| Cible | Rôle |
+| --- | --- |
+| `IlotCore` | Toute la logique, sans interface : états, textes, calculs, lecture et écriture des fichiers. Testée. |
+| `Ilot` | L'app : l'îlot dans l'encoche, la fenêtre de l'Atelier, le lien avec le système. |
+| `IlotCoreTests` | Les tests d'IlotCore (Swift Testing). |
+
+## Le trajet d'un évènement
+
+```
+Claude Code ──hook──▶ ilot-hook.sh ──▶ events.jsonl (le « spool »)
+                                            │
+                                   SpoolWatcher / SpoolReader
+                                            │
+                              SessionBoard (qui travaille, qui attend)
+                                   │                    │
+                         IslandState → IslandLook       Journal → history/AAAA-MM-JJ.jsonl
+                                   │                    │
+                          l'îlot (IslandView)      l'Atelier (stats, fil du jour)
+```
+
+1. **Les hooks.** `HookInstaller` ajoute `ilot-hook.sh` (`HookScript`) aux hooks de Claude Code. Le script écrit une ligne JSON par évènement dans le spool. Il ne bloque jamais et n'écrit rien sur sa sortie.
+2. **Le tableau des sessions.** `SpoolReader` lit les nouvelles lignes, `HookEvent` les décode, `SessionBoard` tient l'état de chaque session : au travail, en attente (terminé, question, autorisation), limite d'usage.
+3. **L'état de l'îlot.** `IslandState` choisit quoi dire (calme, à toi, dérive, annonce). `IslandLook` choisit la forme selon le contexte (barre des menus, plein écran). `IslandMetrics` en donne les dimensions.
+4. **Le journal.** `Journal` écrit chaque évènement utile dans `history/`, un fichier par jour. `ActivityStats`, `DayTimeline` et `DayFeed` en tirent la journée et la semaine de l'Atelier.
+
+## IlotCore, par sujet
+
+| Sujet | Fichiers |
+| --- | --- |
+| Hooks et spool | `HookScript`, `HookInstaller`, `HookEvent`, `SpoolReader` |
+| Sessions | `SessionBoard`, `SessionBoard+Limit`, `UsageLimit`, `LimitAnnouncer` |
+| L'îlot | `IslandState`, `IslandLook`, `IslandMetrics`, `IslandNotice`, `IslandTransition`, `IslandText`, `NotchLayout`, `Pointer`, `FullScreenDetector` |
+| Séances | `Seance`, `Preferences` |
+| Résumés | `Transcript`, `ContextBrief`, `ClaudeBridge`, `AtelierAI`, `AICache` |
+| Journal et chiffres | `ActivityRecord`, `ActivityLog`, `JournalCache`, `ActivityStats`, `IntervalSet`, `DayTimeline`, `DayFeed` |
+| Projets | `ProjectPaths`, `ProjectDiscovery`, `ProjectCard`, `ProjectStore`, `IntentReader`, `DesktopSessions`, `DesktopSessionList` |
+| Playbooks | `Playbook` (modèle, lecture du Markdown, prompts), `PlaybookDefaults` (base, exemples, modèle, détection de l'étape, dossier) |
+| Fichiers | `IlotFiles` (tous les chemins), `AtelierText`, `Notifier` |
+
+## L'app, par sujet
+
+| Sujet | Fichiers |
+| --- | --- |
+| Démarrage | `main.swift` (assemblage, raccourcis, balayage à deux doigts) |
+| L'îlot | `AppModel` (état observable et animations), `NotchPanel` (le panneau), `IslandView`, `NoticeViews`, `NotchShape`, `Motion`, `PointerTracker`, `MenuBarProbe` |
+| Résumés | `BriefCenter` |
+| Séances et annonces | `SeanceController`, `Announcements` |
+| Journal | `Journal`, `SpoolWatcher` |
+| L'Atelier | `AtelierWindow` (fenêtres et menus), `AtelierController` (actions), `AtelierRefresh` (relecture hors de l'acteur principal), `AtelierAIRequests`, `SettingsActions`, `HookSetup` |
+| Les écrans | `Atelier/` : `AtelierRoot` (barre latérale, barre d'outils), `TodayPage`, `ProjectsPage`, `ProjectDetailPage`, `WeekPage`, `SettingsPage`, et une carte par fichier |
+| L'état des écrans | `Atelier/AtelierState` (observable) et le protocole `AtelierActions` |
+| Composants partagés | `Atelier/AtelierTheme`, `AtelierControls`, `DurationDial`, `CycleViews` |
+
+## Les fichiers de l'utilisateur
+
+Tout est dans `~/Library/Application Support/Ilot/` (voir `IlotFiles`) :
+
+| Fichier | Contenu |
+| --- | --- |
+| `events.jsonl` | Le spool des hooks, vidé au-delà de 5 Mo |
+| `history/AAAA-MM-JJ.jsonl` | Le journal durable, un fichier par jour |
+| `seances.json` | L'historique des séances |
+| `projects.json` | Les fiches projet |
+| `playbooks/*.md` | Les playbooks de l'utilisateur |
+| `preferences.json` | Horaires, apps de travail, délai de dérive, marques de l'agence |
+| `ai-cache/` | Les réponses de l'IA du jour |
+
+## Les playbooks dans le code
+
+- `PlaybookLibrary` lit le dossier `playbooks/` : la base « Développement » d'abord, puis les autres par titre.
+- `PlaybookDetector` devine l'étape d'un projet : c'est celle qui suit la dernière étape dont le fichier existe (à la racine, ou dans `docs`, `doc`, `brand`, `marque`, `campaign`, `campagne`, `playbook`).
+- La fiche garde le playbook, l'étape et le numéro du cycle (`ProjectCard`). Un choix fait à la main n'est jamais remplacé par une proposition.
+- `PlaybookPrompt` fabrique le prompt d'une étape, et le prompt qui fait écrire un nouveau playbook par Claude.
+
+## Les résumés par l'IA
+
+`ClaudeBridge` lance la commande `claude -p` de l'utilisateur, avec le modèle Haiku, sans outil, sans MCP, sans session gardée. Îlot ne parle à aucun serveur lui-même. La variable `ILOT_BRIDGE` empêche les hooks de se déclencher sur ces appels.

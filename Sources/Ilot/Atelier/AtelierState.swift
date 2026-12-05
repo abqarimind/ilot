@@ -1,0 +1,264 @@
+import Foundation
+import IlotCore
+import Observation
+
+/// Les gestes de l’Atelier. L’app les relie à l’îlot, aux fichiers et au pont IA ; le banc de rendu ne fait rien.
+protocol AtelierActions: AnyObject {
+  func startSeance(until end: Date)
+  func endSeance()
+  /// Repousse la fin de la séance en cours de `minutes`.
+  func extendSeance(minutes: Int)
+  func resume(sessionID: String)
+  func requestDayReview()
+  func requestProjectReview(root: String)
+  func save(_ card: ProjectCard)
+  /// Modifie la fiche enregistrée (la plus récente, pas une copie affichée) ; `change` dit si elle a changé.
+  func edit(_ root: String, _ change: (inout ProjectCard) -> Bool)
+  func openDesktopSession(_ session: DesktopSession)
+  func revealFolder(_ path: String)
+  func savePreferences(_ preferences: Preferences)
+  func addWorkApp()
+  func installHooks()
+  func removeHooks()
+  func setLaunchAtLogin(_ enabled: Bool)
+  func openLoginItemsSettings()
+  func showWeek(offset: Int)
+  /// Ouvre le fichier d’un playbook (ou le dossier des playbooks avec `nil`) pour le modifier.
+  func openPlaybook(_ id: String?)
+  /// Crée un playbook à partir du modèle et ouvre son fichier ; faux si le nom est vide ou déjà pris.
+  func createPlaybook(title: String) -> Bool
+  /// Ajoute un playbook d’exemple fourni avec l’app.
+  func installPlaybook(_ playbook: Playbook)
+  /// « Réglages » s’affiche : l’état des hooks et de l’ouverture à la connexion est relu.
+  func settingsAppeared()
+}
+
+/// Où l’on est dans la barre latérale : une page, ou les projets d’un client (sa clé, voir `ProjectPaths.clientKey`).
+enum AtelierPlace: Hashable {
+  case today
+  case projects
+  case client(String)
+  case week
+
+  var title: String {
+    switch self {
+    case .today: "Aujourd’hui"
+    case .projects: "Projets"
+    case .client: "Client"
+    case .week: "Semaine"
+    }
+  }
+
+  var symbol: String {
+    switch self {
+    case .today: "sun.max"
+    case .projects: "square.grid.2x2"
+    case .client: "folder"
+    case .week: "chart.bar.xaxis"
+    }
+  }
+
+  /// Pages de la barre latérale, dans l’ordre des raccourcis ⌘1 à ⌘3.
+  static let pages: [AtelierPlace] = [.today, .projects, .week]
+}
+
+/// Liste ou anneaux des cycles, dans « Projets ».
+enum ProjectsLayout: String {
+  case list
+  case cycles
+}
+
+/// État en direct d’un projet, d’après les sessions de l’îlot.
+nonisolated enum LiveState: Equatable {
+  case working
+  case waiting
+  case idle
+}
+
+/// Réponse de l’IA : rien demandé, en cours, prête (avec son heure), ou l’échec dit simplement.
+enum AIState<Value: Equatable>: Equatable {
+  case idle
+  case loading
+  case ready(Value, at: Date)
+  case failed(String)
+}
+
+/// Une session qui t’attend maintenant, prête à reprendre.
+nonisolated struct WaitingItem: Identifiable, Equatable {
+  var id: String
+  var project: String
+  var since: Date
+  var reason: Session.Reason
+  /// Début de la dernière réponse de l’agent, ou ce que tu lui avais demandé.
+  var summary: String?
+}
+
+/// Un projet tel que l’Atelier le montre : la fiche, ce qui en témoigne et son activité.
+nonisolated struct ProjectItem: Identifiable, Equatable {
+  var card: ProjectCard
+  var sessions: [DesktopSession]
+  var lastActivity: Date?
+  var live: LiveState
+  var weekAgentTime: TimeInterval
+  var weekPrompts: Int
+
+  var id: String { card.root }
+}
+
+nonisolated struct WeekData: Equatable {
+  var start: Date
+  /// Lundi à dimanche.
+  var days: [ActivityStats]
+  /// Heures souhaitées de chaque jour.
+  var planned: [TimeInterval]
+  /// Temps d’agents par client, du plus au moins.
+  var byClient: [(client: String, agentTime: TimeInterval)]
+
+  static func == (a: WeekData, b: WeekData) -> Bool {
+    a.start == b.start && a.days == b.days && a.planned == b.planned
+      && a.byClient.map(\.client) == b.byClient.map(\.client) && a.byClient.map(\.agentTime) == b.byClient.map(\.agentTime)
+  }
+}
+
+enum HookState: Equatable {
+  case installed
+  case partial
+  case absent
+  case unreadable
+}
+
+enum LoginState: Equatable {
+  case disabled
+  case enabled
+  /// Inscrite, mais macOS attend ton accord dans Réglages Système.
+  case requiresApproval
+  /// L’inscription a échoué : la raison, telle quelle.
+  case unavailable(String)
+}
+
+/// Tout ce que l’Atelier affiche. Les vues ne lisent que cet état et passent par `actions`.
+@Observable final class AtelierState {
+  /// Sélection de la barre latérale ; `nil` le temps d’un changement (la liste peut la vider).
+  var place: AtelierPlace? = .today
+  var now: Date
+  var calendar: Calendar = .autoupdatingCurrent
+
+  // Séance et journée.
+  var seance: Seance?
+  /// Fin proposée au démarrage d’une séance (modifiable avant de démarrer).
+  var plannedEnd: Date
+  /// « Prolonger » : la molette s’ouvre sur la séance en cours (bouton de la page, ou menu de la barre d’outils).
+  var extendingSeance = false
+  var extendMinutes = 30
+  /// Durée choisie sur la molette de la prochaine séance ; « Démarrer » (et ⌘↩) part pour cette durée.
+  var seanceMinutes = 60 {
+    didSet { plannedEnd = now.addingTimeInterval(TimeInterval(seanceMinutes * 60)) }
+  }
+  /// Fin des horaires souhaités aujourd’hui, si elle est à venir.
+  var workdayEnd: Date?
+  /// Statistiques de la séance en cours, sinon de la journée.
+  var stats: ActivityStats?
+  var timeline: DayTimeline?
+  /// Dans l’ordre chronologique.
+  var feed: [FeedEvent] = []
+  var waiting: [WaitingItem] = []
+  /// Sessions au travail en ce moment (îlot).
+  var workingCount = 0
+  var dayReview: AIState<DayReview> = .idle
+
+  // Projets.
+  var projects: [ProjectItem] = []
+  var showArchived = false
+  /// « Agence » (ce qui fait grandir sa propre activité) ou « Clients » : le sélecteur de la barre d’outils. Gardé d’une ouverture
+  /// à l’autre.
+  var scope: ProjectAudience = ProjectAudience(rawValue: UserDefaults.standard.string(forKey: "atelier.scope") ?? "") ?? .client {
+    didSet { UserDefaults.standard.set(scope.rawValue, forKey: "atelier.scope") }
+  }
+  var projectsLayout: ProjectsLayout = ProjectsLayout(rawValue: UserDefaults.standard.string(forKey: "atelier.layout") ?? "") ?? .list {
+    didSet { UserDefaults.standard.set(projectsLayout.rawValue, forKey: "atelier.layout") }
+  }
+  /// Fiches ouvertes depuis la liste, la dernière devant (pile de navigation : ‹ et ⌘[ reviennent en arrière).
+  var projectPath: [String] = []
+  /// Recherche de la barre d’outils sur la liste des projets.
+  var projectQuery = ""
+  /// ⌘F : chaque demande place le curseur dans la recherche.
+  var searchRequests = 0
+  /// Panneau de droite d’une fiche (« Où on en est », activité, sessions).
+  var showsInspector = true
+  var projectReviews: [String: AIState<ProjectReview>] = [:]
+  /// Playbooks lus dans leur dossier : la base (Développement), puis ceux que chacun a ajoutés ou écrits.
+  var playbooks: [Playbook] = Playbook.defaults
+  /// La découverte n’a pas encore tourné.
+  var discovering = false
+
+  // Semaine.
+  var weekOffset = 0
+  var week: WeekData?
+
+  // Réglages.
+  var preferences = Preferences()
+  var appNames: [String: String] = [:]
+  var hooks: HookState = .absent
+  var settingsPath = "~/.claude/settings.json"
+  var login: LoginState = .disabled
+
+  /// Banc de rendu : pas de défilement ni de champs AppKit (qu’`ImageRenderer` ne sait pas dessiner).
+  @ObservationIgnored let isStatic: Bool
+  @ObservationIgnored weak var actions: (any AtelierActions)?
+  /// Saisies en cours (nom, client, intention), enregistrées aussi quand la fenêtre se ferme ou que l’app quitte :
+  /// la vue reste en place, son `onDisappear` ne partirait pas.
+  @ObservationIgnored var pendingEdits: [String: () -> Void] = [:]
+
+  init(now: Date = Date(), plannedEnd: Date, isStatic: Bool = false) {
+    self.now = now
+    self.plannedEnd = plannedEnd
+    self.isStatic = isStatic
+  }
+
+  /// Nom affiché d’un projet à partir de sa clé (sa racine) : le nom choisi sur la fiche, sinon le dossier.
+  func projectName(_ key: String?) -> String {
+    guard let key, !key.isEmpty else { return "Sans projet" }
+    if let item = projects.first(where: { $0.card.root == key }) { return item.card.name }
+    return ProjectPaths.name(ofRoot: key)
+  }
+
+  /// Fiche ouverte : la dernière de la pile.
+  var openProject: String? {
+    get { projectPath.last }
+    set { projectPath = newValue.map { [$0] } ?? [] }
+  }
+
+  /// Va à une page de la barre latérale ; revenir sur « Projets » referme la fiche ouverte.
+  func go(to place: AtelierPlace) {
+    if place == self.place { projectPath = [] }
+    self.place = place
+  }
+
+  func playbook(_ id: String?) -> Playbook? {
+    guard let id else { return nil }
+    return playbooks.first { $0.id == id }
+  }
+
+  /// « Design », ou « Marque » sans étape posée ; `nil` sans playbook.
+  func stepLabel(_ card: ProjectCard) -> String? {
+    guard let playbook = playbook(card.playbook) else { return nil }
+    return playbook.stage(card.step)?.title ?? playbook.title
+  }
+
+  /// Le projet est-il du côté choisi (Agence ou Clients) ? Sans réponse encore, côté clients.
+  func inScope(_ item: ProjectItem) -> Bool {
+    (item.card.audience ?? .client) == scope
+  }
+
+  func project(_ root: String) -> ProjectItem? {
+    projects.first { $0.card.root == root }
+  }
+
+  func review(for root: String) -> AIState<ProjectReview> {
+    projectReviews[root] ?? .idle
+  }
+
+  func commitPendingEdits() {
+    for commit in pendingEdits.values { commit() }
+  }
+}

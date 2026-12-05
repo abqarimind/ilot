@@ -1,0 +1,82 @@
+# Écrire un playbook
+
+Un playbook décrit ta façon de mener un type de projet avec des agents. Îlot s'en sert pour trois choses :
+
+- montrer **où en est** chaque projet (l'anneau, la « prochaine porte ») ;
+- te donner le **prompt** de l'étape en cours, prêt à coller dans Claude Code ;
+- te rappeler la **décision** qu'une personne doit prendre avant de passer à la suite.
+
+## L'idée
+
+Chaque étape se termine par deux choses :
+
+1. **un fichier**, que l'étape suivante lit. C'est ce qui permet à un agent de reprendre le travail sans tout réexpliquer ;
+2. **une décision de sortie**, prise par une personne. L'agent prépare, la personne décide.
+
+Le playbook « Développement » fourni avec Îlot suit ce principe sur six étapes : Plan, Design, Build, Test, Deploy, Maintain. C'est la base. Pour un autre métier, garde la même logique (cadrer, concevoir, produire, vérifier, livrer, suivre) et change les mots, les fichiers et les décisions.
+
+## Le format
+
+Un playbook est un fichier Markdown, dans `~/Library/Application Support/Ilot/playbooks/`.
+
+```markdown
+# Titre du playbook
+source: qui a écrit cette méthode, ou un lien
+
+Deux ou trois phrases libres : ta façon de travailler.
+Elles sont rappelées à l'agent dans le prompt de chaque étape.
+
+## Titre de la première étape
+fichiers: cadrage.md
+sortie: La décision qui ferme l'étape, et qui la prend.
+prompt: Ce que l'agent doit faire, lire et écrire pendant l'étape.
+  Une ligne sans « clé: » continue la valeur précédente.
+
+## Titre de la deuxième étape
+fichiers: conception.md, maquettes.json
+sortie: …
+prompt: …
+```
+
+| Élément | Rôle | Obligatoire |
+| --- | --- | --- |
+| `# Titre` | Le nom du playbook | oui |
+| `source:` | L'auteur de la méthode, ou un lien | pour la galerie |
+| Texte libre sous le titre | Ta façon de travailler | non |
+| `## Titre` | Une étape. L'ordre du fichier est l'ordre des étapes | au moins une |
+| `fichiers:` | Les fichiers qui prouvent que l'étape est faite, séparés par des virgules. Le premier est celui à produire | recommandé |
+| `sortie:` | La décision de sortie | recommandé |
+| `prompt:` | Le prompt de l'étape | recommandé |
+
+Le nom du fichier sert d'identifiant : minuscules, sans accents, avec des tirets (`cybersecurite.md`).
+
+## Comment Îlot devine l'étape
+
+Îlot regarde les noms de fichiers à la racine du projet, et dans les sous-dossiers `docs`, `doc`, `brand`, `marque`, `campaign`, `campagne` et `playbook`. L'étape en cours est celle qui suit la dernière étape dont un fichier existe.
+
+Deux conséquences :
+
+- **choisis des noms de fichiers propres à ton playbook.** Si deux playbooks produisent `plan.md`, Îlot ne peut pas savoir lequel le projet suit ;
+- c'est une **proposition**. Dès que tu choisis l'étape à la main dans la fiche, Îlot ne la change plus.
+
+Après la dernière étape, « Nouveau cycle » ramène le projet à la première et augmente le numéro du cycle.
+
+## Trois façons de créer le tien
+
+Dans **Réglages → Playbooks** :
+
+1. **Créer.** Donne un nom. Îlot écrit un modèle en six étapes et l'ouvre : il reste à le réécrire avec tes mots.
+2. **L'écrire avec Claude.** Îlot copie un prompt. Colle-le dans Claude Code : il te pose ses questions une à la fois, propose les étapes, puis écrit le fichier au bon endroit.
+3. **À la main.** Tout fichier `.md` ajouté au dossier devient un playbook.
+
+## Les conseils qui comptent
+
+- **4 à 7 étapes.** Moins, ce n'est plus un parcours. Plus, personne ne le suit.
+- **Une décision par étape, et quelqu'un pour la prendre.** « Le client a validé… », « Le responsable autorise… ».
+- **Un prompt qui dit quoi lire.** « Lis cadrage.md, puis… » : c'est ce qui relie les étapes entre elles.
+- **Des mots de ton métier.** Un playbook de comptabilité ne parle pas de « build ».
+- **Ce que l'agent ne doit pas faire seul.** Publier, payer, envoyer : dis-le dans le prompt.
+
+## Partager le tien
+
+La galerie est dans le dossier [`Playbooks/`](../Playbooks/) du dépôt. Pour y proposer ton playbook, voir [CONTRIBUTING.md](../CONTRIBUTING.md).

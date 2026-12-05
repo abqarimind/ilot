@@ -1,0 +1,285 @@
+import AppKit
+import SwiftUI
+
+/// La fenêtre de l’Atelier, et sa fenêtre « Réglages » (⌘,). Ouverte, l’app passe en `.regular` (icône dans le Dock,
+/// menus de l’app) ; toutes deux fermées, elle redevient discrète (`.accessory`) et l’îlot continue.
+final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
+  private let controller: AtelierController
+  private var window: NSWindow?
+  private var settingsWindow: NSWindow?
+
+  init(controller: AtelierController) {
+    self.controller = controller
+  }
+
+  var isOpen: Bool { window?.isVisible ?? false }
+  private var state: AtelierState { controller.state }
+
+  /// Au lancement : les projets sont cherchés tout de suite, fenêtre ouverte ou non ; les réponses de l’IA de plus de
+  /// 30 jours sont effacées.
+  func prepare() {
+    controller.discover()
+    controller.pruneAICache()
+  }
+
+  /// Ouvre la fenêtre et la met devant. Sans animation : geste fréquent, souvent au clavier.
+  func show() {
+    let window = self.window ?? makeWindow()
+    self.window = window
+    bringForward(window)
+    controller.activate()
+  }
+
+  /// ⌃⌥A : ouvre l’Atelier, ou le ferme s’il est déjà devant (lui, une de ses feuilles ou un de ses popovers).
+  func toggle() {
+    if let window, isInFront(window) {
+      // `performClose` serait refusé (bip) avec une feuille ouverte : on la termine, puis on ferme.
+      if let sheet = window.attachedSheet { window.endSheet(sheet) }
+      window.close()
+    } else {
+      show()
+    }
+  }
+
+  /// ⌘, : la fenêtre « Réglages ».
+  @objc func showSettings() {
+    let window = settingsWindow ?? makeSettingsWindow()
+    settingsWindow = window
+    // Les feuilles des réglages (choisir une app de travail) s’attachent à cette fenêtre.
+    controller.window = window
+    bringForward(window)
+  }
+
+  private func bringForward(_ window: NSWindow) {
+    NSApp.setActivationPolicy(.regular)
+    if NSApp.isHidden { NSApp.unhide(nil) }
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate()
+  }
+
+  private func isInFront(_ window: NSWindow) -> Bool {
+    guard NSApp.isActive, window.isVisible else { return false }
+    var candidate = NSApp.keyWindow
+    while let current = candidate {
+      if current === window { return true }
+      candidate = current.sheetParent ?? current.parent
+    }
+    return false
+  }
+
+  /// Saisies en cours enregistrées (l’app quitte, fenêtre ouverte).
+  func commitEdits() {
+    state.commitPendingEdits()
+  }
+
+  func windowDidBecomeKey(_ notification: Notification) {
+    guard (notification.object as? NSWindow) === window else { return }
+    controller.windowDidActivate()
+  }
+
+  func windowWillClose(_ notification: Notification) {
+    let closing = notification.object as? NSWindow
+    if closing === window {
+      state.commitPendingEdits()
+      controller.deactivate()
+    }
+    if closing === settingsWindow { controller.window = nil }
+    let others = [window, settingsWindow].compactMap { $0 }.filter { $0 !== closing && $0.isVisible }
+    guard others.isEmpty else { return }
+    NSApp.setActivationPolicy(.accessory)
+    // Sans fenêtre, une app `.accessory` resterait active et les frappes n’iraient nulle part : au tour suivant de
+    // la boucle, on la masque pour rendre le clavier à l’app d’avant (l’îlot, lui, ne se masque pas).
+    DispatchQueue.main.async {
+      let visible = [self.window, self.settingsWindow].contains { $0?.isVisible ?? false }
+      if NSApp.isActive, !visible { NSApp.hide(nil) }
+    }
+  }
+
+  private func makeWindow() -> NSWindow {
+    // Le contrôleur SwiftUI gère le titre et la barre d’outils de la fenêtre (`navigationTitle`, `.toolbar`).
+    let hosting = NSHostingController(rootView: AtelierRoot(state: state))
+    hosting.sizingOptions = []
+    let window = makeEmptyWindow()
+    // Attaché après coup : `NSWindow(contentViewController:)` lierait le titre de la fenêtre à celui du contrôleur
+    // (vide), et le titre de chaque page (`navigationTitle`) n’apparaîtrait jamais.
+    window.contentViewController = hosting
+    window.toolbarStyle = .unified
+    window.title = "Atelier"
+    window.isReleasedWhenClosed = false
+    window.setContentSize(NSSize(width: 1180, height: 760))
+    window.minSize = NSSize(width: 900, height: 600)
+    window.appearance = NSAppearance(named: .darkAqua)
+    window.delegate = self
+    window.center()
+    window.setFrameAutosaveName("Atelier")
+    return window
+  }
+
+  private func makeSettingsWindow() -> NSWindow {
+    let hosting = NSHostingController(rootView: SettingsPage(state: state))
+    hosting.sizingOptions = []
+    let window = makeEmptyWindow()
+    window.contentViewController = hosting
+    window.title = "Réglages"
+    window.isReleasedWhenClosed = false
+    window.setContentSize(NSSize(width: 900, height: 640))
+    window.minSize = NSSize(width: 760, height: 520)
+    window.appearance = NSAppearance(named: .darkAqua)
+    window.delegate = self
+    window.center()
+    window.setFrameAutosaveName("Réglages")
+    return window
+  }
+
+  private func makeEmptyWindow() -> NSWindow {
+    NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1180, height: 760),
+             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+             backing: .buffered, defer: false)
+  }
+
+  // MARK: Menus
+
+  /// Menus de l’app quand elle est au premier plan, comme une app Apple : Îlot (Réglages…, Quitter), Édition,
+  /// Présentation (pages ⌘1 à ⌘3, barre latérale, panneau), Aller (précédent), Séance, Fenêtre.
+  func installMenu() {
+    let main = NSMenu()
+
+    let appMenu = submenu("Îlot", in: main)
+    item("Ouvrir l’Atelier", #selector(openAtelier), "", in: appMenu)
+    appMenu.addItem(.separator())
+    item("Réglages…", #selector(showSettings), ",", in: appMenu)
+    appMenu.addItem(.separator())
+    appMenu.addItem(withTitle: "Masquer Îlot", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+    let others = appMenu.addItem(withTitle: "Masquer les autres", action: #selector(NSApplication.hideOtherApplications(_:)),
+                                 keyEquivalent: "h")
+    others.keyEquivalentModifierMask = [.command, .option]
+    appMenu.addItem(.separator())
+    appMenu.addItem(withTitle: "Quitter Îlot", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+
+    let edit = submenu("Édition", in: main)
+    edit.addItem(withTitle: "Annuler", action: Selector(("undo:")), keyEquivalent: "z")
+    let redo = edit.addItem(withTitle: "Rétablir", action: Selector(("redo:")), keyEquivalent: "z")
+    redo.keyEquivalentModifierMask = [.command, .shift]
+    edit.addItem(.separator())
+    edit.addItem(withTitle: "Couper", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+    edit.addItem(withTitle: "Copier", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+    edit.addItem(withTitle: "Coller", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+    edit.addItem(withTitle: "Tout sélectionner", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+    edit.addItem(.separator())
+    item("Rechercher un projet", #selector(findProject), "f", in: edit)
+
+    let view = submenu("Présentation", in: main)
+    for (index, place) in AtelierPlace.pages.enumerated() {
+      let entry = item(place.title, #selector(showPage(_:)), "\(index + 1)", in: view)
+      entry.tag = index
+    }
+    view.addItem(.separator())
+    // La barre latérale de `NavigationSplitView` répond à l’action standard d’AppKit.
+    let sidebar = view.addItem(withTitle: "Afficher ou masquer la barre latérale",
+                               action: #selector(NSSplitViewController.toggleSidebar(_:)), keyEquivalent: "s")
+    sidebar.keyEquivalentModifierMask = [.command, .control]
+    let inspector = item("Afficher ou masquer le panneau", #selector(toggleInspector), "i", in: view)
+    inspector.keyEquivalentModifierMask = [.command, .option]
+
+    let go = submenu("Aller", in: main)
+    item("Précédent", #selector(goBack), "[", in: go)
+
+    let seance = submenu("Séance", in: main)
+    item("Démarrer la séance", #selector(startSeance), "\r", in: seance)
+    let end = item("Terminer la séance", #selector(endSeance), "\r", in: seance)
+    end.keyEquivalentModifierMask = [.command, .shift]
+
+    let windowMenu = submenu("Fenêtre", in: main)
+    windowMenu.addItem(withTitle: "Réduire", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+    windowMenu.addItem(withTitle: "Fermer", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+
+    NSApp.mainMenu = main
+    NSApp.windowsMenu = windowMenu
+  }
+
+  private func submenu(_ title: String, in main: NSMenu) -> NSMenu {
+    let holder = NSMenuItem()
+    let menu = NSMenu(title: title)
+    holder.submenu = menu
+    main.addItem(holder)
+    return menu
+  }
+
+  @discardableResult
+  private func item(_ title: String, _ action: Selector, _ key: String, in menu: NSMenu) -> NSMenuItem {
+    let entry = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
+    entry.target = self
+    return entry
+  }
+
+  func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+    switch menuItem.action {
+    case #selector(startSeance): return state.seance == nil
+    case #selector(endSeance): return state.seance != nil
+    case #selector(goBack): return isOpen && !state.projectPath.isEmpty
+    case #selector(toggleInspector): return isOpen && state.openProject != nil
+    case #selector(showPage(_:)):
+      // Coche la page affichée, comme le menu Présentation des apps Apple.
+      menuItem.state = AtelierPlace.pages.indices.contains(menuItem.tag) && state.place == AtelierPlace.pages[menuItem.tag]
+        ? .on : .off
+      return true
+    default: return true
+    }
+  }
+
+  @objc private func openAtelier() {
+    show()
+  }
+
+  @objc private func showPage(_ sender: NSMenuItem) {
+    guard AtelierPlace.pages.indices.contains(sender.tag) else { return }
+    state.go(to: AtelierPlace.pages[sender.tag])
+    show()
+  }
+
+  @objc private func findProject() {
+    switch state.place {
+    case .projects, .client: break
+    default: state.go(to: .projects)
+    }
+    state.projectPath = []
+    show()
+    state.searchRequests += 1
+  }
+
+  @objc private func toggleInspector() {
+    state.showsInspector.toggle()
+  }
+
+  @objc private func goBack() {
+    _ = state.projectPath.popLast()
+  }
+
+  @objc private func startSeance() {
+    state.actions?.startSeance(until: Date().addingTimeInterval(TimeInterval(state.seanceMinutes * 60)))
+  }
+
+  @objc private func endSeance() {
+    state.actions?.endSeance()
+  }
+}
+
+/// Relancer Îlot (Finder, Spotlight, Dock) rouvre l’Atelier.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+  private let reopen: () -> Void
+  private let terminate: () -> Void
+
+  init(reopen: @escaping () -> Void, terminate: @escaping () -> Void) {
+    self.reopen = reopen
+    self.terminate = terminate
+  }
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    reopen()
+    return false
+  }
+
+  func applicationWillTerminate(_ notification: Notification) {
+    terminate()
+  }
+}

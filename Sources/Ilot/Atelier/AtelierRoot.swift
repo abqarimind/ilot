@@ -1,0 +1,223 @@
+import IlotCore
+import SwiftUI
+
+/// La fenêtre de l’Atelier, à la manière d’une app Apple : barre latérale du système (en verre sous macOS 26) avec les
+/// pages puis les clients, la page à droite, titre et actions dans la barre d’outils. Changer de page reste instantané
+/// (geste fréquent, souvent au clavier) ; seule la sélection de la barre latérale suit, comme dans Notes.
+struct AtelierRoot: View {
+  @Bindable var state: AtelierState
+
+  var body: some View {
+    NavigationSplitView {
+      AtelierSidebar(state: state)
+        .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
+    } detail: {
+      detail
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // Le fond de marque passe sous la barre d’outils : le verre du système flotte au-dessus du contenu.
+        .background { Tone.background.ignoresSafeArea() }
+        .foregroundStyle(Tone.primary)
+    }
+    .toolbar {
+      ToolbarItem(placement: .navigation) { ScopePicker(state: state) }
+      SeanceToolbar(state: state)
+    }
+    .tint(Tone.mint)
+    // Changer de client ou de page referme la fiche ouverte.
+    .onChange(of: state.place) { state.projectPath = [] }
+  }
+
+  @ViewBuilder
+  private var detail: some View {
+    switch state.place ?? .today {
+    case .today: TodayPage(state: state)
+    case .projects: ProjectsStack(state: state, client: nil)
+    case .client(let key): ProjectsStack(state: state, client: key)
+    case .week: WeekPage(state: state)
+    }
+  }
+}
+
+/// Liste des projets et fiches ouvertes : la pile donne le ‹ de la barre d’outils et ⌘[.
+struct ProjectsStack: View {
+  @Bindable var state: AtelierState
+  let client: String?
+
+  var body: some View {
+    NavigationStack(path: $state.projectPath) {
+      ProjectsPage(state: state, client: client)
+        .navigationDestination(for: String.self) { root in
+          if let item = state.project(root) {
+            ProjectDetailPage(state: state, item: item)
+          } else {
+            EmptyNote(symbol: "questionmark.folder", title: "Ce projet n’est plus dans la liste.")
+              .padding(32)
+              .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+          }
+        }
+    }
+  }
+}
+
+struct AtelierSidebar: View {
+  @Bindable var state: AtelierState
+
+  var body: some View {
+    List(selection: $state.place) {
+      Section {
+        ForEach(AtelierPlace.pages, id: \.self) { place in
+          row(place)
+        }
+      }
+      let clients = ProjectsPage.clients(state.projects, scope: state.scope)
+      if !clients.isEmpty {
+        Section(state.scope == .agency ? "Marques" : "Clients") {
+          ForEach(clients, id: \.key) { client in
+            Label(client.name, systemImage: "folder")
+              .badge(client.count)
+              .tag(AtelierPlace.client(client.key))
+              .contextMenu {
+                Button("Afficher les projets") { state.go(to: .client(client.key)) }
+              }
+          }
+        }
+      }
+    }
+    .listStyle(.sidebar)
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      status
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+    }
+  }
+
+  @ViewBuilder
+  private func row(_ place: AtelierPlace) -> some View {
+    // Ce qui t’attend se voit depuis n’importe quelle page : un compte sur « Aujourd’hui », comme dans Mail.
+    if place == .today, !state.waiting.isEmpty {
+      Label(place.title, systemImage: place.symbol).badge(state.waiting.count).tag(place)
+    } else {
+      Label(place.title, systemImage: place.symbol).tag(place)
+    }
+  }
+
+  /// En bas : ce que font les agents et la séance, d’un coup d’œil.
+  private var status: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      statusLine(color: state.workingCount > 0 ? Tone.mint : Tone.quaternary,
+                 text: state.workingCount == 0 ? "Aucun agent au travail"
+                   : IslandText.agents(state.workingCount) + " au travail")
+      if !state.waiting.isEmpty {
+        statusLine(color: Tone.amber,
+                   text: state.waiting.count == 1 ? "1 session t’attend" : "\(state.waiting.count) sessions t’attendent")
+      }
+      if let seance = state.seance {
+        statusLine(color: Tone.text.opacity(0.8),
+                   text: "Séance jusqu’à " + IslandText.clock(seance.plannedEnd, calendar: state.calendar))
+      } else {
+        statusLine(color: Tone.quaternary, text: "Hors séance")
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .animation(AtelierMotion.spring, value: state.waiting.count)
+    .animation(AtelierMotion.spring, value: state.seance != nil)
+  }
+
+  private func statusLine(color: Color, text: String) -> some View {
+    HStack(spacing: 8) {
+      StatusDot(color: color, size: 6)
+      Text(text)
+        .font(Typo.caption)
+        .monospacedDigit()
+        .foregroundStyle(Tone.secondary)
+        .lineLimit(1)
+        .contentTransition(.numericText())
+    }
+    .transition(.opacity)
+  }
+}
+
+/// Agence ou Clients, en haut à gauche comme dans Claude : ce qu’on fait pour faire grandir sa propre activité, ou pour
+/// d’autres. Change les projets et la barre latérale ; la journée et la semaine restent entières.
+struct ScopePicker: View {
+  @Bindable var state: AtelierState
+
+  var body: some View {
+    Picker("Pour qui", selection: Binding(get: { state.scope }, set: { scope in
+      state.scope = scope
+      // Un client de l’autre côté n’a plus sa place : retour à la liste des projets.
+      if case .client = state.place { state.go(to: .projects) }
+    })) {
+      Label("Agence", systemImage: "building.2").tag(ProjectAudience.agency)
+      Label("Clients", systemImage: "person.2").tag(ProjectAudience.client)
+    }
+    .pickerStyle(.segmented)
+    .labelStyle(.iconOnly)
+    .help(state.scope == .agency ? "Agence : ce que tu fais pour faire grandir ta propre activité" : "Clients : ce que tu fais pour d’autres")
+  }
+}
+
+/// La séance, toujours à portée dans la barre d’outils : « Démarrer » (menu pour la durée), ou l’heure de fin
+/// (menu pour terminer). ⌘↩ fait le geste principal.
+struct SeanceToolbar: ToolbarContent {
+  @Bindable var state: AtelierState
+
+  var body: some ToolbarContent {
+    ToolbarItem(placement: .primaryAction) {
+      if let seance = state.seance {
+        Menu {
+          Button("Prolonger…") {
+            state.extendMinutes = 30
+            state.extendingSeance = true
+            state.go(to: .today)
+          }
+          Button("Terminer la séance") { state.actions?.endSeance() }
+        } label: {
+          Label("Jusqu’à " + IslandText.clock(seance.plannedEnd, calendar: state.calendar), systemImage: "record.circle")
+            .labelStyle(.titleAndIcon)
+        }
+        .help("Séance en cours : l’îlot veille jusqu’à " + IslandText.clock(seance.plannedEnd, calendar: state.calendar))
+      } else {
+        Menu {
+          ForEach(endChoices, id: \.label) { choice in
+            Button(choice.label) { state.actions?.startSeance(until: choice.end) }
+          }
+        } label: {
+          Label("Démarrer la séance", systemImage: "play.fill")
+            .labelStyle(.titleAndIcon)
+        } primaryAction: {
+          state.actions?.startSeance(until: Date().addingTimeInterval(TimeInterval(state.seanceMinutes * 60)))
+        }
+        .help("Démarrer une séance de " + IslandText.duration(seconds: TimeInterval(state.seanceMinutes * 60)) + " (⌘↩)")
+      }
+    }
+  }
+
+  private var endChoices: [(label: String, end: Date)] {
+    var choices: [(String, Date)] = [
+      ("Pendant 1\u{202F}h", state.now.addingTimeInterval(3600)),
+      ("Pendant 2\u{202F}h", state.now.addingTimeInterval(7200)),
+      ("Pendant 3\u{202F}h", state.now.addingTimeInterval(3 * 3600)),
+    ]
+    if let end = state.workdayEnd { choices.append(("Jusqu’à " + IslandText.clock(end, calendar: state.calendar), end)) }
+    return choices
+  }
+}
+
+/// Mise en page commune : marges et défilement. Le titre est dans la barre d’outils (`navigationTitle`).
+struct PageScaffold<Content: View>: View {
+  let isStatic: Bool
+  @ViewBuilder var content: Content
+
+  var body: some View {
+    AtelierScroll(isStatic: isStatic) {
+      VStack(alignment: .leading, spacing: 20) {
+        content
+      }
+      .padding(.horizontal, 28)
+      .padding(.top, 20)
+      .padding(.bottom, 32)
+      .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+  }
+}
