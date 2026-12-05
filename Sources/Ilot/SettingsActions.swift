@@ -38,11 +38,14 @@ final class SettingsActions {
     guard bundles != namedApps else { return }
     namedApps = bundles
     var names: [String: String] = [:]
+    var icons: [String: NSImage] = [:]
     for bundle in bundles {
       guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { continue }
       names[bundle] = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+      icons[bundle] = NSWorkspace.shared.icon(forFile: url.path)
     }
     state.appNames = names
+    state.appIcons = icons
   }
 
   // MARK: Gestes

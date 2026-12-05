@@ -127,12 +127,17 @@ private struct AIBlock<Value: Equatable, Content: View>: View {
       case .ready(let value, let at):
         content(value)
           .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 4)))
-        HStack(spacing: 2) {
+        // L’heure d’un côté, l’action de l’autre : collés, « Fait à 15 h Refaire » se lisait comme une phrase.
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
           Text("Fait à " + IslandText.clock(at, calendar: calendar))
             .font(Typo.legend)
+            .monospacedDigit()
             .foregroundStyle(Tone.secondary)
-          Button("Refaire", action: request)
-            .buttonStyle(.borderless)
+          Spacer(minLength: Space.s)
+          Button("Refaire", systemImage: "arrow.clockwise", action: request)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .help("Refaire avec le journal à jour")
         }
       case .failed(let message):
         HStack(alignment: .top, spacing: 8) {

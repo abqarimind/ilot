@@ -27,11 +27,42 @@ enum ReviewSnapshots {
   enum Scene: String, CaseIterable {
     case today = "aujourdhui"
     case todayEmpty = "aujourdhui-vide"
+    /// En séance, personne n’attend.
+    case todayCalm = "aujourdhui-seance"
+    /// Deux sessions attendent, hors séance.
+    case todayWaiting = "aujourdhui-attente"
+    /// La taille minimale de la fenêtre.
+    case todayCompact = "aujourdhui-min"
+    /// Barre latérale masquée.
+    case todayCollapsed = "aujourdhui-replie"
+    /// Barre latérale masquée après l’ouverture, comme d’un clic sur son bouton.
+    case todayHidden = "aujourdhui-masquee"
+    /// Barre latérale rouverte après l’ouverture.
+    case todayShown = "aujourdhui-rouverte"
     case projects = "projets"
     case cycles = "projets-cycles"
+    case projectsCompact = "projets-min"
+    /// Les projets archivés.
+    case projectsArchived = "projets-archives"
     case detail = "fiche"
+    case detailCompact = "fiche-min"
+    /// La fiche, panneau fermé.
+    case detailBare = "fiche-sans-panneau"
+    /// Le panneau fermé après l’ouverture, comme d’un clic sur son bouton.
+    case detailClosing = "fiche-panneau-ferme"
     case week = "semaine"
+    /// Une semaine passée : « Cette semaine » apparaît.
+    case weekPast = "semaine-passee"
     case settings = "reglages"
+    case guides = "guides"
+    case guidesCompact = "guides-min"
+    /// Un guide par scène : `guide-playbooks`, `guide-projects`…
+    case guideStart = "guide-start"
+    case guideIsland = "guide-island"
+    case guidePlaybooks = "guide-playbooks"
+    case guideProjects = "guide-projects"
+    case guideWriting = "guide-writing"
+    case guidePlaybooksCompact = "guide-playbooks-min"
   }
 
   static func run(into folder: String) -> Never {
@@ -44,9 +75,15 @@ enum ReviewSnapshots {
       try? await Task.sleep(for: .milliseconds(300))
       bringToFront()
       try? await Task.sleep(for: .milliseconds(600))
-      for scene in Scene.allCases {
-        for variant in Variant.allCases {
-          await capture(scene, variant, into: output)
+      // `ILOT_SNAPSHOT_ONLY=fiche,semaine` : seulement ces scènes, pour itérer vite.
+      let only = ProcessInfo.processInfo.environment["ILOT_SNAPSHOT_ONLY"]?.split(separator: ",").map(String.init)
+      for scene in Scene.allCases where only?.contains(scene.rawValue) ?? true {
+        // Les réglages : chaque volet, comme si on l’avait regardé en dernier.
+        let panes: [SettingsPane?] = scene == .settings ? SettingsPane.allCases : [nil]
+        for pane in panes {
+          for variant in Variant.allCases {
+            await capture(scene, variant, pane: pane, into: output)
+          }
         }
       }
       UserDefaults.standard.removePersistentDomain(forName: suite)
@@ -73,25 +110,32 @@ enum ReviewSnapshots {
     process.waitUntilExit()
   }
 
-  private static func capture(_ scene: Scene, _ variant: Variant, into folder: URL) async {
+  private static func capture(_ scene: Scene, _ variant: Variant, pane: SettingsPane?, into folder: URL) async {
     guard let defaults = UserDefaults(suiteName: suite) else { return }
     defaults.removePersistentDomain(forName: suite)
+    if let pane { defaults.set(pane.rawValue, forKey: SettingsPage.paneKey) }
     let state = makeState(scene, defaults: defaults)
+    // Le volet Claude Code se regarde dans son pire état ordinaire : hooks incomplets.
+    if pane == .claudeCode { state.hooks = .partial }
     let forced = variant == .contrast
     Signal.forcesHighContrast = forced
     let root: AnyView = scene == .settings
-      ? AnyView(SettingsPage(state: state).environment(\.forcesIncreasedContrast, forced))
+      ? AnyView(SettingsPage(state: state).defaultAppStorage(defaults).environment(\.forcesIncreasedContrast, forced))
       : AnyView(AtelierRoot(state: state).environment(\.forcesIncreasedContrast, forced))
     let hosting = NSHostingController(rootView: root)
     hosting.sizingOptions = []
-    let size = scene == .settings ? NSSize(width: 900, height: 640) : NSSize(width: 1180, height: 760)
+    let size = scene == .settings ? AtelierWindow.settingsSize
+      : [.todayCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact].contains(scene)
+        ? NSSize(width: 900, height: 600)
+      : NSSize(width: 1180, height: 760)
     // Comme `AtelierWindow` : fenêtre vide d’abord, contrôleur ensuite (voir CLAUDE.md, pièges).
     let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
     window.contentViewController = hosting
     window.toolbarStyle = .unified
-    window.title = scene == .settings ? "Réglages" : "Atelier"
+    window.title = "Atelier"
+    if scene == .settings { AtelierWindow.styleAsSettings(window) }
     window.isReleasedWhenClosed = false
     window.appearance = variant.appearance
     // Sans l’animation d’ouverture : la capture la prendrait en plein zoom.
@@ -99,35 +143,87 @@ enum ReviewSnapshots {
     window.setContentSize(size)
     window.center()
     window.makeKeyAndOrderFront(nil)
+    // Repassée devant à chaque capture : une app qui perd le premier plan est rangée de biais par Stage Manager.
+    bringToFront()
     try? await Task.sleep(for: .milliseconds(1200))
-    let file = folder.appendingPathComponent("\(scene.rawValue)-\(variant.rawValue).png")
-    run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window.windowNumber), file.path])
+    // Le geste après l’affichage : le chemin réel du bouton, pas un état posé avant la mise en page.
+    if scene == .todayHidden || scene == .todayShown {
+      state.sidebarCollapsed.toggle()
+      try? await Task.sleep(for: .milliseconds(900))
+    }
+    if scene == .detailClosing {
+      state.showsInspector = false
+      try? await Task.sleep(for: .milliseconds(900))
+    }
+    let name = scene.rawValue + (pane.map { "-" + $0.rawValue } ?? "") + "-\(variant.rawValue)"
+    run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window.windowNumber), folder.appendingPathComponent(name + ".png").path])
+    // `ILOT_SNAPSHOT_SCROLL=1` : la suite d’une page longue (un guide), une capture par hauteur de fenêtre.
+    if ProcessInfo.processInfo.environment["ILOT_SNAPSHOT_SCROLL"] != nil, let scroll = largestScrollView(in: window.contentView) {
+      let visible = scroll.contentView.bounds.height
+      let total = scroll.documentView?.frame.height ?? 0
+      var page = 2
+      var offset = visible - 80
+      while offset < total - 1, page <= 6 {
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: min(offset, total - visible)))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        try? await Task.sleep(for: .milliseconds(400))
+        run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window.windowNumber),
+                                        folder.appendingPathComponent(name + "-\(page).png").path])
+        offset += visible - 80
+        page += 1
+      }
+    }
     window.close()
+  }
+
+  /// La zone de défilement de la page (la plus grande de la fenêtre).
+  private static func largestScrollView(in view: NSView?) -> NSScrollView? {
+    guard let view else { return nil }
+    var found = (view as? NSScrollView).map { [$0] } ?? []
+    for child in view.subviews { if let inner = largestScrollView(in: child) { found.append(inner) } }
+    return found.max { $0.frame.height * $0.frame.width < $1.frame.height * $1.frame.width }
   }
 
   private static func makeState(_ scene: Scene, defaults: UserDefaults) -> AtelierState {
     let fixtures = ReviewFixtures.self
     let state = AtelierState(now: fixtures.now, plannedEnd: fixtures.now.addingTimeInterval(3600), defaults: defaults)
-    state.apply(fixtures.inputs(busy: scene != .todayEmpty))
+    state.apply(fixtures.inputs(busy: scene != .todayEmpty, running: scene != .todayWaiting,
+                                waiting: scene != .todayCalm))
     state.appNames = fixtures.appNames
     state.hooks = .installed
     state.login = .enabled
     switch scene {
     case .today:
       state.dayReview = .ready(fixtures.dayReview, at: fixtures.now.addingTimeInterval(-600))
-    case .todayEmpty, .settings:
+    case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact, .settings:
       break
-    case .projects:
+    case .todayCollapsed, .todayShown:
+      state.sidebarCollapsed = true
+    case .todayHidden:
+      break
+    case .projects, .projectsCompact, .projectsArchived:
       state.place = .projects
+      state.showArchived = scene == .projectsArchived
     case .cycles:
       state.place = .projects
       state.projectsLayout = .cycles
-    case .detail:
+    case .detail, .detailCompact, .detailBare, .detailClosing:
+      state.showsInspector = scene != .detailBare
       state.place = .projects
       state.projectPath = [fixtures.ruche]
       state.projectReviews[fixtures.ruche] = .ready(fixtures.projectReview, at: fixtures.now.addingTimeInterval(-1200))
     case .week:
       state.place = .week
+    case .weekPast:
+      state.place = .week
+      state.weekOffset = -1
+    case .guides, .guidesCompact:
+      state.open(guide: nil)
+    case .guideStart: state.open(guide: .start)
+    case .guideIsland: state.open(guide: .island)
+    case .guidePlaybooks, .guidePlaybooksCompact: state.open(guide: .playbooks)
+    case .guideProjects: state.open(guide: .projects)
+    case .guideWriting: state.open(guide: .writing)
     }
     return state
   }

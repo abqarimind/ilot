@@ -9,6 +9,7 @@ Ce document sert de référence pour la refonte de l’Atelier, puis de l’îlo
 - L’Atelier suit l’apparence du système, sans réglage propre à l’app (`dark-mode.md` › « Avoid offering an app-specific appearance setting »).
 - L’îlot reste noir. Il prolonge l’encoche matérielle : ce n’est pas une couche de contrôles posée sur du contenu.
 - Les composants système portent la navigation et les contrôles. L’identité tient dans trois choses : un moment signature par écran, la règle de l’ambre et la voix française en « tu ».
+- L’icône dit la même chose : l’îlot noir au centre (toi), les anneaux des projets en étapes autour, comme des ronds dans l’eau, et une seule étape en ambre, celle qui t’attend. Source dans `Resources/Logo/`, `make icon` la redessine.
 
 ## 2. Couleur
 
@@ -39,7 +40,7 @@ Chaque couleur a un seul sens.
 - **Neutres** (`Tone`). Jamais d’opacité de blanc.
   - Texte : `Tone.primary` (`.primary`) et `Tone.secondary`. Le gris secondaire du système ne tient que 3,10:1 en clair : `Tone.secondary` vaut `#626266` en clair (6,07 sur blanc, 4,64 au pire, panneau sur `#ECECEC`) et reprend `secondaryLabelColor` en sombre (6,92).
   - `Tone.tertiary` (1,66:1 en clair) ne sert qu’aux textes d’exemple et aux éléments désactivés, jamais à une information. `Tone.quaternary` ne sert qu’aux graphiques.
-  - Les agents au travail (`Tone.work`, `secondaryLabelColor`), la séance (`Tone.seance`, `quaternaryLabelColor`) et la dérive sont en gris. Ce sont des `NSColor` dynamiques : un `Color.primary.opacity` passé en teinte à un contrôle AppKit se résout en noir.
+  - Les agents au travail (`Tone.work`, `secondaryLabelColor`) et la séance (`Tone.seance`, `quaternaryLabelColor`) sont en gris. Ce sont des `NSColor` dynamiques : un `Color.primary.opacity` passé en teinte à un contrôle AppKit se résout en noir. La dérive est en ambre hachuré : c’est du temps où un agent t’attendait (voir § 6, « Écarts et décisions »).
   - `ProgressView` peint en noir toute teinte translucide sur macOS : les jauges neutres passent par `MeterBar`.
 - **Le contenu n’utilise jamais l’accent.** Un accent système réglé sur orange se confondrait avec l’ambre. La séance, l’étape en cours, la ligne de l’heure et les anneaux restent donc en neutres (`.primary`, `.secondary`, `.quaternary`).
 - **Surfaces.**
@@ -146,22 +147,34 @@ La frise doit rester visible sans défiler quand deux sessions attendent, à 118
 *Signature* : le graphique. L’attente est en ambre, la séance neutre, les heures souhaitées en `.quaternary`.
 
 **Réglages.** *Un utilitaire discret, sans signature, par choix.*
-- `NSTabViewController` en `.toolbar`, `toolbarStyle = .preference`, `styleMask = [.titled, .closable]` (`settings.md` › Desktop).
-- Le titre de la fenêtre suit l’onglet, la hauteur s’ajuste à l’onglet, et le dernier onglet est rouvert.
-- Chaque onglet est un `Form` en `.grouped`, et `settingsAppeared()` est conservé.
-- Répartition des cartes :
+- Barre latérale de volets, à la manière de Réglages Système, plutôt que la barre d’outils à onglets que décrit `settings.md` › Desktop : six volets et leurs groupes tiennent mieux dans une liste, et c’est le modèle que les gens voient dans Réglages Système. Elle ne se masque pas (ni bouton, ni ⌃⌘S, et elle revient si on la replie en glissant).
+- Ce que `settings.md` › Desktop demande est gardé : le titre de la fenêtre suit le volet, le dernier volet est rouvert (`SettingsPane.restored`), les boutons Réduire et Agrandir sont grisés, pas de plein écran.
+- Chaque volet est un `Form` en `.grouped` ; le focus part de la barre latérale ; `settingsAppeared()` est conservé. Retirer les hooks demande confirmation.
+- Volets (`SettingsPane`, dans IlotCore) :
 
-  | Onglet | Cartes |
-  |---|---|
-  | Général | `HoursCard`, `LoginCard`, `AgencyBrandsCard` |
-  | Sessions | `HooksCard`, `DriftCard` |
-  | Playbooks | `PlaybooksCard` |
-  | Raccourcis | `ShortcutsCard` |
+  | Groupe | Volet | Contenu |
+  |---|---|---|
+  | Ta journée | Général | Ouverture à la connexion, marques côté Agence |
+  | | Horaires | Une case par jour, début et fin par demi-heure |
+  | | Dérive | Délai, apps de travail |
+  | Tes outils | Playbooks | Installés, exemples, nouveau playbook |
+  | | Claude Code | Hooks ; une pastille neutre dans la barre latérale s’ils sont à vérifier |
+  | Aide-mémoire | Raccourcis | Partout, dans l’Atelier |
+
+**Guides.** *Comment se servir d’Îlot, et ce qu’est un playbook.*
+- Une page de la barre latérale, dans sa propre section sous les pages du jour : on y vient pour apprendre, pas dix fois par jour, donc pas de ⌘4. Le menu Aide (⌘?) ouvre la liste ou un guide ; Réglages › Playbooks et la porte d’un projet sans playbook y mènent (« Qu’est-ce qu’un playbook ? »).
+- La liste : le schéma d’ensemble, puis les cinq guides dans l’ordre de lecture (symbole, titre, ce qu’il apprend, durée). Un guide : le titre en style signature, les blocs à 680 pt de large au plus, le guide suivant en bas. La pile donne ‹ et ⌘[.
+- Contenu dans IlotCore (`Guide`, `GuideContent`, `GuideSamples`) : textes, liens et schémas y sont décidés et testés. Les étapes montrées viennent du playbook fourni, l’exemple Markdown est lu par `Playbook.parse` dans un test.
+- Les schémas sont dessinés avec les composants de l’app (`CycleRing`, `GateSummary`, `NotchShape`) et des données inventées, pas des captures : ils suivent le clair, le sombre et le Contraste accru, et ne montrent jamais une étape qui n’existe plus. Rien n’y est cliquable ; chacun a un texte d’accessibilité. L’îlot dessiné reste noir.
+- L’ambre n’y marque que l’attente (la session qui t’attend) ; la décision de sortie est en `.primary`.
+
+*Signature* : le schéma d’ensemble de la liste (tes sessions → l’îlot → l’Atelier), sans panneau, à grande échelle.
 
 **Chrome de l’app.**
 - Menu Îlot : ajout de « À propos d’Îlot ».
+- Menu Aide : « Guides d’Îlot » (⌘?), puis un article par guide. macOS y ajoute son champ de recherche.
 - Menu Fenêtre, avec les libellés d’AppKit en français (`MenuCommands.loctable`) : « Minimiser » ⌘M, à la place de « Réduire » ; « Réduire/agrandir », déduit de « Zoom All », à confirmer dans le Finder ; « Tout ramener au premier plan ».
-- Un seul catalogue de raccourcis dans IlotCore alimente `HotKey`, `installMenu()` et `ShortcutsCard`. Aujourd’hui, ⌘,, ⌃⌘S, ⌥⌘I et ⇧⌘↩ manquent dans les Réglages.
+- Un seul catalogue de raccourcis dans IlotCore alimente `HotKey`, `installMenu()` et `ShortcutsPane`.
 - `navigationTitle` reste tel quel : la fenêtre est déjà créée vide (piège noté dans CLAUDE.md).
 
 **Îlot** (dernière phase). La forme et la mécanique ne changent pas.
@@ -170,6 +183,16 @@ La frise doit rester visible sans défiler quand deux sessions attendent, à 118
 - « Reporter », « Reprendre », « Objectif », « Fait », « Ensuite » et « Annuler » passent dans `IslandText`.
 - Le filet est renforcé avec Contraste accru, et le titre de la carte est regroupé pour VoiceOver.
 - `DurationDial` reçoit sa palette en paramètre, et sa saisie au clavier est vérifiée.
+
+**Écarts et décisions (revue des pages, décembre 2026).** Ce qui s’écarte du texte ci-dessus, et pourquoi.
+- **La dérive reste en ambre hachuré** (fil, graphique de la semaine, pastille du chiffre), décidé en décembre 2026 ; le § 2 a été mis à jour. La dérive est du temps où un agent t’attendait pendant que tu étais ailleurs : c’est de l’attente, la règle « l’ambre ne dit qu’une chose » tient. La hachure la distingue de l’attente traitée.
+- **« Agence / Clients » en mots**, pas en icônes : un immeuble et deux silhouettes ne disaient pas « pour qui » (`segmented-controls.md` › « Use nouns or noun phrases for segment labels »). Le sélecteur « Liste / Cycles » de Projets garde ses icônes, comme le sélecteur de présentation du Finder.
+- **La barre d’outils, même ordre sur chaque page** : à gauche le bouton de la barre latérale (au bord droit de la colonne, remonté en tête quand elle est masquée : une seule déclaration, jamais deux), le ‹ de la fiche et le titre. À droite, les gestes de la page, un espace fixe, la séance ; puis, s’il y en a, la recherche (Projets) ou le bouton du panneau (fiche) au bord. Un mot n’est jamais collé à un symbole : `ToolbarSpacer(.fixed)` entre les deux (`toolbars.md` › « Keep actions with text labels separate »), au plus trois groupes. « Faire le point » est en mots sur Aujourd’hui ; sur la fiche il passe dans le menu ⋯, sa carte du panneau ayant aussi son bouton. Les archives de Projets sont un menu (coche, symbole plein, sous-titre « archivés »), plus deux segments. Sous macOS 15, sans `ToolbarSpacer`, les groupes se suivent sans espace fixe. À 900 pt avec le panneau ouvert, la séance et le bouton du panneau passent dans le menu de débordement » ; ⌥⌘I reste.
+- **« Agence / Clients » en tête de la barre latérale**, plus dans la barre d’outils : le sélecteur change ce qu’elle liste et les projets, il se collait au titre et au ‹ de la fiche. Barre latérale masquée, le menu Présentation le garde (avec coche). La règle « un client de l’autre côté renvoie aux projets » est dans `AtelierState.choose(scope:)`, pour les deux chemins.
+- **Aujourd’hui** : la bande de chiffres est une rangée à part, sous la séance, et non dans la barre de séance ; elle reste visible hors séance. Personne n’attend : une ligne discrète, pas de panneau. Le fil et le point s’empilent sous 880 pt de large (`onGeometryChange`, plutôt que `ViewThatFits` qui mesurerait deux fois le fil).
+- **La journée vide** montre les heures souhaitées sur l’axe des heures, sans couloirs factices.
+- **Le client** n’est écrit à côté du nom que s’il dit autre chose (`ProjectCard.distinctClient`).
+- **Restent à faire** : hors séance, le cadran de durée est encore toujours ouvert (le texte dit « à la demande ») ; la semaine sans données n’affiche encore ni `ProgressView` ni `ContentUnavailableView`.
 
 ## 7. La grille de revue
 
@@ -207,7 +230,7 @@ Pour chaque phase, avant la suivante :
 3. `xcodebuild -scheme Ilot -destination 'platform=macOS' -derivedDataPath <hors du dépôt> build` réussit sans avertissement. C’est une porte ajoutée pour cette refonte ; le projet reste construisible sans Xcode.
 4. **Captures** en clair, en sombre et avec Contraste accru, faites par un mode debug `ILOT_SNAPSHOTS=<dossier>`, à construire et à éprouver en P1.
    - Il bifurque dans `main.swift` **avant** `AppModel`. Il utilise des `UserDefaults` éphémères et des données inventées (« La Ruche », « DELTA »). Il ne touche ni `~/Library/Application Support/Ilot` ni `~/.claude`.
-   - Il ouvre de vraies fenêtres et les capture avec `screencapture -l <id>` (`Sources/Ilot/Review/`, compilé en debug seulement). Commande : `swift build && ILOT_SNAPSHOTS=<dossier> .build/debug/Ilot`, 21 captures (7 scènes × 3 apparences) en une minute environ.
+   - Il ouvre de vraies fenêtres et les capture avec `screencapture -l <id>` (`Sources/Ilot/Review/`, compilé en debug seulement). Commande : `swift build && ILOT_SNAPSHOTS=<dossier> .build/debug/Ilot`, 45 captures (9 scènes, plus les 6 volets des Réglages, × 3 apparences) en deux minutes environ. `ILOT_SNAPSHOT_ONLY=aujourdhui,semaine` n’en prend que certaines. `ILOT_SNAPSHOT_SCROLL=1` capture aussi la suite d’une page longue (un guide), une image par hauteur de fenêtre.
    - Lancée depuis un terminal, l’app n’obtient pas le premier plan et Stage Manager range ses fenêtres sur le côté : System Events la passe devant (`osascript`). L’écran doit être déverrouillé.
    - Contraste accru : `NSAppearance(named: .accessibilityHighContrastAqua)` rend Aqua, on ne peut pas créer cette apparence. La capture « contraste » est donc en clair, avec `Signal.forcesHighContrast` (debug seulement), qui force les variantes à fort contraste de nos couleurs, et l’`EnvironmentKey` `forcesIncreasedContrast`, qui ajoute le filet des panneaux. Les couleurs du système n’y changent pas : le vrai réglage se vérifie à la main, dans l’app installée.
 5. La revue en 5 dimensions est consignée dans `docs/design-review.md` : un tableau par vue modifiée, en clair et en sombre.
@@ -231,7 +254,7 @@ Le travail se fait sur la branche `design/atelier-natif`, ouverte une fois le co
 | P3. Projets et cycles | § 6 | `ProjectGrouping` : filtre, regroupement, « Autres clients » |
 | P4. Fiche projet | § 6 | — |
 | P5. Semaine | § 6 | `WeekSummary` : sommes, médiane, séries |
-| P6. Réglages | Fenêtre à onglets et `Form` | Pas et bornes des horaires et du délai de grâce |
+| P6. Réglages | Barre latérale de volets et `Form` | `SettingsPane`, `SettingsBounds` (pas et bornes), `SettingsText` |
 | P7. Menus | À propos, menu Fenêtre | Catalogue des raccourcis |
 | P8. Îlot | § 6 | Textes vers `IslandText` |
 
@@ -240,6 +263,5 @@ Le travail se fait sur la branche `design/atelier-natif`, ouverte une fois le co
 - `DurationDial` est partagé entre l’îlot et l’Atelier.
 
 **Hors périmètre**
-- L’icône de l’app : elle demande un designer ou Icon Composer, jamais un dessin généré.
 - La localisation.
 - Les règles qui vivent dans des vues non réécrites.

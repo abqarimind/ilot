@@ -1,0 +1,115 @@
+import AppKit
+import IlotCore
+import SwiftUI
+
+/// Playbooks : ceux qui sont installés, les exemples à ajouter, et comment écrire le sien (à la main depuis le modèle,
+/// ou avec Claude, qui pose les questions et écrit le fichier).
+struct PlaybooksPane: View {
+  let state: AtelierState
+  @State private var newTitle = ""
+  @State private var nameTaken = false
+  @State private var copied = false
+
+  private var examples: [Playbook] {
+    Playbook.examples.filter { example in !state.playbooks.contains { $0.id == example.id } }
+  }
+
+  var body: some View {
+    Form {
+      Section {
+        ForEach(state.playbooks) { playbook in
+          row(playbook, action: "Modifier") { state.actions?.openPlaybook(playbook.id) }
+        }
+      } header: {
+        Text("Installés")
+      } footer: {
+        VStack(alignment: .leading, spacing: Space.s) {
+          SettingsFootnote("Un playbook, c’est ta façon de mener un type de projet : des étapes, le fichier que chacune produit, la décision qui la ferme. « Développement » est la base ; écris les tiens pour ton métier.")
+          // Le guide s’ouvre dans l’Atelier, avec ses schémas et un exemple.
+          Button {
+            state.actions?.showGuide(.playbooks)
+          } label: {
+            Label(GuideText.whatIsAPlaybook, systemImage: "questionmark.circle")
+          }
+          .buttonStyle(.link)
+          .font(Typo.legend)
+          .help("Ouvre le guide « \(Guide.guide(.playbooks).title) » dans l’Atelier")
+        }
+      }
+
+      if !examples.isEmpty {
+        Section("Exemples") {
+          ForEach(examples) { playbook in
+            row(playbook, action: "Ajouter") { state.actions?.installPlaybook(playbook) }
+          }
+        }
+      }
+
+      Section {
+        TextField("Nom", text: $newTitle, prompt: Text("Cybersécurité, Comptabilité…"))
+          .onSubmit(create)
+          .onChange(of: newTitle) { nameTaken = false }
+        if nameTaken {
+          Label("Un playbook porte déjà ce nom.", systemImage: "exclamationmark.triangle.fill")
+            .foregroundStyle(Signal.error)
+            .transition(.opacity)
+        }
+        HStack(spacing: Space.s) {
+          Button {
+            copyAuthoringPrompt()
+          } label: {
+            Label(copied ? "Prompt copié" : "L’écrire avec Claude", systemImage: copied ? "checkmark" : "square.and.pencil")
+              .contentTransition(.symbolEffect(.replace))
+          }
+          .help("Copie un prompt à coller dans Claude Code : il te pose ses questions, puis écrit le playbook dans le dossier")
+          Button("Ouvrir le dossier") { state.actions?.openPlaybook(nil) }
+            .help("Chaque playbook est un fichier Markdown ; un fichier ajouté ici devient un playbook")
+          Spacer(minLength: 0)
+          Button("Créer", action: create)
+            .buttonStyle(.borderedProminent)
+            .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
+            .help("Crée le fichier à partir du modèle et l’ouvre : il reste à réécrire les étapes")
+        }
+      } header: {
+        Text("Nouveau playbook")
+      }
+    }
+    .formStyle(.grouped)
+    .motion(AtelierMotion.spring, value: state.playbooks.map(\.id))
+    .motion(AtelierMotion.appear, value: nameTaken)
+  }
+
+  private func row(_ playbook: Playbook, action: String, perform: @escaping () -> Void) -> some View {
+    LabeledContent {
+      Button(action, action: perform)
+        .accessibilityLabel(action + " " + playbook.title)
+    } label: {
+      Text(playbook.title)
+      Text(playbook.stages.map(\.title).joined(separator: " → "))
+        .lineLimit(1)
+        .truncationMode(.tail)
+    }
+  }
+
+  private func create() {
+    let title = newTitle.trimmingCharacters(in: .whitespaces)
+    guard !title.isEmpty else { return }
+    if state.actions?.createPlaybook(title: title) == true {
+      newTitle = ""
+      nameTaken = false
+    } else {
+      nameTaken = true
+    }
+  }
+
+  private func copyAuthoringPrompt() {
+    let text = PlaybookPrompt.authoring(directory: IlotFiles.standard.playbooks.path)
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(text, forType: .string)
+    copied = true
+    Task {
+      try? await Task.sleep(for: .seconds(2))
+      copied = false
+    }
+  }
+}

@@ -6,6 +6,8 @@ import SwiftUI
 struct ProjectDetailPage: View {
   @Bindable var state: AtelierState
   let item: ProjectItem
+  /// La hauteur de la barre d’outils au-dessus de la fiche : le panneau de droite commence à la même hauteur.
+  @State private var toolbarInset: CGFloat = 52
 
   var body: some View {
     PageScaffold {
@@ -16,6 +18,7 @@ struct ProjectDetailPage: View {
     }
     .frame(maxWidth: 820, alignment: .topLeading)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { toolbarInset = $0 }
     // Une fiche par projet : changer de projet repart de la fiche enregistrée.
     .id(item.card.root)
     .navigationTitle(item.card.name)
@@ -30,36 +33,50 @@ struct ProjectDetailPage: View {
           DesktopSessionsCard(state: state, item: item)
         }
         .padding(Space.l)
+        // Le panneau recevait la marge de la barre d’outils deux fois : un vide sous la barre, puis « Où on en
+        // est ». Sans marge système, la même hauteur que la fiche.
+        .padding(.top, toolbarInset)
       }
+      .ignoresSafeArea(.container, edges: .top)
       .inspectorColumnWidth(min: 280, ideal: 310, max: 380)
     }
     .toolbar {
-      ToolbarItemGroup(placement: .primaryAction) {
-        if let latest = item.sessions.first {
-          Button {
+      if let latest = item.sessions.first {
+        ToolbarItem(placement: .primaryAction) {
+          // En mots : le geste principal de la fiche, qu’aucun symbole ne dit.
+          Button("Reprendre") {
             state.actions?.openDesktopSession(latest)
-          } label: {
-            Label("Reprendre", systemImage: "arrow.up.forward.app")
           }
           .help("Reprendre la dernière session dans Claude")
         }
-        Button {
-          state.showsInspector = true
-          state.actions?.requestProjectReview(root: item.card.root)
-        } label: {
-          Label("Où on en est", systemImage: "text.magnifyingglass")
-        }
-        .help("Faire le point du projet avec l’IA")
+        // Un mot contre un symbole se lirait comme un seul bouton (`toolbars.md` › « Keep actions with text labels
+        // separate »).
+        if #available(macOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
+      }
+      ToolbarItem(placement: .primaryAction) {
         Menu {
+          // « Faire le point » ouvre le panneau, où sa carte a aussi son bouton : ici, il rejoint les autres gestes.
+          Button("Faire le point", systemImage: "checklist") {
+            state.showsInspector = true
+            state.actions?.requestProjectReview(root: item.card.root)
+          }
+          Divider()
           ProjectMenu(state: state, item: item)
         } label: {
-          Label("Plus", systemImage: "ellipsis.circle")
+          Label("Plus", systemImage: "ellipsis")
         }
-        .help("Plus d’actions")
+        // Les points de suspension disent déjà « menu » : sans flèche, le bouton prend moins de place.
+        .menuIndicator(.hidden)
+        .help("Faire le point, afficher dans le Finder, archiver…")
+      }
+      SeanceToolbar(state: state)
+      // Le bouton du panneau au bord droit, séparé de la séance : un mot ne se colle pas à un symbole.
+      if #available(macOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
+      ToolbarItem(placement: .primaryAction) {
         Button {
           state.showsInspector.toggle()
         } label: {
-          Label("Panneau", systemImage: "sidebar.right")
+          Label(state.showsInspector ? "Masquer le panneau" : "Afficher le panneau", systemImage: "sidebar.right")
         }
         .help(state.showsInspector ? "Masquer le panneau (⌥⌘I)" : "Afficher le panneau (⌥⌘I)")
       }
@@ -68,7 +85,7 @@ struct ProjectDetailPage: View {
 
   private var subtitle: String {
     var parts: [String] = []
-    if let client = item.card.client?.nilIfEmpty { parts.append(client) }
+    if let client = item.card.distinctClient { parts.append(client) }
     if let step = state.stepLabel(item.card) { parts.append(step) }
     parts.append(item.live == .working ? "un agent travaille" : item.live == .waiting ? "t’attend"
                  : item.lastActivity.map { "actif " + AtelierText.relative($0, now: state.now, calendar: state.calendar) } ?? "au repos")

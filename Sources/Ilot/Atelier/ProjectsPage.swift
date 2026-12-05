@@ -3,7 +3,7 @@ import SwiftUI
 
 /// « Projets » (ou les projets d’un client) : une liste du système, groupée par client, du plus récent au plus ancien.
 /// Un clic ouvre la fiche ; flèches et ↩ au clavier ; clic droit pour reprendre, afficher dans le Finder ou archiver.
-/// La recherche et le choix « En cours / Archivés » sont dans la barre d’outils.
+/// La recherche, la présentation et le menu des archives sont dans la barre d’outils.
 struct ProjectsPage: View {
   @Bindable var state: AtelierState
   /// Clé du client choisi dans la barre latérale ; `nil` : tous les projets.
@@ -46,7 +46,8 @@ struct ProjectsPage: View {
     .searchFocused($searchFocused)
     .onChange(of: state.searchRequests) { searchFocused = true }
     .toolbar {
-      ToolbarItem(placement: .automatic) {
+      // La présentation, les archives, la séance, puis la recherche au bord.
+      ToolbarItem(placement: .primaryAction) {
         Picker("Présentation", selection: $state.projectsLayout) {
           Label("Liste", systemImage: "list.bullet").tag(ProjectsLayout.list)
           Label("Cycles", systemImage: "circle.circle").tag(ProjectsLayout.cycles)
@@ -55,14 +56,27 @@ struct ProjectsPage: View {
         .labelStyle(.iconOnly)
         .help("Liste, ou les cycles de chaque projet en anneaux")
       }
-      ToolbarItem(placement: .automatic) {
-        Picker("Afficher", selection: $state.showArchived) {
-          Text("En cours").tag(false)
-          Text("Archivés").tag(true)
+      // Un espace : sans lui, le menu se lisait comme un troisième segment de « Liste / Cycles ».
+      if #available(macOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
+      ToolbarItem(placement: .primaryAction) {
+        // Un menu plutôt que « En cours / Archivés » en segments : les archives sont l’exception. La coche dit ce qui
+        // est affiché, le symbole plein et le sous-titre le redisent quand on regarde les archives.
+        Menu {
+          Picker("Afficher", selection: $state.showArchived) {
+            Text("Projets en cours").tag(false)
+            Text("Projets archivés").tag(true)
+          }
+          .pickerStyle(.inline)
+          .labelsHidden()
+        } label: {
+          Label("Archives", systemImage: state.showArchived ? "archivebox.fill" : "archivebox")
         }
-        .pickerStyle(.segmented)
-        .help("Projets en cours ou archivés")
+        .menuIndicator(.hidden)
+        .help(state.showArchived ? "Projets archivés affichés" : "Afficher les projets en cours ou archivés")
       }
+      SeanceToolbar(state: state)
+      // La recherche vient après, toujours au bord : un espace pour ne pas la coller à la séance.
+      if #available(macOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
     }
   }
 
@@ -97,7 +111,8 @@ struct ProjectsPage: View {
   }
 
   private func subtitle(visible: [ProjectItem]) -> String {
-    let projects = visible.count == 1 ? "1 projet" : "\(visible.count) projets"
+    var projects = visible.count == 1 ? "1 projet" : "\(visible.count) projets"
+    if state.showArchived { projects += visible.count == 1 ? " archivé" : " archivés" }
     let working = visible.filter { $0.live == .working }.count
     let waiting = visible.filter { $0.live == .waiting }.count
     var parts = [projects]
@@ -181,8 +196,9 @@ struct ProjectRow: View {
             .foregroundStyle(Tone.primary)
             .lineLimit(1)
             .truncationMode(.middle)
-          if showsClient {
-            Text(item.card.client?.nilIfEmpty ?? "Client à préciser")
+          // Le client seulement s’il dit autre chose que le nom : « Phare  Phare » ne disait rien.
+          if showsClient, let client = item.card.client?.nilIfEmpty == nil ? "Client à préciser" : item.card.distinctClient {
+            Text(client)
               .font(Typo.secondary)
               .foregroundStyle(Tone.secondary)
               .lineLimit(1)
@@ -196,10 +212,13 @@ struct ProjectRow: View {
             .fixedSize()
         }
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-          Text(item.card.intent ?? "Pas encore d’intention.")
-            .font(Typo.secondary)
-            .foregroundStyle(Tone.secondary)
-            .lineLimit(1)
+          // Sans intention, rien : la même phrase répétée sur chaque ligne n’apprenait rien.
+          if let intent = item.card.intent {
+            Text(intent)
+              .font(Typo.secondary)
+              .foregroundStyle(Tone.secondary)
+              .lineLimit(1)
+          }
           Spacer(minLength: 8)
           if let step {
             Text(step)

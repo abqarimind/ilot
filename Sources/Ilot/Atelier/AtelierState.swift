@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import IlotCore
 import Observation
 
@@ -31,6 +31,10 @@ protocol AtelierActions: AnyObject {
   func installPlaybook(_ playbook: Playbook)
   /// « Réglages » s’affiche : l’état des hooks et de l’ouverture à la connexion est relu.
   func settingsAppeared()
+  /// Ouvre l’Atelier sur un guide (ou sur la liste des guides avec `nil`), d’où que l’on soit.
+  func showGuide(_ id: GuideID?)
+  /// Ouvre la fenêtre « Réglages » sur un volet.
+  func showSettings(_ pane: SettingsPane)
 }
 
 /// Où l’on est dans la barre latérale : une page, ou les projets d’un client (sa clé, voir `ProjectPaths.clientKey`).
@@ -39,6 +43,7 @@ enum AtelierPlace: Hashable {
   case projects
   case client(String)
   case week
+  case guides
 
   var title: String {
     switch self {
@@ -46,6 +51,7 @@ enum AtelierPlace: Hashable {
     case .projects: "Projets"
     case .client: "Client"
     case .week: "Semaine"
+    case .guides: "Guides"
     }
   }
 
@@ -55,6 +61,7 @@ enum AtelierPlace: Hashable {
     case .projects: "square.grid.2x2"
     case .client: "folder"
     case .week: "chart.bar.xaxis"
+    case .guides: "text.book.closed"
     }
   }
 
@@ -125,6 +132,9 @@ enum HookState: Equatable {
   case partial
   case absent
   case unreadable
+
+  /// Tout sauf « installés » demande un regard : Îlot ne voit pas, ou mal, tes agents.
+  var needsAttention: Bool { self != .installed }
 }
 
 enum LoginState: Equatable {
@@ -169,8 +179,8 @@ enum LoginState: Equatable {
   // Projets.
   var projects: [ProjectItem] = []
   var showArchived = false
-  /// « Agence » (ce qui fait grandir sa propre activité) ou « Clients » : le sélecteur de la barre d’outils. Gardé d’une ouverture
-  /// à l’autre.
+  /// « Agence » (ce qui fait grandir sa propre activité) ou « Clients » : le sélecteur en tête de la barre latérale et le
+  /// menu Présentation. Gardé d’une ouverture à l’autre. Se change par `choose(scope:)`.
   var scope: ProjectAudience = .client {
     didSet { defaults.set(scope.rawValue, forKey: "atelier.scope") }
   }
@@ -184,10 +194,14 @@ enum LoginState: Equatable {
   }
   /// Fiches ouvertes depuis la liste, la dernière devant (pile de navigation : ‹ et ⌘[ reviennent en arrière).
   var projectPath: [String] = []
+  /// Guides ouverts depuis leur liste (pile de navigation, comme les fiches).
+  var guidePath: [GuideID] = []
   /// Recherche de la barre d’outils sur la liste des projets.
   var projectQuery = ""
   /// ⌘F : chaque demande place le curseur dans la recherche.
   var searchRequests = 0
+  /// Barre latérale masquée (bouton de la barre latérale, ⌃⌘S).
+  var sidebarCollapsed = false
   /// Panneau de droite d’une fiche (« Où on en est », activité, sessions).
   var showsInspector = true
   var projectReviews: [String: AIState<ProjectReview>] = [:]
@@ -203,6 +217,8 @@ enum LoginState: Equatable {
   // Réglages.
   var preferences = Preferences()
   var appNames: [String: String] = [:]
+  /// Icônes des apps de travail, lues avec leurs noms.
+  var appIcons: [String: NSImage] = [:]
   var hooks: HookState = .absent
   var settingsPath = "~/.claude/settings.json"
   var login: LoginState = .disabled
@@ -235,6 +251,12 @@ enum LoginState: Equatable {
   var openProject: String? {
     get { projectPath.last }
     set { projectPath = newValue.map { [$0] } ?? [] }
+  }
+
+  /// Passe côté Agence ou Clients. Un client de l’autre côté n’a plus sa place : retour à la liste des projets.
+  func choose(scope: ProjectAudience) {
+    self.scope = scope
+    if case .client = place { go(to: .projects) }
   }
 
   /// Va à une page de la barre latérale ; revenir sur « Projets » referme la fiche ouverte.

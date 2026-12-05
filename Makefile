@@ -19,12 +19,19 @@ run: build
 
 app:
 	swift build -c release
-	rm -rf $(APP) && mkdir -p $(APP)/Contents/MacOS
+	rm -rf $(APP) && mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	cp .build/release/Ilot $(APP)/Contents/MacOS/Ilot
 	cp Resources/Info.plist $(APP)/Contents/Info.plist
+	cp Resources/AppIcon.icns $(APP)/Contents/Resources/AppIcon.icns
 	codesign --force --sign - $(APP)
 
 install: app
 	mkdir -p ~/Applications && rm -rf ~/Applications/Ilot.app && cp -R $(APP) ~/Applications/
 
-.PHONY: test build playbooks run app install
+# Redessine l'icône d'après Resources/Logo/make-icon.swift.
+icon:
+	rm -rf build/icon && mkdir -p build/icon
+	swift Resources/Logo/make-icon.swift sombre build/icon
+	iconutil -c icns build/icon/AppIcon-sombre.iconset -o Resources/AppIcon.icns
+
+.PHONY: test build playbooks run app install icon

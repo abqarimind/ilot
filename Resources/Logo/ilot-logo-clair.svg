@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Îlot</title>
+  <!-- Un îlot au centre, et autour les anneaux des projets, en étapes, comme des ronds dans l’eau.
+       Une seule étape est en ambre : la décision qui t’attend. -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F7F5F1"/><stop offset="1" stop-color="#DCD8D0"/>
+    </linearGradient>
+    <filter id="glow" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="23"/></filter>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#ground)"/>
+    <g fill="none" stroke-width="38" stroke-linecap="round">
+      <path d="M543.0 187.5 A326 326 0 0 1 777.6 322.9" stroke="#9A968F" stroke-opacity="0.5"/>
+      <path d="M777.6 701.1 A326 326 0 0 1 543.0 836.5" stroke="#9A968F" stroke-opacity="0.5"/>
+      <path d="M481.0 836.5 A326 326 0 0 1 246.4 701.1" stroke="#9A968F" stroke-opacity="0.5"/>
+      <path d="M215.5 647.5 A326 326 0 0 1 215.5 376.5" stroke="#9A968F" stroke-opacity="0.5"/>
+      <path d="M246.4 322.9 A326 326 0 0 1 481.0 187.5" stroke="#9A968F" stroke-opacity="0.5"/>
+      <path d="M542.9 265.9 A248 248 0 0 1 709.6 362.2" stroke="#9A968F" stroke-opacity="0.75"/>
+      <path d="M740.6 415.7 A248 248 0 0 1 740.6 608.3" stroke="#9A968F" stroke-opacity="0.75"/>
+      <path d="M709.6 661.8 A248 248 0 0 1 542.9 758.1" stroke="#9A968F" stroke-opacity="0.75"/>
+      <path d="M481.1 758.1 A248 248 0 0 1 314.4 661.8" stroke="#9A968F" stroke-opacity="0.75"/>
+      <path d="M283.4 608.3 A248 248 0 0 1 283.4 415.7" stroke="#9A968F" stroke-opacity="0.75"/>
+      <path d="M314.4 362.2 A248 248 0 0 1 481.1 265.9" stroke="#9A968F" stroke-opacity="0.75"/>
+      <path d="M542.8 344.8 A170 170 0 0 1 641.4 401.7" stroke="#9A968F" stroke-opacity="1"/>
+      <path d="M672.2 455.1 A170 170 0 0 1 672.2 568.9" stroke="#9A968F" stroke-opacity="1"/>
+      <path d="M641.4 622.3 A170 170 0 0 1 542.8 679.2" stroke="#9A968F" stroke-opacity="1"/>
+      <path d="M481.2 679.2 A170 170 0 0 1 382.6 622.3" stroke="#9A968F" stroke-opacity="1"/>
+      <path d="M351.8 568.9 A170 170 0 0 1 351.8 455.1" stroke="#9A968F" stroke-opacity="1"/>
+      <path d="M382.6 401.7 A170 170 0 0 1 481.2 344.8" stroke="#9A968F" stroke-opacity="1"/>
+      <path d="M808.5 376.5 A326 326 0 0 1 808.5 647.5" stroke="#FF9230" stroke-opacity="0.75" filter="url(#glow)"/>
+      <path d="M808.5 376.5 A326 326 0 0 1 808.5 647.5" stroke="#FF9230"/>
+    </g>
+    <circle cx="512" cy="512" r="82" fill="#000"/>
+    <circle cx="512" cy="512" r="80.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="3"/>
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="3"/>
+  </g>
+</svg>
