@@ -27,6 +27,12 @@ enum ReviewSnapshots {
   enum Scene: String, CaseIterable {
     case today = "aujourdhui"
     case todayEmpty = "aujourdhui-vide"
+    /// En séance, personne n’attend.
+    case todayCalm = "aujourdhui-seance"
+    /// Deux sessions attendent, hors séance.
+    case todayWaiting = "aujourdhui-attente"
+    /// La taille minimale de la fenêtre.
+    case todayCompact = "aujourdhui-min"
     case projects = "projets"
     case cycles = "projets-cycles"
     case detail = "fiche"
@@ -44,7 +50,9 @@ enum ReviewSnapshots {
       try? await Task.sleep(for: .milliseconds(300))
       bringToFront()
       try? await Task.sleep(for: .milliseconds(600))
-      for scene in Scene.allCases {
+      // `ILOT_SNAPSHOT_ONLY=fiche,semaine` : seulement ces scènes, pour itérer vite.
+      let only = ProcessInfo.processInfo.environment["ILOT_SNAPSHOT_ONLY"]?.split(separator: ",").map(String.init)
+      for scene in Scene.allCases where only?.contains(scene.rawValue) ?? true {
         // Les réglages : chaque volet, comme si on l’avait regardé en dernier.
         let panes: [SettingsPane?] = scene == .settings ? SettingsPane.allCases : [nil]
         for pane in panes {
@@ -91,7 +99,8 @@ enum ReviewSnapshots {
       : AnyView(AtelierRoot(state: state).environment(\.forcesIncreasedContrast, forced))
     let hosting = NSHostingController(rootView: root)
     hosting.sizingOptions = []
-    let size = scene == .settings ? AtelierWindow.settingsSize : NSSize(width: 1180, height: 760)
+    let size = scene == .settings ? AtelierWindow.settingsSize
+      : scene == .todayCompact ? NSSize(width: 900, height: 600) : NSSize(width: 1180, height: 760)
     // Comme `AtelierWindow` : fenêtre vide d’abord, contrôleur ensuite (voir CLAUDE.md, pièges).
     let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -107,6 +116,8 @@ enum ReviewSnapshots {
     window.setContentSize(size)
     window.center()
     window.makeKeyAndOrderFront(nil)
+    // Repassée devant à chaque capture : une app qui perd le premier plan est rangée de biais par Stage Manager.
+    bringToFront()
     try? await Task.sleep(for: .milliseconds(1200))
     let file = folder.appendingPathComponent(scene.rawValue + (pane.map { "-" + $0.rawValue } ?? "") + "-\(variant.rawValue).png")
     run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window.windowNumber), file.path])
@@ -116,14 +127,15 @@ enum ReviewSnapshots {
   private static func makeState(_ scene: Scene, defaults: UserDefaults) -> AtelierState {
     let fixtures = ReviewFixtures.self
     let state = AtelierState(now: fixtures.now, plannedEnd: fixtures.now.addingTimeInterval(3600), defaults: defaults)
-    state.apply(fixtures.inputs(busy: scene != .todayEmpty))
+    state.apply(fixtures.inputs(busy: scene != .todayEmpty, running: scene != .todayWaiting,
+                                waiting: scene != .todayCalm))
     state.appNames = fixtures.appNames
     state.hooks = .installed
     state.login = .enabled
     switch scene {
     case .today:
       state.dayReview = .ready(fixtures.dayReview, at: fixtures.now.addingTimeInterval(-600))
-    case .todayEmpty, .settings:
+    case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact, .settings:
       break
     case .projects:
       state.place = .projects

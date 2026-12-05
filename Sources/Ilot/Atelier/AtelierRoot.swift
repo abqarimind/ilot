@@ -6,16 +6,30 @@ import SwiftUI
 /// (geste fréquent, souvent au clavier) ; seule la sélection de la barre latérale suit, comme dans Notes.
 struct AtelierRoot: View {
   @Bindable var state: AtelierState
+  @State private var columns: NavigationSplitViewVisibility = .all
 
   var body: some View {
-    NavigationSplitView {
+    NavigationSplitView(columnVisibility: $columns) {
       AtelierSidebar(state: state)
-        .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
+        // Avec la visibilité des colonnes tenue par l’état, la largeur de colonne seule est ignorée (fenêtre créée
+        // vide) : le contenu impose la sienne, comme dans les Réglages.
+        .frame(minWidth: 220)
+        .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 300)
+        // Le bouton de la barre latérale au bord droit de la colonne, au-dessus de ce qu’il replie.
+        .toolbar(removing: .sidebarToggle)
+        .toolbar {
+          if #available(macOS 26, *) { ToolbarSpacer(.flexible) }
+          ToolbarItem { SidebarToggle(columns: $columns) }
+        }
     } detail: {
       detail
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
     .toolbar {
+      // Barre latérale repliée : le bouton revient en tête de la barre d’outils pour la rouvrir.
+      if columns == .detailOnly {
+        ToolbarItem(placement: .navigation) { SidebarToggle(columns: $columns) }
+      }
       ToolbarItem(placement: .navigation) { ScopePicker(state: state) }
       SeanceToolbar(state: state)
     }
@@ -26,10 +40,12 @@ struct AtelierRoot: View {
   @ViewBuilder
   private var detail: some View {
     switch state.place ?? .today {
-    case .today: TodayPage(state: state)
+    // Chaque page dans sa pile, comme Projets : hors pile, la fenêtre garde son titre « Atelier » à l’ouverture au lieu
+    // du titre de la page (`toolbars.md` › « Don’t title windows with your app name »).
+    case .today: NavigationStack { TodayPage(state: state) }
     case .projects: ProjectsStack(state: state, client: nil)
     case .client(let key): ProjectsStack(state: state, client: key)
-    case .week: WeekPage(state: state)
+    case .week: NavigationStack { WeekPage(state: state) }
     }
   }
 }
@@ -134,6 +150,22 @@ struct AtelierSidebar: View {
   }
 }
 
+/// Afficher ou masquer la barre latérale, comme le bouton du système (même symbole, même raccourci ⌃⌘S).
+struct SidebarToggle: View {
+  @Binding var columns: NavigationSplitViewVisibility
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    Button {
+      withAnimation(reduceMotion ? nil : .default) { columns = columns == .detailOnly ? .all : .detailOnly }
+    } label: {
+      Label(columns == .detailOnly ? "Afficher la barre latérale" : "Masquer la barre latérale",
+            systemImage: "sidebar.left")
+    }
+    .help(columns == .detailOnly ? "Afficher la barre latérale (⌃⌘S)" : "Masquer la barre latérale (⌃⌘S)")
+  }
+}
+
 /// Agence ou Clients, en haut à gauche comme dans Claude : ce qu’on fait pour faire grandir sa propre activité, ou pour
 /// d’autres. Change les projets et la barre latérale ; la journée et la semaine restent entières.
 struct ScopePicker: View {
@@ -145,11 +177,12 @@ struct ScopePicker: View {
       // Un client de l’autre côté n’a plus sa place : retour à la liste des projets.
       if case .client = state.place { state.go(to: .projects) }
     })) {
-      Label("Agence", systemImage: "building.2").tag(ProjectAudience.agency)
-      Label("Clients", systemImage: "person.2").tag(ProjectAudience.client)
+      // Des mots, pas des icônes : un immeuble et deux silhouettes ne disaient pas « pour qui » (`segmented-controls.md`).
+      Text("Agence").tag(ProjectAudience.agency)
+      Text("Clients").tag(ProjectAudience.client)
     }
     .pickerStyle(.segmented)
-    .labelStyle(.iconOnly)
+    .fixedSize()
     .help(state.scope == .agency ? "Agence : ce que tu fais pour faire grandir ta propre activité" : "Clients : ce que tu fais pour d’autres")
   }
 }

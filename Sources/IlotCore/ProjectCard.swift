@@ -108,6 +108,15 @@ public struct ProjectCard: Codable, Equatable, Sendable, Identifiable {
     clientIsProposed = false
   }
 
+  /// Le client à écrire à côté du nom : rien s’il manque ou s’il redit le nom du projet (« Phare » chez Phare). La
+  /// casse, les accents et les espaces autour ne comptent pas.
+  public var distinctClient: String? {
+    guard let client = client?.trimmingCharacters(in: .whitespaces), !client.isEmpty else { return nil }
+    let same = client.compare(name.trimmingCharacters(in: .whitespaces),
+                              options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+    return same ? nil : client
+  }
+
   public var doneCount: Int { milestones.filter(\.done).count }
 
   /// Jalons faits / jalons ; `nil` sans jalon (pas de pourcentage inventé).

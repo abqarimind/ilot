@@ -246,10 +246,12 @@ struct DayLanes: View {
       context.fill(Path(CGRect(x: a, y: lanesTop, width: b - a, height: lanesBottom - lanesTop)),
                    with: .color(SeanceInk.wash))
     }
-    // Graduations horaires.
-    for hour in range.hours {
+    // Graduations horaires ; les libellés s’espacent quand la frise est étroite, les traits restent.
+    let labelStride = DayAxis.labelStride(ticks: range.hours.count, width: Double(size.width - 2 * inset))
+    for (index, hour) in range.hours.enumerated() {
       let hx = x(hour)
       context.fill(Path(CGRect(x: hx, y: 0, width: 1, height: lanesBottom)), with: .color(Tone.primary.opacity(0.07)))
+      guard index % labelStride == 0 else { continue }
       let label = AtelierText.hour(state.calendar.component(.hour, from: hour))
       context.draw(Text(label).font(Typo.axis).monospacedDigit().foregroundStyle(Tone.secondary),
                    at: CGPoint(x: hx, y: lanesBottom + Self.axisRow / 2 + 2),

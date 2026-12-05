@@ -10,7 +10,7 @@ struct WeekPage: View {
   var body: some View {
     PageScaffold {
       if let week = state.week {
-        WeekTiles(week: week)
+        StatBand(figures: StatFigures.week(days: week.days, planned: week.planned))
         WeekChartCard(week: week, calendar: state.calendar, now: state.now)
         HStack(alignment: .top, spacing: 16) {
           ClientsCard(week: week)
@@ -41,39 +41,6 @@ struct WeekPage: View {
         }
       }
     }
-  }
-}
-
-private struct WeekTiles: View {
-  let week: WeekData
-
-  var body: some View {
-    let seance = week.days.reduce(0) { $0 + $1.seanceTime }
-    let planned = week.planned.reduce(0, +)
-    let agents = week.days.reduce(0) { $0 + $1.agentsWorking }
-    let drift = week.days.reduce(0) { $0 + $1.drift }
-    let latencies = week.days.flatMap(\.resumeLatencies).sorted()
-    HStack(spacing: 12) {
-      StatTile(label: "Séances", value: seance > 0 ? IslandText.duration(seconds: seance) : "—",
-               caption: planned > 0 ? "pour " + IslandText.duration(seconds: planned) + " souhaitées" : "aucune heure souhaitée")
-      StatTile(label: "Agents au travail", value: IslandText.duration(seconds: agents),
-               caption: "\(week.days.reduce(0) { $0 + $1.projects.reduce(0) { $0 + $1.prompts } }) demandes")
-      StatTile(label: "Dérive", value: seance > 0 ? IslandText.duration(seconds: drift) : "—",
-               caption: seance > 0 ? percent(drift, of: seance) + " du temps de séance" : "mesurée pendant une séance",
-               dot: drift >= 60 ? Signal.waiting : nil)
-      StatTile(label: "Latence de reprise", value: median(latencies).map { IslandText.duration(seconds: $0) } ?? "—",
-               caption: latencies.isEmpty ? "aucune reprise" : "médiane sur \(latencies.count) reprise\(latencies.count > 1 ? "s" : "")")
-    }
-  }
-
-  private func percent(_ part: TimeInterval, of total: TimeInterval) -> String {
-    "\(Int((part / total * 100).rounded()))\u{202F}%"
-  }
-
-  private func median(_ values: [TimeInterval]) -> TimeInterval? {
-    guard !values.isEmpty else { return nil }
-    let middle = values.count / 2
-    return values.count % 2 == 1 ? values[middle] : (values[middle - 1] + values[middle]) / 2
   }
 }
 
@@ -238,7 +205,7 @@ private struct LatencyCard: View {
       HStack(alignment: .bottom, spacing: 0) {
         ForEach(Array(week.days.enumerated()), id: \.offset) { index, day in
           VStack(spacing: 6) {
-            Text(values[index].map { IslandText.duration(seconds: $0 * 60) } ?? "—")
+            Text(values[index].map { IslandText.duration(seconds: $0 * 60) } ?? "–")
               .font(Typo.axis)
               .monospacedDigit()
               .foregroundStyle(Tone.secondary)

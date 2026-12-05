@@ -33,14 +33,21 @@ enum ReviewFixtures {
   // MARK: Entrées
 
   /// La journée pleine, ou vide (`busy == false` : ni séance, ni journal, ni session).
-  static func inputs(busy: Bool = true) -> AtelierInputs {
+  /// `running` : la séance de l’après-midi est en cours ; `waiting` : deux sessions attendent (sinon, elles travaillent).
+  static func inputs(busy: Bool = true, running: Bool = true, waiting: Bool = true) -> AtelierInputs {
     let monday = calendar.date(byAdding: .day, value: -1, to: today)!
     let todays = busy ? tuesdayRecords(today) : []
+    var allSeances = busy ? seances(monday: monday) : []
+    if !running { allSeances.removeLast() }
+    var sessions = busy ? live : []
+    if !waiting {
+      for index in sessions.indices { sessions[index].phase = .working(since: at(today, 15, 10)) }
+    }
     return AtelierInputs(
       now: now, calendar: calendar, dayRecords: todays,
       weekRecords: busy ? mondayRecords(monday) + todays : [],
-      shownWeek: nil, seances: busy ? seances(monday: monday) : [], preferences: preferences,
-      cards: cards, discovered: busy ? discovered : [], live: busy ? live : [], projectKey: { $0 })
+      shownWeek: nil, seances: allSeances, preferences: preferences,
+      cards: cards, discovered: busy ? discovered : [], live: sessions, projectKey: { $0 })
   }
 
   static let preferences = Preferences(workApps: [zed, "com.anthropic.claudefordesktop"], agencyBrands: ["Carnet"])

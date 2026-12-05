@@ -40,7 +40,7 @@ Chaque couleur a un seul sens.
 - **Neutres** (`Tone`). Jamais d’opacité de blanc.
   - Texte : `Tone.primary` (`.primary`) et `Tone.secondary`. Le gris secondaire du système ne tient que 3,10:1 en clair : `Tone.secondary` vaut `#626266` en clair (6,07 sur blanc, 4,64 au pire, panneau sur `#ECECEC`) et reprend `secondaryLabelColor` en sombre (6,92).
   - `Tone.tertiary` (1,66:1 en clair) ne sert qu’aux textes d’exemple et aux éléments désactivés, jamais à une information. `Tone.quaternary` ne sert qu’aux graphiques.
-  - Les agents au travail (`Tone.work`, `secondaryLabelColor`), la séance (`Tone.seance`, `quaternaryLabelColor`) et la dérive sont en gris. Ce sont des `NSColor` dynamiques : un `Color.primary.opacity` passé en teinte à un contrôle AppKit se résout en noir.
+  - Les agents au travail (`Tone.work`, `secondaryLabelColor`) et la séance (`Tone.seance`, `quaternaryLabelColor`) sont en gris. Ce sont des `NSColor` dynamiques : un `Color.primary.opacity` passé en teinte à un contrôle AppKit se résout en noir. La dérive est en ambre hachuré : c’est du temps où un agent t’attendait (voir § 6, « Écarts et décisions »).
   - `ProgressView` peint en noir toute teinte translucide sur macOS : les jauges neutres passent par `MeterBar`.
 - **Le contenu n’utilise jamais l’accent.** Un accent système réglé sur orange se confondrait avec l’ambre. La séance, l’étape en cours, la ligne de l’heure et les anneaux restent donc en neutres (`.primary`, `.secondary`, `.quaternary`).
 - **Surfaces.**
@@ -174,6 +174,14 @@ La frise doit rester visible sans défiler quand deux sessions attendent, à 118
 - Le filet est renforcé avec Contraste accru, et le titre de la carte est regroupé pour VoiceOver.
 - `DurationDial` reçoit sa palette en paramètre, et sa saisie au clavier est vérifiée.
 
+**Écarts et décisions (revue des pages, décembre 2026).** Ce qui s’écarte du texte ci-dessus, et pourquoi.
+- **La dérive reste en ambre hachuré** (fil, graphique de la semaine, pastille du chiffre), décidé en décembre 2026 ; le § 2 a été mis à jour. La dérive est du temps où un agent t’attendait pendant que tu étais ailleurs : c’est de l’attente, la règle « l’ambre ne dit qu’une chose » tient. La hachure la distingue de l’attente traitée.
+- **« Agence / Clients » en mots**, pas en icônes : un immeuble et deux silhouettes ne disaient pas « pour qui » (`segmented-controls.md` › « Use nouns or noun phrases for segment labels »). Le sélecteur « Liste / Cycles » de Projets garde ses icônes, comme le sélecteur de présentation du Finder.
+- **Aujourd’hui** : la bande de chiffres est une rangée à part, sous la séance, et non dans la barre de séance ; elle reste visible hors séance. Personne n’attend : une ligne discrète, pas de panneau. Le fil et le point s’empilent sous 880 pt de large (`onGeometryChange`, plutôt que `ViewThatFits` qui mesurerait deux fois le fil).
+- **La journée vide** montre les heures souhaitées sur l’axe des heures, sans couloirs factices.
+- **Le client** n’est écrit à côté du nom que s’il dit autre chose (`ProjectCard.distinctClient`).
+- **Restent à faire** : hors séance, le cadran de durée est encore toujours ouvert (le texte dit « à la demande ») ; la semaine sans données n’affiche encore ni `ProgressView` ni `ContentUnavailableView`.
+
 ## 7. La grille de revue
 
 Chaque vue modifiée passe deux revues : les 5 dimensions de `swiftui-design-skill` (`references/design-review.md`) et la revue apple-design. Les adaptations sont fixées ici une fois pour toutes.
@@ -210,7 +218,7 @@ Pour chaque phase, avant la suivante :
 3. `xcodebuild -scheme Ilot -destination 'platform=macOS' -derivedDataPath <hors du dépôt> build` réussit sans avertissement. C’est une porte ajoutée pour cette refonte ; le projet reste construisible sans Xcode.
 4. **Captures** en clair, en sombre et avec Contraste accru, faites par un mode debug `ILOT_SNAPSHOTS=<dossier>`, à construire et à éprouver en P1.
    - Il bifurque dans `main.swift` **avant** `AppModel`. Il utilise des `UserDefaults` éphémères et des données inventées (« La Ruche », « DELTA »). Il ne touche ni `~/Library/Application Support/Ilot` ni `~/.claude`.
-   - Il ouvre de vraies fenêtres et les capture avec `screencapture -l <id>` (`Sources/Ilot/Review/`, compilé en debug seulement). Commande : `swift build && ILOT_SNAPSHOTS=<dossier> .build/debug/Ilot`, 36 captures (6 scènes, plus les 6 volets des Réglages, × 3 apparences) en une minute et demie environ.
+   - Il ouvre de vraies fenêtres et les capture avec `screencapture -l <id>` (`Sources/Ilot/Review/`, compilé en debug seulement). Commande : `swift build && ILOT_SNAPSHOTS=<dossier> .build/debug/Ilot`, 45 captures (9 scènes, plus les 6 volets des Réglages, × 3 apparences) en deux minutes environ. `ILOT_SNAPSHOT_ONLY=aujourdhui,semaine` n’en prend que certaines.
    - Lancée depuis un terminal, l’app n’obtient pas le premier plan et Stage Manager range ses fenêtres sur le côté : System Events la passe devant (`osascript`). L’écran doit être déverrouillé.
    - Contraste accru : `NSAppearance(named: .accessibilityHighContrastAqua)` rend Aqua, on ne peut pas créer cette apparence. La capture « contraste » est donc en clair, avec `Signal.forcesHighContrast` (debug seulement), qui force les variantes à fort contraste de nos couleurs, et l’`EnvironmentKey` `forcesIncreasedContrast`, qui ajoute le filet des panneaux. Les couleurs du système n’y changent pas : le vrai réglage se vérifie à la main, dans l’app installée.
 5. La revue en 5 dimensions est consignée dans `docs/design-review.md` : un tableau par vue modifiée, en clair et en sombre.

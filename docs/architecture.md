@@ -36,7 +36,7 @@ Claude Code ──hook──▶ ilot-hook.sh ──▶ events.jsonl (le « spool
 | L'îlot | `IslandState`, `IslandLook`, `IslandMetrics`, `IslandNotice`, `IslandTransition`, `IslandText`, `NotchLayout`, `Pointer`, `FullScreenDetector` |
 | Séances | `Seance`, `Preferences` |
 | Résumés | `Transcript`, `ContextBrief`, `ClaudeBridge`, `AtelierAI`, `AICache` |
-| Journal et chiffres | `ActivityRecord`, `ActivityLog`, `JournalCache`, `ActivityStats`, `IntervalSet`, `DayTimeline`, `DayFeed` |
+| Journal et chiffres | `ActivityRecord`, `ActivityLog`, `JournalCache`, `ActivityStats`, `IntervalSet`, `DayTimeline`, `DayFeed`, `StatFigures` (les bandes de chiffres), `DayAxis` (espacement des heures) |
 | Projets | `ProjectPaths`, `ProjectDiscovery`, `ProjectCard`, `ProjectStore`, `IntentReader`, `DesktopSessions`, `DesktopSessionList` |
 | Playbooks | `Playbook` (modèle, lecture du Markdown, prompts), `PlaybookDefaults` (base, exemples, modèle, détection de l'étape, dossier) |
 | Fichiers | `IlotFiles` (tous les chemins), `AtelierText`, `Notifier` |
@@ -51,10 +51,10 @@ Claude Code ──hook──▶ ilot-hook.sh ──▶ events.jsonl (le « spool
 | Séances et annonces | `SeanceController`, `Announcements` |
 | Journal | `Journal`, `SpoolWatcher` |
 | L'Atelier | `AtelierWindow` (fenêtres et menus), `AtelierController` (actions), `AtelierRefresh` (relecture hors de l'acteur principal), `AtelierAIRequests`, `SettingsActions`, `HookSetup` |
-| Les écrans | `Atelier/` : `AtelierRoot` (barre latérale, barre d'outils), `TodayPage`, `ProjectsPage`, `ProjectDetailPage`, `WeekPage`, `SettingsPage` (barre latérale des volets, puis un volet `Settings…Pane` par fichier), et une carte par fichier |
+| Les écrans | `Atelier/` : `AtelierRoot` (barre latérale, barre d'outils), `TodayPage` (avec `WaitingSection`, `SeanceStrip`, `EmptyDay`), `ProjectsPage`, `ProjectDetailPage`, `WeekPage`, `SettingsPage` (barre latérale des volets, puis un volet `Settings…Pane` par fichier), et une carte par fichier |
 | L'état des écrans | `Atelier/AtelierState` (observable) et le protocole `AtelierActions` |
-| Composants partagés | `Atelier/AtelierTheme`, `AtelierControls`, `DurationDial`, `CycleViews` |
-| Captures de revue (debug) | `Review/ReviewSnapshots`, `ReviewFixtures` : `ILOT_SNAPSHOTS=<dossier>`, voir DESIGN_SPEC.md § 8 |
+| Composants partagés | `Atelier/AtelierTheme`, `AtelierControls`, `DurationDial`, `CycleViews`, `StatBand` |
+| Captures de revue (debug) | `Review/ReviewSnapshots`, `ReviewFixtures` : `ILOT_SNAPSHOTS=<dossier>` (et `ILOT_SNAPSHOT_ONLY=scène,scène` pour n’en prendre que certaines), voir DESIGN_SPEC.md § 8 |
 
 ## Les fichiers de l'utilisateur
 

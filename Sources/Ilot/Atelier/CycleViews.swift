@@ -103,15 +103,23 @@ struct CycleCard: View {
             .lineLimit(1)
             .truncationMode(.middle)
         }
-        Text([item.card.client?.nilIfEmpty, playbook?.title].compactMap { $0 }.joined(separator: " · "))
-          .font(Typo.legend)
-          .foregroundStyle(Tone.secondary)
-          .lineLimit(1)
+        let context = [item.card.distinctClient, playbook?.title].compactMap { $0 }.joined(separator: " · ")
+        if !context.isEmpty {
+          Text(context)
+            .font(Typo.legend)
+            .foregroundStyle(Tone.secondary)
+            .lineLimit(1)
+        }
         Text(stage?.artifacts.first ?? (playbook == nil ? "Choisis un playbook" : "Pose l’étape"))
           .font(stage?.artifacts.first == nil ? Typo.secondary : Typo.mono)
           .foregroundStyle(Tone.secondary)
           .lineLimit(1)
           .padding(.top, 2)
+        if context.isEmpty {
+          // La ligne de contexte manque (client qui redit le nom, pas de playbook) : sa hauteur passe en bas, pour
+          // que les cartes d’une rangée restent égales sans laisser de trou sous le nom.
+          Text(" ").font(Typo.legend).accessibilityHidden(true)
+        }
         // Toujours à sa place, visible ou non : les cartes d’une rangée gardent la même hauteur.
         Text("T’attend")
           .font(Typo.legend.weight(.medium))

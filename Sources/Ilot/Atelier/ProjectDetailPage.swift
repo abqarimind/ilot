@@ -6,6 +6,8 @@ import SwiftUI
 struct ProjectDetailPage: View {
   @Bindable var state: AtelierState
   let item: ProjectItem
+  /// La hauteur de la barre d’outils au-dessus de la fiche : le panneau de droite commence à la même hauteur.
+  @State private var toolbarInset: CGFloat = 52
 
   var body: some View {
     PageScaffold {
@@ -16,6 +18,7 @@ struct ProjectDetailPage: View {
     }
     .frame(maxWidth: 820, alignment: .topLeading)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { toolbarInset = $0 }
     // Une fiche par projet : changer de projet repart de la fiche enregistrée.
     .id(item.card.root)
     .navigationTitle(item.card.name)
@@ -30,7 +33,11 @@ struct ProjectDetailPage: View {
           DesktopSessionsCard(state: state, item: item)
         }
         .padding(Space.l)
+        // Le panneau recevait la marge de la barre d’outils deux fois : un vide sous la barre, puis « Où on en
+        // est ». Sans marge système, la même hauteur que la fiche.
+        .padding(.top, toolbarInset)
       }
+      .ignoresSafeArea(.container, edges: .top)
       .inspectorColumnWidth(min: 280, ideal: 310, max: 380)
     }
     .toolbar {
@@ -68,7 +75,7 @@ struct ProjectDetailPage: View {
 
   private var subtitle: String {
     var parts: [String] = []
-    if let client = item.card.client?.nilIfEmpty { parts.append(client) }
+    if let client = item.card.distinctClient { parts.append(client) }
     if let step = state.stepLabel(item.card) { parts.append(step) }
     parts.append(item.live == .working ? "un agent travaille" : item.live == .waiting ? "t’attend"
                  : item.lastActivity.map { "actif " + AtelierText.relative($0, now: state.now, calendar: state.calendar) } ?? "au repos")

@@ -181,8 +181,9 @@ struct ProjectRow: View {
             .foregroundStyle(Tone.primary)
             .lineLimit(1)
             .truncationMode(.middle)
-          if showsClient {
-            Text(item.card.client?.nilIfEmpty ?? "Client à préciser")
+          // Le client seulement s’il dit autre chose que le nom : « Phare  Phare » ne disait rien.
+          if showsClient, let client = item.card.client?.nilIfEmpty == nil ? "Client à préciser" : item.card.distinctClient {
+            Text(client)
               .font(Typo.secondary)
               .foregroundStyle(Tone.secondary)
               .lineLimit(1)
@@ -196,10 +197,13 @@ struct ProjectRow: View {
             .fixedSize()
         }
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-          Text(item.card.intent ?? "Pas encore d’intention.")
-            .font(Typo.secondary)
-            .foregroundStyle(Tone.secondary)
-            .lineLimit(1)
+          // Sans intention, rien : la même phrase répétée sur chaque ligne n’apprenait rien.
+          if let intent = item.card.intent {
+            Text(intent)
+              .font(Typo.secondary)
+              .foregroundStyle(Tone.secondary)
+              .lineLimit(1)
+          }
           Spacer(minLength: 8)
           if let step {
             Text(step)
