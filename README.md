@@ -1,5 +1,7 @@
 # Îlot
 
+[![Tests](https://github.com/abqarimind/ilot/actions/workflows/tests.yml/badge.svg)](https://github.com/abqarimind/ilot/actions/workflows/tests.yml)
+
 **L'atelier AI-native du Mac.** Îlot vit dans l'encoche de ton écran et te dit quand un de tes agents Claude Code t'attend. Sa fenêtre, l'Atelier, suit tes projets étape par étape selon *tes* playbooks.
 
 > *Îlot is a macOS app for people who work with several Claude Code agents at once. A notch island tells you which session is waiting for you; a companion window tracks every project through your own step-by-step playbooks. Everything stays on your Mac. The interface is in French for now.*

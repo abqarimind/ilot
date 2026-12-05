@@ -43,6 +43,8 @@ Les règles du code sont dans [CLAUDE.md](CLAUDE.md), et la carte du code dans [
 - un changement visible est accompagné d'une capture d'écran ;
 - une pull request fait une seule chose.
 
+GitHub compile l'app et relance tous les tests sur chaque pull request : attends la coche verte avant de demander une relecture.
+
 Tu travailles avec un agent ? Le dépôt est fait pour : il lira `CLAUDE.md` tout seul.
 
 ## Ce qui n'entre pas dans le dépôt
