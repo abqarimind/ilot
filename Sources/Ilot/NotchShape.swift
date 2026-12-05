@@ -10,7 +10,7 @@ struct NotchShape: Shape {
   var radius: CGFloat
 
   /// Coins du haut de la carte, côté extérieur.
-  private static let cardCorner: CGFloat = 12
+  private nonisolated static let cardCorner: CGFloat = 12
 
   var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, CGFloat> {
     get { AnimatablePair(AnimatablePair(shoulder, radius), stemWidth) }
@@ -21,7 +21,7 @@ struct NotchShape: Shape {
     }
   }
 
-  func path(in rect: CGRect) -> Path {
+  nonisolated func path(in rect: CGRect) -> Path {
     let stem = min(stemWidth, rect.width)
     let overhang = (rect.width - stem) / 2
     let stemBottom = min(stemHeight, rect.height)

@@ -4,7 +4,7 @@ import Testing
 
 private let home = "/Users/moi"
 
-@Test(arguments: [
+private let ignoredPaths: [String] = [
   "/", "", "relative/path", home, home + "/",
   home + "/Library/Application Support/Claude/scratch-workspaces/x/y",
   home + "/Library/Caches/x", home + "/Library/Containers/x/Data", home + "/Library/Group Containers/x/y",
@@ -12,7 +12,9 @@ private let home = "/Users/moi"
   home + "/Library/CloudStorage", home + "/Library/CloudStorage/Dropbox",
   "/tmp/essai", "/private/tmp/claude-501/x", "/private/var/folders/ab/T/x", "/var/folders/ab/x",
   home + "/.claude-worktrees/site/exciting-poincare", home + "/dev/tmp/bac-a-sable",
-])
+]
+
+@Test(arguments: ignoredPaths)
 func `ignored folders`(path: String) {
   #expect(ProjectPaths.isIgnored(path, home: home))
 }
