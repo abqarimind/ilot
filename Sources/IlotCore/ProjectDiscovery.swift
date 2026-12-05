@@ -29,13 +29,28 @@ public struct ProjectDiscovery: Sendable {
   public var exists: @Sendable (String) -> Bool
   /// Chemin réel d’un dossier (liens symboliques et `/private` résolus) ; inchangé dans les essais.
   public var canonical: @Sendable (String) -> String
+  /// Les sous-dossiers visibles d’un dossier (vide dans les essais qui n’en ont pas besoin).
+  public var list: @Sendable (String) -> [Folder]
+
+  /// Un sous-dossier et sa date de modification.
+  public struct Folder: Equatable, Sendable {
+    public var name: String
+    public var modified: Date?
+
+    public init(name: String, modified: Date?) {
+      self.name = name
+      self.modified = modified
+    }
+  }
 
   public init(home: String, git: @escaping @Sendable (String) -> ProjectPaths.GitMarker?,
-              exists: @escaping @Sendable (String) -> Bool, canonical: @escaping @Sendable (String) -> String = { $0 }) {
+              exists: @escaping @Sendable (String) -> Bool, canonical: @escaping @Sendable (String) -> String = { $0 },
+              list: @escaping @Sendable (String) -> [Folder] = { _ in [] }) {
     self.home = home
     self.git = git
     self.exists = exists
     self.canonical = canonical
+    self.list = list
   }
 
   /// Variante où seule compte la présence d’un dépôt.
@@ -64,7 +79,18 @@ public struct ProjectDiscovery: Sendable {
         var directory: ObjCBool = false
         return FileManager.default.fileExists(atPath: path, isDirectory: &directory) && directory.boolValue
       },
-      canonical: realPath)
+      canonical: realPath,
+      list: { folder in
+        let url = URL(fileURLWithPath: folder, isDirectory: true)
+        let children = (try? FileManager.default.contentsOfDirectory(
+          at: url, includingPropertiesForKeys: [.isDirectoryKey, .contentModificationDateKey],
+          options: [.skipsHiddenFiles])) ?? []
+        return children.compactMap { child in
+          let values = try? child.resourceValues(forKeys: [.isDirectoryKey, .contentModificationDateKey])
+          guard values?.isDirectory == true else { return nil }
+          return Folder(name: child.lastPathComponent, modified: values?.contentModificationDate)
+        }
+      })
   }
 
   /// `realpath(3)` : liens symboliques résolus, `/tmp` devient `/private/tmp`. Inchangé si le chemin n’existe pas.
@@ -108,6 +134,8 @@ public struct ProjectDiscovery: Sendable {
       guard let cwd = record.cwd, let root = resolver.root(for: cwd) else { continue }
       touch(root, at: record.at)
     }
+    // Les dossiers d’école existent même sans session Claude : leur date de modification tient lieu d’activité.
+    for folder in schoolProjects() { touch(folder.root, at: folder.modified) }
     return found.values
       .map { project in
         var project = project

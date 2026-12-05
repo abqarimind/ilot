@@ -6,6 +6,19 @@ public enum ProjectPaths {
   /// Dossiers qui rangent des projets ou des clients ; comparés sans tenir compte de la casse.
   public static let containers: Set<String> = ["projet", "projets", "client", "clients", "travail", "dev", "github"]
 
+  /// Dossiers qui sont eux-mêmes un groupe : tout ce qu’ils contiennent est « school », quelle que soit la profondeur.
+  /// Comparés sans tenir compte de la casse.
+  public static let groupFolders: Set<String> = ["school", "ecole", "école"]
+
+  /// Le dossier de groupe qui contient la racine, avec son orthographe, s’il y en a un (la racine elle-même n’en est pas).
+  public static func groupFolder(ofRoot root: String, home: String) -> String? {
+    let root = canonical(root)
+    let home = canonical(home)
+    let relative = root.hasPrefix(home + "/") ? String(root.dropFirst(home.count + 1)) : root
+    let components = relative.split(separator: "/").map(String.init)
+    return components.dropLast().first { groupFolders.contains($0.lowercased()) }
+  }
+
   /// Composants qui désignent un dossier temporaire, où qu’ils soient.
   private static let temporaryNames: Set<String> = ["tmp", "temp", "temporaire"]
 
@@ -105,9 +118,10 @@ public enum ProjectPaths {
     return main.isEmpty ? nil : main
   }
 
-  /// Le premier dossier après un conteneur (après une suite de conteneurs : `Travail/CLIENT/PIVOINE/app` →
+  /// Le dossier de groupe (`school`) qui contient la racine, sinon le premier dossier après un conteneur (après une suite de conteneurs : `Travail/CLIENT/PIVOINE/app` →
   /// PIVOINE), s’il n’est pas la racine elle-même.
   public static func client(ofRoot root: String, home: String) -> String? {
+    if let group = groupFolder(ofRoot: root, home: home) { return group }
     let root = canonical(root)
     let home = canonical(home)
     let relative = root.hasPrefix(home + "/") ? String(root.dropFirst(home.count + 1)) : root

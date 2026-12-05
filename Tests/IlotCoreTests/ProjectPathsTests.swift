@@ -4,7 +4,7 @@ import Testing
 
 private let home = "/Users/moi"
 
-@Test(arguments: [
+private let ignoredPaths: [String] = [
   "/", "", "relative/path", home, home + "/",
   home + "/Library/Application Support/Claude/scratch-workspaces/x/y",
   home + "/Library/Caches/x", home + "/Library/Containers/x/Data", home + "/Library/Group Containers/x/y",
@@ -12,7 +12,9 @@ private let home = "/Users/moi"
   home + "/Library/CloudStorage", home + "/Library/CloudStorage/Dropbox",
   "/tmp/essai", "/private/tmp/claude-501/x", "/private/var/folders/ab/T/x", "/var/folders/ab/x",
   home + "/.claude-worktrees/site/exciting-poincare", home + "/dev/tmp/bac-a-sable",
-])
+]
+
+@Test(arguments: ignoredPaths)
 func `ignored folders`(path: String) {
   #expect(ProjectPaths.isIgnored(path, home: home))
 }
@@ -142,4 +144,15 @@ func `the client is the first folder after a container`(path: String, client: St
   #expect(ProjectPaths.gitdir(fromGitFile: "gitdir: /a/b/.git/worktrees/x\n") == "/a/b/.git/worktrees/x")
   #expect(ProjectPaths.gitdir(fromGitFile: "gitdir:../.git/modules/y") == "../.git/modules/y")
   #expect(ProjectPaths.gitdir(fromGitFile: "autre chose") == nil)
+}
+
+@Test(arguments: [
+  ("/Desktop/school/2026-2027/algo-tp3", "school"),
+  ("/Desktop/School/CV/site", "School"),
+  ("/Documents/École/L3/projet-web", "École"),
+  ("/Documents/ecole/projet-c", "ecole"),
+  ("/Desktop/school", nil),
+])
+func `a school folder is a group of its own`(path: String, client: String?) {
+  #expect(ProjectPaths.client(ofRoot: home + path, home: home) == client)
 }
