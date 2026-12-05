@@ -6,7 +6,7 @@ struct TodayPage: View {
   @Bindable var state: AtelierState
 
   var body: some View {
-    PageScaffold(isStatic: state.isStatic) {
+    PageScaffold {
       SeanceStrip(state: state)
       if isEmptyDay {
         EmptyDay(state: state)
@@ -30,7 +30,7 @@ struct TodayPage: View {
         Button {
           state.actions?.requestDayReview()
         } label: {
-          Label("Faire le point", systemImage: "sparkles")
+          Label("Faire le point", systemImage: "checklist")
         }
         .help("Ce qui avance, ce qui bloque et tes trois prochains gestes")
         .disabled(state.dayReview == .loading)
@@ -62,8 +62,8 @@ struct SeanceStrip: View {
           .transition(.opacity)
       }
     }
-    .glassCard(padding: 14)
-    .animation(AtelierMotion.spring, value: state.seance)
+    .panel(padding: Space.l)
+    .motion(AtelierMotion.spring, value: state.seance)
   }
 
   /// Hors séance : la molette de durée, comme le minuteur. Une séance peut durer 5 minutes comme 8 heures.
@@ -71,35 +71,29 @@ struct SeanceStrip: View {
     VStack(alignment: .leading, spacing: 12) {
       HStack(alignment: .firstTextBaseline, spacing: 8) {
         Text("Nouvelle séance")
-          .font(Typo.cardTitle)
+          .font(Typo.section)
         Text("fin à " + clock(state.now.addingTimeInterval(TimeInterval(state.seanceMinutes * 60))))
-          .font(Typo.small)
+          .font(Typo.secondary)
           .monospacedDigit()
-          .foregroundStyle(Tone.tertiary)
+          .foregroundStyle(Tone.secondary)
           .contentTransition(.numericText())
-          .animation(.snappy(duration: 0.2), value: state.seanceMinutes)
+          .motion(AtelierMotion.count, value: state.seanceMinutes)
         Spacer(minLength: 0)
         Text("Glisse la règle, ou deux doigts sur le trackpad")
-          .font(Typo.caption)
-          .foregroundStyle(Tone.quaternary)
+          .font(Typo.legend)
+          .foregroundStyle(Tone.secondary)
       }
-      DurationDial(values: DurationScale.values(upTo: 480), minutes: $state.seanceMinutes, tint: Tone.mint, spacing: 24)
+      DurationDial(values: DurationScale.values(upTo: 480), minutes: $state.seanceMinutes, tint: Tone.primary,
+                   rest: Tone.primary, spacing: 24)
       HStack(alignment: .center, spacing: 12) {
-        Button {
+        Button("Démarrer") {
           state.actions?.startSeance(until: Date().addingTimeInterval(TimeInterval(state.seanceMinutes * 60)))
-        } label: {
-          Text("Démarrer")
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(Tone.mint)
-            .padding(.horizontal, 18)
-            .frame(height: 34)
-            .background(Capsule().fill(Tone.mint.opacity(0.16)))
-            .contentShape(Capsule())
         }
-        .buttonStyle(CardPressStyle())
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
         .help("Démarrer la séance (⌘↩)")
         Spacer(minLength: 8)
-        DurationReadout(minutes: state.seanceMinutes, size: 34, color: Tone.mint)
+        DurationReadout(minutes: state.seanceMinutes, size: 34, color: Tone.primary)
       }
     }
     .padding(.horizontal, 4)
@@ -114,37 +108,31 @@ struct SeanceStrip: View {
           .transition(.opacity.combined(with: .move(edge: .top)))
       }
     }
-    .animation(AtelierMotion.spring, value: state.extendingSeance)
+    .motion(AtelierMotion.spring, value: state.extendingSeance)
   }
 
   /// « Prolonger » : la molette, puis « Prolonger » et la nouvelle heure de fin.
   private func extend(_ seance: Seance) -> some View {
     let base = max(seance.plannedEnd, state.now)
     return VStack(alignment: .leading, spacing: 10) {
-      DurationDial(values: DurationScale.values(upTo: 240), minutes: $state.extendMinutes, tint: Tone.mint, spacing: 24)
+      DurationDial(values: DurationScale.values(upTo: 240), minutes: $state.extendMinutes, tint: Tone.primary,
+                   rest: Tone.primary, spacing: 24)
       HStack(alignment: .center, spacing: 10) {
-        Button {
+        Button("Prolonger") {
           state.actions?.extendSeance(minutes: state.extendMinutes)
-        } label: {
-          Text("Prolonger")
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(Tone.mint)
-            .padding(.horizontal, 18)
-            .frame(height: 34)
-            .background(Capsule().fill(Tone.mint.opacity(0.16)))
-            .contentShape(Capsule())
         }
-        .buttonStyle(CardPressStyle())
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
         Button("Annuler") { state.extendingSeance = false }
-          .buttonStyle(AtelierButtonStyle(kind: .ghost, compact: true))
+          .buttonStyle(.borderless)
         Text("nouvelle fin à " + clock(base.addingTimeInterval(TimeInterval(state.extendMinutes * 60))))
-          .font(Typo.small)
+          .font(Typo.secondary)
           .monospacedDigit()
-          .foregroundStyle(Tone.tertiary)
+          .foregroundStyle(Tone.secondary)
           .contentTransition(.numericText())
-          .animation(.snappy(duration: 0.2), value: state.extendMinutes)
+          .motion(AtelierMotion.count, value: state.extendMinutes)
         Spacer(minLength: 8)
-        DurationReadout(minutes: state.extendMinutes, size: 34, color: Tone.mint)
+        DurationReadout(minutes: state.extendMinutes, size: 34, color: Tone.primary)
       }
     }
     .padding(.horizontal, 4)
@@ -155,27 +143,21 @@ struct SeanceStrip: View {
     let elapsed = min(max(0, state.now.timeIntervalSince(seance.start)), total)
     let left = max(0, seance.plannedEnd.timeIntervalSince(state.now))
     return HStack(spacing: 16) {
-      StatusDot(color: Tone.mint, size: 8)
-        .padding(.leading, 4)
+      StatusDot(color: Tone.work)
+        .padding(.leading, Space.xs)
       VStack(alignment: .leading, spacing: 3) {
         Text("En séance depuis " + clock(seance.start))
-          .font(Typo.cardTitle)
+          .font(Typo.section)
           .monospacedDigit()
         Text("Fin prévue à " + clock(seance.plannedEnd) + " · reste " + IslandText.duration(seconds: left))
-          .font(Typo.small)
+          .font(Typo.secondary)
           .monospacedDigit()
-          .foregroundStyle(Tone.tertiary)
+          .foregroundStyle(Tone.secondary)
           .contentTransition(.numericText())
       }
       Spacer(minLength: 16)
-      GeometryReader { proxy in
-        ZStack(alignment: .leading) {
-          Capsule().fill(Color.white.opacity(0.08))
-          Capsule().fill(Tone.mint.opacity(0.7)).frame(width: proxy.size.width * elapsed / total)
-        }
-      }
-      .frame(width: 260, height: 4)
-      .animation(AtelierMotion.spring, value: elapsed)
+      MeterBar(fraction: total > 0 ? elapsed / total : 0, label: "Avancement de la séance")
+        .frame(width: 240)
       if !state.extendingSeance {
         Button {
           state.extendMinutes = 30
@@ -183,7 +165,7 @@ struct SeanceStrip: View {
         } label: {
           Label("Prolonger", systemImage: "timer")
         }
-        .buttonStyle(AtelierButtonStyle(kind: .secondary, compact: true))
+        .buttonStyle(.bordered)
         .help("Choisir de combien de temps prolonger la séance")
         .transition(.opacity)
       }
@@ -208,14 +190,14 @@ struct TodayTiles: View {
       StatTile(label: "Agents au travail",
                value: duration(stats?.agentsWorking),
                caption: agentsCaption(stats),
-               dot: state.workingCount > 0 ? Tone.mint : nil)
+               dot: state.workingCount > 0 ? Tone.work : nil)
       StatTile(label: "Latence de reprise",
                value: stats?.resumeLatency.map { IslandText.duration(seconds: $0) } ?? "—",
                caption: resumesCaption(stats?.resumes ?? 0))
       StatTile(label: "Dérive",
                value: inSeance ? duration(stats?.drift) : "—",
                caption: inSeance ? "ailleurs pendant une attente" : "mesurée pendant une séance",
-               dot: (stats?.drift ?? 0) >= 60 && inSeance ? Tone.amber : nil)
+               dot: (stats?.drift ?? 0) >= 60 && inSeance ? Signal.waiting : nil)
     }
   }
 
@@ -251,23 +233,22 @@ struct StatTile: View {
         Text(label)
           .font(Typo.label)
           .foregroundStyle(Tone.secondary)
-        if let dot { StatusDot(color: dot, size: 6) }
+        if let dot { StatusDot(color: dot) }
       }
       Text(value)
-        .font(Typo.tileValue)
-        .tracking(-0.6)
+        .font(Typo.signature)
         .monospacedDigit()
-        .foregroundStyle(value == "—" ? Tone.quaternary : Tone.primary)
+        .foregroundStyle(value == "—" ? Tone.secondary : Tone.primary)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
       Text(caption)
-        .font(Typo.caption)
-        .foregroundStyle(Tone.tertiary)
+        .font(Typo.legend)
+        .foregroundStyle(Tone.secondary)
         .lineLimit(1)
         .minimumScaleFactor(0.9)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .glassCard(padding: 14)
+    .panel(padding: Space.l)
   }
 }
 
@@ -292,9 +273,9 @@ struct WaitingCard: View {
         .padding(.horizontal, -8)
       }
     }
-    .animation(AtelierMotion.spring, value: state.waiting.map(\.id))
+    .motion(AtelierMotion.spring, value: state.waiting.map(\.id))
     .frame(maxWidth: .infinity, alignment: .leading)
-    .glassCard()
+    .panel()
   }
 }
 
@@ -309,32 +290,32 @@ private struct WaitingRow: View {
     Button(action: resume) {
       VStack(alignment: .leading, spacing: 4) {
         HStack(spacing: 8) {
-          StatusDot(color: Tone.amber, size: 7)
+          StatusDot(color: Signal.waiting)
           Text(item.project)
-            .font(.system(size: 13, weight: .semibold))
+            .font(Typo.rowTitle)
             .lineLimit(1)
           Spacer(minLength: 6)
           if hovering {
             Label("Reprendre", systemImage: "arrow.up.forward")
-              .font(Typo.caption)
-              .foregroundStyle(Tone.mint)
+              .font(Typo.legend)
+              .foregroundStyle(Tone.primary)
               .transition(.opacity)
           } else {
             Text(IslandText.elapsed(seconds: Int(now.timeIntervalSince(item.since))))
-              .font(Typo.caption)
+              .font(Typo.legend)
               .monospacedDigit()
-              .foregroundStyle(Tone.tertiary)
+              .foregroundStyle(Tone.secondary)
               .transition(.opacity)
           }
         }
         Text(reason)
-          .font(Typo.small)
+          .font(Typo.secondary)
           .foregroundStyle(Tone.secondary)
           .padding(.leading, 15)
         if let summary = item.summary {
           Text(summary)
-            .font(Typo.small)
-            .foregroundStyle(Tone.tertiary)
+            .font(Typo.secondary)
+            .foregroundStyle(Tone.secondary)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.leading, 15)
@@ -342,12 +323,12 @@ private struct WaitingRow: View {
       }
       .padding(8)
       .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-        .fill(hovering ? Color.white.opacity(0.06) : .clear))
+        .fill(hovering ? Tone.hover : .clear))
       .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
     .buttonStyle(CardPressStyle())
     .onHover { hovering = $0 }
-    .animation(AtelierMotion.press, value: hovering)
+    .motion(AtelierMotion.press, value: hovering)
     .contextMenu { Button("Reprendre la session", action: resume) }
     .help("Reprendre cette session dans Claude")
   }
@@ -368,12 +349,11 @@ private struct EmptyDay: View {
   let state: AtelierState
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 22) {
+    VStack(alignment: .leading, spacing: Space.xl) {
       VStack(alignment: .leading, spacing: 8) {
         Text("Démarre une séance pour voir ta journée ici")
-          .font(.system(size: 18, weight: .semibold))
-          .titleTracking()
-        Text("Chaque projet aura sa ligne, heure par heure : en menthe quand tes agents travaillent, en ambre quand ils t’attendent. Les chiffres viennent du journal de tes sessions ; rien n’est estimé.")
+          .font(Typo.signature)
+        Text("Chaque projet aura sa ligne, heure par heure : en gris quand tes agents travaillent, en ambre quand ils t’attendent. Les chiffres viennent du journal de tes sessions ; rien n’est estimé.")
           .font(Typo.body)
           .foregroundStyle(Tone.secondary)
           .lineSpacing(3)
@@ -382,21 +362,13 @@ private struct EmptyDay: View {
       }
       EmptyLanes(state: state)
       HStack(spacing: 24) {
-        legend(color: Tone.mint, text: "Agents au travail", height: 8)
-        legend(color: Tone.amber, text: "À toi", height: 3)
-        legend(color: Tone.depth, text: "Séance", height: 8)
+        LegendSwatch(color: Tone.work, text: "Agents au travail")
+        LegendSwatch(color: Signal.waiting, text: "À toi")
+        LegendSwatch(color: Tone.seance, text: "Séance")
       }
     }
-    .padding(8)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .glassCard(padding: 24)
-  }
-
-  private func legend(color: Color, text: String, height: CGFloat) -> some View {
-    HStack(spacing: 8) {
-      Capsule().fill(color).frame(width: 18, height: height)
-      Text(text).font(Typo.caption).foregroundStyle(Tone.tertiary)
-    }
+    .panel(padding: Space.xl)
   }
 }
 
@@ -411,8 +383,8 @@ private struct EmptyLanes: View {
     VStack(spacing: 0) {
       ForEach(0..<3, id: \.self) { _ in
         HStack(spacing: 12) {
-          RoundedRectangle(cornerRadius: 3).fill(Color.white.opacity(0.05)).frame(width: 88, height: 8)
-          Rectangle().fill(Tone.hairline).frame(height: 1)
+          Capsule().fill(Tone.track).frame(width: 88, height: 8)
+          Divider()
         }
         .frame(height: 30)
       }
@@ -422,9 +394,9 @@ private struct EmptyLanes: View {
         GeometryReader { proxy in
           ForEach(first...last, id: \.self) { hour in
             Text(AtelierText.hour(hour))
-              .font(Typo.micro)
+              .font(Typo.axis)
               .monospacedDigit()
-              .foregroundStyle(Tone.quaternary)
+              .foregroundStyle(Tone.secondary)
               .fixedSize()
               .position(x: 12 + (proxy.size.width - 24) * CGFloat(hour - first) / CGFloat(last - first),
                         y: proxy.size.height / 2)

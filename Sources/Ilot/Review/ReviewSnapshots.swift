@@ -1,0 +1,135 @@
+#if DEBUG
+import AppKit
+import IlotCore
+import SwiftUI
+
+/// `ILOT_SNAPSHOTS=<dossier>` : ouvre chaque page de l’Atelier avec des données inventées, en clair, en sombre et avec
+/// Contraste accru, la capture (`screencapture -l`) dans le dossier, puis quitte. Réglages éphémères ; aucun fichier de
+/// l’utilisateur n’est lu ni écrit (DESIGN_SPEC.md § 8).
+enum ReviewSnapshots {
+  private static let suite = "fr.lerouage.ilot.review-snapshots"
+
+  enum Variant: String, CaseIterable {
+    case light = "clair"
+    case dark = "sombre"
+    case contrast = "contraste"
+
+    var appearance: NSAppearance? {
+      switch self {
+      case .light: NSAppearance(named: .aqua)
+      case .dark: NSAppearance(named: .darkAqua)
+      // Les apparences à fort contraste ne se créent pas : clair, et `Signal.forcesHighContrast`.
+      case .contrast: NSAppearance(named: .aqua)
+      }
+    }
+  }
+
+  enum Scene: String, CaseIterable {
+    case today = "aujourdhui"
+    case todayEmpty = "aujourdhui-vide"
+    case projects = "projets"
+    case cycles = "projets-cycles"
+    case detail = "fiche"
+    case week = "semaine"
+    case settings = "reglages"
+  }
+
+  static func run(into folder: String) -> Never {
+    let output = URL(fileURLWithPath: folder, isDirectory: true)
+    try? FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+    let app = NSApplication.shared
+    app.setActivationPolicy(.regular)
+    Task { @MainActor in
+      // Le temps que l’app s’active : une fenêtre inactive se dessine en gris.
+      try? await Task.sleep(for: .milliseconds(300))
+      bringToFront()
+      try? await Task.sleep(for: .milliseconds(600))
+      for scene in Scene.allCases {
+        for variant in Variant.allCases {
+          await capture(scene, variant, into: output)
+        }
+      }
+      UserDefaults.standard.removePersistentDomain(forName: suite)
+      exit(0)
+    }
+    app.activate()
+    app.run()
+    exit(0)
+  }
+
+  /// Lancée depuis un terminal, l’app n’obtient pas le premier plan (`activate()` est refusé) : Stage Manager range alors
+  /// ses fenêtres sur le côté, inclinées. System Events la passe devant.
+  private static func bringToFront() {
+    let pid = ProcessInfo.processInfo.processIdentifier
+    run("/usr/bin/osascript",
+        ["-e", "tell application \"System Events\" to set frontmost of (first process whose unix id is \(pid)) to true"])
+  }
+
+  private static func run(_ tool: String, _ arguments: [String]) {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: tool)
+    process.arguments = arguments
+    try? process.run()
+    process.waitUntilExit()
+  }
+
+  private static func capture(_ scene: Scene, _ variant: Variant, into folder: URL) async {
+    guard let defaults = UserDefaults(suiteName: suite) else { return }
+    defaults.removePersistentDomain(forName: suite)
+    let state = makeState(scene, defaults: defaults)
+    let forced = variant == .contrast
+    Signal.forcesHighContrast = forced
+    let root: AnyView = scene == .settings
+      ? AnyView(SettingsPage(state: state).environment(\.forcesIncreasedContrast, forced))
+      : AnyView(AtelierRoot(state: state).environment(\.forcesIncreasedContrast, forced))
+    let hosting = NSHostingController(rootView: root)
+    hosting.sizingOptions = []
+    let size = scene == .settings ? NSSize(width: 900, height: 640) : NSSize(width: 1180, height: 760)
+    // Comme `AtelierWindow` : fenêtre vide d’abord, contrôleur ensuite (voir CLAUDE.md, pièges).
+    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                          backing: .buffered, defer: false)
+    window.contentViewController = hosting
+    window.toolbarStyle = .unified
+    window.title = scene == .settings ? "Réglages" : "Atelier"
+    window.isReleasedWhenClosed = false
+    window.appearance = variant.appearance
+    // Sans l’animation d’ouverture : la capture la prendrait en plein zoom.
+    window.animationBehavior = .none
+    window.setContentSize(size)
+    window.center()
+    window.makeKeyAndOrderFront(nil)
+    try? await Task.sleep(for: .milliseconds(1200))
+    let file = folder.appendingPathComponent("\(scene.rawValue)-\(variant.rawValue).png")
+    run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window.windowNumber), file.path])
+    window.close()
+  }
+
+  private static func makeState(_ scene: Scene, defaults: UserDefaults) -> AtelierState {
+    let fixtures = ReviewFixtures.self
+    let state = AtelierState(now: fixtures.now, plannedEnd: fixtures.now.addingTimeInterval(3600), defaults: defaults)
+    state.apply(fixtures.inputs(busy: scene != .todayEmpty))
+    state.appNames = fixtures.appNames
+    state.hooks = .installed
+    state.login = .enabled
+    switch scene {
+    case .today:
+      state.dayReview = .ready(fixtures.dayReview, at: fixtures.now.addingTimeInterval(-600))
+    case .todayEmpty, .settings:
+      break
+    case .projects:
+      state.place = .projects
+    case .cycles:
+      state.place = .projects
+      state.projectsLayout = .cycles
+    case .detail:
+      state.place = .projects
+      state.projectPath = [fixtures.ruche]
+      state.projectReviews[fixtures.ruche] = .ready(fixtures.projectReview, at: fixtures.now.addingTimeInterval(-1200))
+    case .week:
+      state.place = .week
+    }
+    return state
+  }
+}
+#endif

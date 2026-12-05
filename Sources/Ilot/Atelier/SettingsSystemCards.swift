@@ -5,7 +5,7 @@ import SwiftUI
 struct ShortcutsCard: View {
   var body: some View {
     settingsCard("Raccourcis") {
-      VStack(spacing: 10) {
+      VStack(spacing: Space.s) {
         shortcut(["⌃", "⌥", "Espace"], "Reprendre la session qui t’attend")
         shortcut(["⌃", "⌥", "S"], "Démarrer ou terminer une séance")
         shortcut(["⌃", "⌥", "A"], "Ouvrir l’Atelier")
@@ -18,12 +18,12 @@ struct ShortcutsCard: View {
   }
 
   private func shortcut(_ keys: [String], _ text: String) -> some View {
-    HStack(spacing: 10) {
+    HStack(spacing: Space.m) {
       Text(text)
         .font(Typo.body)
         .foregroundStyle(Tone.primary)
       Spacer(minLength: 8)
-      HStack(spacing: 3) {
+      HStack(spacing: Space.xs) {
         ForEach(keys, id: \.self) { KeyCap(key: $0) }
       }
     }
@@ -37,30 +37,30 @@ struct HooksCard: View {
 
   var body: some View {
     settingsCard("Hooks de Claude Code") {
-      HStack(spacing: 8) {
-        StatusDot(color: color, size: 7)
+      HStack(spacing: Space.s) {
+        StatusDot(color: color)
         Text(title)
           .font(Typo.body.weight(.medium))
       }
       Text(detail)
-        .font(Typo.small)
-        .foregroundStyle(Tone.tertiary)
+        .font(Typo.secondary)
+        .foregroundStyle(Tone.secondary)
         .lineSpacing(2)
         .fixedSize(horizontal: false, vertical: true)
       Text(state.settingsPath)
         .font(Typo.mono)
-        .foregroundStyle(Tone.quaternary)
+        .foregroundStyle(Tone.secondary)
         .lineLimit(1)
         .truncationMode(.middle)
-      HStack(spacing: 8) {
+      HStack(spacing: Space.s) {
         if state.hooks != .installed {
           Button(state.hooks == .partial ? "Réinstaller" : "Installer") { state.actions?.installHooks() }
-            .buttonStyle(AtelierButtonStyle(kind: .secondary))
+            .buttonStyle(.bordered)
             .disabled(state.hooks == .unreadable)
         }
         if state.hooks == .installed || state.hooks == .partial {
           Button("Retirer") { state.actions?.removeHooks() }
-            .buttonStyle(AtelierButtonStyle(kind: .secondary))
+            .buttonStyle(.bordered)
         }
       }
     }
@@ -68,8 +68,9 @@ struct HooksCard: View {
 
   private var color: Color {
     switch state.hooks {
-    case .installed: Tone.text.opacity(0.85)
-    case .partial, .unreadable: Tone.amber
+    case .installed: Signal.ready
+    case .partial: Signal.waiting
+    case .unreadable: Signal.error
     case .absent: Tone.quaternary
     }
   }
@@ -103,16 +104,16 @@ struct LoginCard: View {
         Text("Ouvrir Îlot quand tu te connectes")
           .font(Typo.body)
       }
-      .toggleStyle(AtelierSwitchStyle())
+      .toggleStyle(.switch)
       .disabled(isUnavailable)
       Text(detail)
-        .font(Typo.small)
-        .foregroundStyle(isUnavailable || state.login == .requiresApproval ? Tone.secondary : Tone.tertiary)
+        .font(Typo.secondary)
+        .foregroundStyle(Tone.secondary)
         .lineSpacing(2)
         .fixedSize(horizontal: false, vertical: true)
       if state.login == .requiresApproval {
         Button("Ouvrir Réglages Système") { state.actions?.openLoginItemsSettings() }
-          .buttonStyle(AtelierButtonStyle(kind: .secondary, compact: true))
+          .buttonStyle(.bordered)
       }
     }
   }

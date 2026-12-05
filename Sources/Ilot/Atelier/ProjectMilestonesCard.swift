@@ -8,15 +8,15 @@ struct MilestonesCard: View {
   @State private var newTitle = ""
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: Space.m) {
       SectionHeader(title: "Jalons", detail: card.milestones.isEmpty ? nil : "\(card.doneCount)/\(card.milestones.count)")
       if let progress = card.progress {
         ProgressLine(fraction: progress)
       }
       if card.milestones.isEmpty {
         Text("Pas encore de jalon. Sans jalon, pas de pourcentage d’avancement.")
-          .font(Typo.small)
-          .foregroundStyle(Tone.tertiary)
+          .font(Typo.secondary)
+          .foregroundStyle(Tone.secondary)
       }
       VStack(spacing: 0) {
         ForEach(card.milestones) { milestone in
@@ -31,15 +31,17 @@ struct MilestonesCard: View {
           })
         }
       }
-      HStack(spacing: 8) {
-        AtelierField(placeholder: "Ajouter un jalon", text: $newTitle, isStatic: state.isStatic, onCommit: add)
+      HStack(spacing: Space.s) {
+        TextField("Ajouter un jalon", text: $newTitle)
+          .textFieldStyle(.roundedBorder)
+          .onSubmit(add)
         Button("Ajouter", action: add)
-          .buttonStyle(AtelierButtonStyle(kind: .secondary))
+          .buttonStyle(.bordered)
           .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .glassCard()
+    .panel()
   }
 
   private func add() {
@@ -63,33 +65,39 @@ struct MilestoneRow: View {
   @State private var hovering = false
 
   var body: some View {
-    HStack(spacing: 10) {
+    HStack(spacing: Space.m) {
       Button(action: toggle) {
         Image(systemName: milestone.done ? "checkmark.circle.fill" : "circle")
-          .font(.system(size: 15))
-          .foregroundStyle(milestone.done ? Tone.text.opacity(0.85) : Tone.tertiary)
+          .font(.title3)
+          .foregroundStyle(milestone.done ? Tone.primary : Tone.secondary)
+          .frame(width: 22, height: 22)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityLabel(milestone.done ? "Marquer à faire" : "Marquer fait")
       Text(milestone.title)
         .font(Typo.body)
-        .foregroundStyle(milestone.done ? Tone.tertiary : Tone.primary)
-        .strikethrough(milestone.done, color: Tone.quaternary)
+        .foregroundStyle(milestone.done ? Tone.secondary : Tone.primary)
+        .strikethrough(milestone.done, color: Tone.secondary)
         .lineLimit(2)
       Spacer(minLength: 8)
+      // Toujours là, discrète : une action cachée au survol est introuvable au clavier.
       Button(action: remove) {
         Image(systemName: "trash")
-          .font(.system(size: 11))
-          .foregroundStyle(Tone.tertiary)
+          .font(Typo.secondary)
+          .foregroundStyle(hovering ? Tone.primary : Tone.secondary)
           .frame(width: 24, height: 24)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .opacity(hovering ? 1 : 0)
+      .help("Supprimer le jalon")
       .accessibilityLabel("Supprimer le jalon")
     }
-    .padding(.vertical, 5)
+    .padding(.vertical, Space.xs)
     .onHover { hovering = $0 }
+    .contextMenu {
+      Button(milestone.done ? "Marquer à faire" : "Marquer fait", action: toggle)
+      Button("Supprimer le jalon", role: .destructive, action: remove)
+    }
   }
 }

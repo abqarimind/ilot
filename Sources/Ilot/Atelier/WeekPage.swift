@@ -8,7 +8,7 @@ struct WeekPage: View {
   @Bindable var state: AtelierState
 
   var body: some View {
-    PageScaffold(isStatic: state.isStatic) {
+    PageScaffold {
       if let week = state.week {
         WeekTiles(week: week)
         WeekChartCard(week: week, calendar: state.calendar, now: state.now)
@@ -60,7 +60,7 @@ private struct WeekTiles: View {
                caption: "\(week.days.reduce(0) { $0 + $1.projects.reduce(0) { $0 + $1.prompts } }) demandes")
       StatTile(label: "Dérive", value: seance > 0 ? IslandText.duration(seconds: drift) : "—",
                caption: seance > 0 ? percent(drift, of: seance) + " du temps de séance" : "mesurée pendant une séance",
-               dot: drift >= 60 ? Tone.amber : nil)
+               dot: drift >= 60 ? Signal.waiting : nil)
       StatTile(label: "Latence de reprise", value: median(latencies).map { IslandText.duration(seconds: $0) } ?? "—",
                caption: latencies.isEmpty ? "aucune reprise" : "médiane sur \(latencies.count) reprise\(latencies.count > 1 ? "s" : "")")
     }
@@ -83,6 +83,9 @@ private struct WeekChartCard: View {
   let calendar: Calendar
   let now: Date
 
+  /// La séance, neutre et plus claire que le temps d’agents.
+  static let seance = Tone.primary.opacity(0.25)
+
   private struct Bar: Identifiable {
     let id: String
     let day: String
@@ -96,11 +99,11 @@ private struct WeekChartCard: View {
     let top = max(8, ceil((bars.map(\.end).max() ?? 0) + 0.5))
     VStack(alignment: .leading, spacing: 16) {
       SectionHeader(title: "Heures par jour") {
-        HStack(spacing: 14) {
-          legend(Color.white.opacity(0.10), "Souhaitées")
-          legend(Tone.text.opacity(0.55), "Séance")
-          legend(Tone.amber, "Dérive")
-          legend(Tone.mint, "Agents")
+        HStack(spacing: Space.m) {
+          LegendSwatch(color: Tone.track, text: "Souhaitées")
+          LegendSwatch(color: Self.seance, text: "Séance")
+          LegendSwatch(color: Signal.waiting, text: "Dérive")
+          LegendSwatch(color: Tone.work, text: "Agents")
         }
       }
       Chart(bars) { bar in
@@ -114,10 +117,10 @@ private struct WeekChartCard: View {
       .chartXScale(domain: dayLabels)
       .chartYAxis {
         AxisMarks(position: .leading, values: .stride(by: top > 10 ? 4 : 2)) { value in
-          AxisGridLine().foregroundStyle(Color.white.opacity(0.06))
+          AxisGridLine().foregroundStyle(Tone.primary.opacity(0.08))
           AxisValueLabel {
             if let hours = value.as(Double.self) {
-              Text(AtelierText.hour(Int(hours))).font(Typo.micro).foregroundStyle(Tone.quaternary)
+              Text(AtelierText.hour(Int(hours))).font(Typo.axis).foregroundStyle(Tone.secondary)
             }
           }
         }
@@ -126,14 +129,14 @@ private struct WeekChartCard: View {
         AxisMarks { value in
           AxisValueLabel {
             if let day = value.as(String.self) {
-              Text(day).font(Typo.caption).foregroundStyle(isToday(day) ? Tone.primary : Tone.tertiary)
+              Text(day).font(Typo.legend).foregroundStyle(isToday(day) ? Tone.primary : Tone.secondary)
             }
           }
         }
       }
       .frame(height: 210)
     }
-    .glassCard()
+    .panel()
   }
 
   private var dayLabels: [String] {
@@ -175,17 +178,10 @@ private struct WeekChartCard: View {
 
   private func color(_ series: String) -> Color {
     switch series {
-    case "souhaité": Color.white.opacity(0.06)
-    case "séance": Tone.text.opacity(0.55)
-    case "dérive": Tone.amber
-    default: Tone.mint
-    }
-  }
-
-  private func legend(_ color: Color, _ text: String) -> some View {
-    HStack(spacing: 6) {
-      RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 10, height: 10)
-      Text(text).font(Typo.caption).foregroundStyle(Tone.tertiary)
+    case "souhaité": Tone.track
+    case "séance": Self.seance
+    case "dérive": Signal.waiting
+    default: Tone.work
     }
   }
 }
@@ -199,33 +195,33 @@ private struct ClientsCard: View {
       SectionHeader(title: "Agents par client")
       if week.byClient.isEmpty {
         Text("Aucun temps d’agent cette semaine.")
-          .font(Typo.small)
-          .foregroundStyle(Tone.tertiary)
+          .font(Typo.secondary)
+          .foregroundStyle(Tone.secondary)
       }
       ForEach(week.byClient.prefix(7), id: \.client) { entry in
         HStack(spacing: 10) {
           Text(entry.client)
-            .font(Typo.small)
+            .font(Typo.secondary)
             .foregroundStyle(Tone.secondary)
             .lineLimit(1)
             .frame(width: 118, alignment: .leading)
           GeometryReader { proxy in
             Capsule()
-              .fill(Tone.mint.opacity(0.85))
+              .fill(Tone.work)
               .frame(width: max(3, proxy.size.width * (top > 0 ? entry.agentTime / top : 0)), height: 6)
               .frame(maxHeight: .infinity, alignment: .center)
           }
           .frame(height: 16)
           Text(IslandText.duration(seconds: entry.agentTime))
-            .font(Typo.caption)
+            .font(Typo.legend)
             .monospacedDigit()
-            .foregroundStyle(Tone.tertiary)
+            .foregroundStyle(Tone.secondary)
             .frame(width: 52, alignment: .trailing)
         }
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .glassCard()
+    .panel()
   }
 }
 
@@ -243,17 +239,17 @@ private struct LatencyCard: View {
         ForEach(Array(week.days.enumerated()), id: \.offset) { index, day in
           VStack(spacing: 6) {
             Text(values[index].map { IslandText.duration(seconds: $0 * 60) } ?? "—")
-              .font(Typo.micro)
+              .font(Typo.axis)
               .monospacedDigit()
-              .foregroundStyle(values[index] == nil ? Tone.quaternary : Tone.secondary)
+              .foregroundStyle(Tone.secondary)
               .lineLimit(1)
               .fixedSize()
             RoundedRectangle(cornerRadius: 3, style: .continuous)
-              .fill(values[index] == nil ? Color.white.opacity(0.06) : Tone.text.opacity(0.5))
+              .fill(values[index] == nil ? Tone.track : Tone.work)
               .frame(width: 14, height: max(3, 72 * (values[index] ?? 0) / top))
             Text(AtelierText.weekdayShort(day.period.start, calendar: calendar))
-              .font(Typo.caption)
-              .foregroundStyle(calendar.isDate(day.period.start, inSameDayAs: now) ? Tone.primary : Tone.tertiary)
+              .font(Typo.legend)
+              .foregroundStyle(calendar.isDate(day.period.start, inSameDayAs: now) ? Tone.primary : Tone.secondary)
           }
           .frame(maxWidth: .infinity)
         }
@@ -261,6 +257,6 @@ private struct LatencyCard: View {
       .frame(height: 112, alignment: .bottom)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .glassCard()
+    .panel()
   }
 }

@@ -11,7 +11,7 @@ struct DayThread: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       SectionHeader(title: "Le fil") {
-        HStack(spacing: 14) {
+        HStack(spacing: Space.m) {
           LegendMark(kind: .working, text: "Agents")
           LegendMark(kind: .waiting, text: "À toi")
           LegendMark(kind: .drift, text: "Dérive")
@@ -20,7 +20,7 @@ struct DayThread: View {
       if let timeline = state.timeline, !timeline.isEmpty {
         DayLanes(state: state, timeline: timeline)
       }
-      Rectangle().fill(Tone.hairline).frame(height: 1)
+      Divider()
       if state.feed.isEmpty {
         EmptyNote(symbol: "text.line.first.and.arrowtriangle.forward",
                   title: "Rien encore aujourd’hui.",
@@ -30,7 +30,7 @@ struct DayThread: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .glassCard()
+    .panel()
   }
 
   private var feed: some View {
@@ -43,9 +43,8 @@ struct DayThread: View {
       }
       if events.count > Self.shortList {
         Button(showAll ? "Montrer moins" : "Toute la journée (\(events.count) évènements)") { showAll.toggle() }
-          .buttonStyle(AtelierButtonStyle(kind: .ghost, compact: true))
-          .padding(.top, 6)
-          .padding(.leading, -10)
+          .buttonStyle(.borderless)
+          .padding(.top, Space.s)
       }
     }
   }
@@ -59,23 +58,23 @@ private struct FeedRow: View {
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 12) {
       Text(line.time)
-        .font(Typo.caption)
+        .font(Typo.legend)
         .monospacedDigit()
-        .foregroundStyle(Tone.tertiary)
+        .foregroundStyle(Tone.secondary)
         .frame(width: 50, alignment: .trailing)
-      StatusDot(color: mark, size: 5)
+      StatusDot(color: mark)
         .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1 }
       VStack(alignment: .leading, spacing: 2) {
         Text(line.text)
-          .font(.system(size: 12.5))
+          .font(Typo.secondary)
           .foregroundStyle(isSeance ? Tone.secondary : Tone.primary)
           .lineLimit(1)
           .truncationMode(.tail)
         if !meta.isEmpty {
           Text(meta)
-            .font(Typo.caption)
+            .font(Typo.legend)
             .monospacedDigit()
-            .foregroundStyle(Tone.tertiary)
+            .foregroundStyle(Tone.secondary)
             .lineLimit(1)
         }
       }
@@ -97,10 +96,10 @@ private struct FeedRow: View {
 
   private var mark: Color {
     switch event.kind {
-    case .prompt(_, _, _, let ongoing): ongoing ? Tone.mint : Tone.text.opacity(0.45)
-    case .permission, .question: Tone.amber
-    case .limit: Tone.text.opacity(0.3)
-    case .seanceStart, .seanceEnd: Tone.depth.mix(with: .white, by: 0.35)
+    case .prompt(_, _, _, let ongoing): ongoing ? Tone.primary : Tone.work
+    case .permission, .question: Signal.waiting
+    case .limit: Tone.secondary
+    case .seanceStart, .seanceEnd: Tone.secondary
     }
   }
 }
@@ -115,31 +114,31 @@ struct LegendMark: View {
   let text: String
 
   var body: some View {
-    HStack(spacing: 6) {
+    HStack(spacing: Space.xs + 2) {
       Group {
         switch kind {
-        case .working: Capsule().fill(Tone.mint).frame(width: 14, height: 6)
-        case .waiting: Capsule().fill(Tone.amber).frame(width: 14, height: 2.5)
-        case .seance: Capsule().fill(SeanceInk.band).frame(width: 14, height: 6)
+        case .working: Capsule().fill(Tone.work).frame(width: 12, height: 6)
+        case .waiting: Capsule().fill(Signal.waiting).frame(width: 12, height: 3)
+        case .seance: Capsule().fill(SeanceInk.band).frame(width: 12, height: 6)
         case .drift:
-          Hatch(color: Tone.amber.opacity(0.9), spacing: 3)
-            .frame(width: 14, height: 6)
+          Hatch(color: Signal.waiting.opacity(0.9), spacing: 3)
+            .frame(width: 12, height: 6)
             .background(SeanceInk.band)
             .clipShape(Capsule())
         }
       }
       Text(text)
-        .font(Typo.caption)
-        .foregroundStyle(Tone.tertiary)
+        .font(Typo.legend)
+        .foregroundStyle(Tone.secondary)
     }
   }
 }
 
 enum SeanceInk {
-  /// La profondeur de la palette, éclaircie juste assez pour se lire sur le verre.
-  static let band = Tone.depth.mix(with: .white, by: 0.08)
+  /// La bande de la ligne « Séance » : neutre, la séance ne demande rien.
+  static let band = Tone.primary.opacity(0.22)
   /// Le fond des couloirs pendant une séance.
-  static let wash = Tone.depth.opacity(0.42)
+  static let wash = Tone.primary.opacity(0.05)
 }
 
 /// Hachures diagonales.
@@ -178,12 +177,12 @@ struct DayLanes: View {
     HStack(alignment: .top, spacing: 12) {
       VStack(alignment: .leading, spacing: 0) {
         Text("Séance")
-          .font(Typo.micro)
-          .foregroundStyle(Tone.tertiary)
+          .font(Typo.axis)
+          .foregroundStyle(Tone.secondary)
           .frame(height: Self.seanceRow, alignment: .center)
         ForEach(lanes, id: \.key) { lane in
-          HStack(spacing: 7) {
-            StatusDot(color: lane.workingNow ? Tone.mint : (lane.waitingNow ? Tone.amber : Tone.quaternary), size: 6)
+          HStack(spacing: Space.s) {
+            StatusDot(color: lane.workingNow ? Tone.work : (lane.waitingNow ? Signal.waiting : Tone.quaternary))
             Text(state.projectName(lane.key))
               .font(Typo.label)
               .foregroundStyle(lane.workingNow || lane.waitingNow ? Tone.primary : Tone.secondary)
@@ -250,9 +249,9 @@ struct DayLanes: View {
     // Graduations horaires.
     for hour in range.hours {
       let hx = x(hour)
-      context.fill(Path(CGRect(x: hx, y: 0, width: 1, height: lanesBottom)), with: .color(.white.opacity(0.05)))
+      context.fill(Path(CGRect(x: hx, y: 0, width: 1, height: lanesBottom)), with: .color(Tone.primary.opacity(0.07)))
       let label = AtelierText.hour(state.calendar.component(.hour, from: hour))
-      context.draw(Text(label).font(Typo.micro).monospacedDigit().foregroundStyle(Tone.quaternary),
+      context.draw(Text(label).font(Typo.axis).monospacedDigit().foregroundStyle(Tone.secondary),
                    at: CGPoint(x: hx, y: lanesBottom + Self.axisRow / 2 + 2),
                    anchor: .center)
     }
@@ -275,33 +274,33 @@ struct DayLanes: View {
         path.addLine(to: CGPoint(x: position + rect.height, y: rect.minY))
         position += 3
       }
-      hatch.stroke(path, with: .color(Tone.amber.opacity(0.9)), lineWidth: 1)
+      hatch.stroke(path, with: .color(Signal.waiting.opacity(0.9)), lineWidth: 1)
     }
     // Couloirs.
     for (index, lane) in lanes.enumerated() {
       let mid = lanesTop + CGFloat(index) * Self.laneRow + Self.laneRow / 2
-      context.fill(Path(CGRect(x: 0, y: mid - 0.5, width: size.width, height: 1)), with: .color(.white.opacity(0.06)))
+      context.fill(Path(CGRect(x: 0, y: mid - 0.5, width: size.width, height: 1)), with: .color(Tone.primary.opacity(0.08)))
       // Une attente compte pendant une séance : pleine dedans, estompée dehors.
       for wait in lane.waiting {
         guard let (a, b) = band(wait) else { continue }
         context.fill(Path(roundedRect: CGRect(x: a, y: mid - 1, width: max(2, b - a), height: 2), cornerRadius: 1),
-                     with: .color(Tone.amber.opacity(0.28)))
+                     with: .color(Signal.waiting.opacity(0.28)))
         for seance in timeline.seances {
           guard let inside = wait.intersection(with: seance), let (c, d) = band(inside) else { continue }
           context.fill(Path(roundedRect: CGRect(x: c, y: mid - 1.5, width: max(2, d - c), height: 3), cornerRadius: 1.5),
-                       with: .color(Tone.amber.opacity(0.95)))
+                       with: .color(Signal.waiting.opacity(0.95)))
         }
       }
       for work in lane.working {
         guard let (a, b) = band(work) else { continue }
         context.fill(Path(roundedRect: CGRect(x: a, y: mid - 5, width: max(3, b - a), height: 10), cornerRadius: 5),
-                     with: .color(Tone.mint))
+                     with: .color(Tone.work))
       }
     }
     // Maintenant.
     let nowX = min(size.width - 1, max(0, x(state.now)))
-    context.fill(Path(CGRect(x: nowX - 0.5, y: 2, width: 1, height: lanesBottom - 2)), with: .color(.white.opacity(0.6)))
-    context.fill(Path(ellipseIn: CGRect(x: nowX - 2.5, y: 0, width: 5, height: 5)), with: .color(.white.opacity(0.85)))
+    context.fill(Path(CGRect(x: nowX - 0.5, y: 2, width: 1, height: lanesBottom - 2)), with: .color(Tone.primary.opacity(0.7)))
+    context.fill(Path(ellipseIn: CGRect(x: nowX - 2.5, y: 0, width: 5, height: 5)), with: .color(Tone.primary))
   }
 
   private var accessibilitySummary: String {

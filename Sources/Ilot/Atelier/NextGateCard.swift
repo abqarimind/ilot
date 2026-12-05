@@ -11,7 +11,7 @@ struct NextGateCard: View {
   @State private var copied = false
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
+    VStack(alignment: .leading, spacing: Space.l) {
       if let playbook = state.playbook(item.card.playbook) {
         if let stage = playbook.stage(item.card.step) {
           gate(playbook: playbook, stage: stage)
@@ -21,23 +21,19 @@ struct NextGateCard: View {
       } else {
         SectionHeader(title: "Prochaine porte")
         Text("Choisis le playbook de ce projet dans la fiche. Ses étapes et ses décisions de sortie s’afficheront ici.")
-          .font(Typo.small)
+          .font(Typo.secondary)
           .foregroundStyle(Tone.secondary)
           .fixedSize(horizontal: false, vertical: true)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .glassCard()
-    .overlay(alignment: .leading) {
-      // Un filet menthe : la carte à regarder en premier.
-      RoundedRectangle(cornerRadius: 1.5).fill(Tone.mint.opacity(0.8)).frame(width: 3).padding(.vertical, 16)
-    }
-    .animation(AtelierMotion.spring, value: item.card.step)
+    .panel()
+    .motion(AtelierMotion.spring, value: item.card.step)
   }
 
   private func gate(playbook: Playbook, stage: PlaybookStage) -> some View {
     let number = (playbook.index(of: stage.id) ?? 0) + 1
-    return VStack(alignment: .leading, spacing: 14) {
+    return VStack(alignment: .leading, spacing: Space.l) {
       SectionHeader(title: "Prochaine porte",
                     detail: "\(playbook.title) · étape \(number) sur \(playbook.stages.count) · cycle \(item.card.cycle)") {
         Button {
@@ -45,26 +41,25 @@ struct NextGateCard: View {
         } label: {
           Label("Playbook", systemImage: "book.closed")
         }
-        .buttonStyle(AtelierButtonStyle(kind: .ghost, compact: true))
+        .buttonStyle(.borderless)
         .help("Ouvrir le playbook « \(playbook.title) » pour le modifier")
       }
-      HStack(alignment: .center, spacing: 14) {
+      HStack(alignment: .center, spacing: Space.m) {
         CycleRing(playbook: playbook, step: stage.id, cycle: item.card.cycle, size: 44, lineWidth: 5)
         Text(stage.title)
-          .font(.system(size: 20, weight: .semibold))
-          .titleTracking()
+          .font(Typo.signature)
           .contentTransition(.opacity)
         if !stage.artifacts.isEmpty {
-          Text("→ " + stage.artifacts.joined(separator: " · "))
+          Text(stage.artifacts.joined(separator: " · "))
             .font(Typo.mono)
             .foregroundStyle(Tone.secondary)
             .lineLimit(1)
         }
       }
-      VStack(alignment: .leading, spacing: 4) {
+      VStack(alignment: .leading, spacing: Space.xs) {
         Text("Décision de sortie")
-          .font(Typo.micro)
-          .foregroundStyle(Tone.tertiary)
+          .font(Typo.label)
+          .foregroundStyle(Tone.secondary)
         Text(stage.exit)
           .font(Typo.body)
           .foregroundStyle(Tone.primary)
@@ -78,15 +73,15 @@ struct NextGateCard: View {
           Label(copied ? "Prompt copié" : "Copier le prompt", systemImage: copied ? "checkmark" : "doc.on.doc")
             .contentTransition(.symbolEffect(.replace))
         }
-        .buttonStyle(AtelierButtonStyle(kind: .primary, compact: true))
+        .buttonStyle(.borderedProminent)
         .help("Copie le prompt de l’étape, à coller dans une session Claude Code du projet")
         if let next = playbook.stage(after: stage.id) {
           Button("Porte franchie") { pass(playbook) }
-            .buttonStyle(AtelierButtonStyle(kind: .secondary, compact: true))
+            .buttonStyle(.bordered)
             .help("Décision prise : passer à « \(next.title) »")
         } else if let first = playbook.stages.first {
           Button("Nouveau cycle") { pass(playbook) }
-            .buttonStyle(AtelierButtonStyle(kind: .secondary, compact: true))
+            .buttonStyle(.bordered)
             .help("Dernière porte franchie : le projet repart en « \(first.title) », cycle \(item.card.cycle + 1)")
         }
         Spacer(minLength: 0)
@@ -98,12 +93,12 @@ struct NextGateCard: View {
     VStack(alignment: .leading, spacing: 12) {
       SectionHeader(title: "Prochaine porte", detail: playbook.title)
       Text("Aucune étape n’est posée. Commence par la première, ou choisis où en est le projet dans la fiche.")
-        .font(Typo.small)
+        .font(Typo.secondary)
         .foregroundStyle(Tone.secondary)
         .fixedSize(horizontal: false, vertical: true)
       if let first = playbook.stages.first {
         Button("Commencer par « \(first.title) »") { advance(to: first.id) }
-          .buttonStyle(AtelierButtonStyle(kind: .secondary, compact: true))
+          .buttonStyle(.bordered)
       }
     }
   }
@@ -151,8 +146,8 @@ struct PlaybooksCard: View {
     settingsCard("Playbooks", detail: "\(state.playbooks.count)") {
       VStack(alignment: .leading, spacing: 12) {
         Text("Un playbook, c’est ta façon de mener un type de projet : des étapes, le fichier que chacune produit, la décision qui la ferme. « Développement » est la base ; écris les tiens pour ton métier.")
-          .font(Typo.caption)
-          .foregroundStyle(Tone.tertiary)
+          .font(Typo.legend)
+          .foregroundStyle(Tone.secondary)
           .fixedSize(horizontal: false, vertical: true)
         VStack(alignment: .leading, spacing: 8) {
           ForEach(state.playbooks) { playbook in
@@ -162,43 +157,44 @@ struct PlaybooksCard: View {
             row(playbook, action: "Ajouter", dimmed: true) { state.actions?.installPlaybook(playbook) }
           }
         }
-        Rectangle().fill(Tone.hairline).frame(height: 1)
+        Divider()
         VStack(alignment: .leading, spacing: 8) {
           Text("Nouveau playbook")
             .font(Typo.label)
             .foregroundStyle(Tone.secondary)
           HStack(spacing: 8) {
-            AtelierField(placeholder: "Son nom : Cybersécurité, Comptabilité…", text: $newTitle,
-                         isStatic: state.isStatic, onCommit: create)
+            TextField("Son nom : Cybersécurité, Comptabilité…", text: $newTitle)
+              .textFieldStyle(.roundedBorder)
+              .onSubmit(create)
             Button("Créer", action: create)
-              .buttonStyle(AtelierButtonStyle(kind: .primary, compact: true))
+              .buttonStyle(.borderedProminent)
               .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
               .help("Crée le fichier à partir du modèle et l’ouvre : il reste à réécrire les étapes")
           }
           if nameTaken {
             Text("Un playbook porte déjà ce nom.")
-              .font(Typo.caption)
-              .foregroundStyle(Tone.amber)
+              .font(Typo.legend)
+              .foregroundStyle(Signal.error)
               .transition(.opacity)
           }
           HStack(spacing: 8) {
             Button {
               copyAuthoringPrompt()
             } label: {
-              Label(copied ? "Prompt copié" : "L’écrire avec Claude", systemImage: copied ? "checkmark" : "sparkles")
+              Label(copied ? "Prompt copié" : "L’écrire avec Claude", systemImage: copied ? "checkmark" : "square.and.pencil")
                 .contentTransition(.symbolEffect(.replace))
             }
-            .buttonStyle(AtelierButtonStyle(kind: .secondary, compact: true))
+            .buttonStyle(.bordered)
             .help("Copie un prompt à coller dans Claude Code : il te pose ses questions, puis écrit le playbook dans le dossier")
             Button("Ouvrir le dossier") { state.actions?.openPlaybook(nil) }
-              .buttonStyle(AtelierButtonStyle(kind: .ghost, compact: true))
+              .buttonStyle(.borderless)
               .help("Chaque playbook est un fichier Markdown ; un fichier ajouté ici devient un playbook")
             Spacer(minLength: 0)
           }
         }
       }
-      .animation(AtelierMotion.spring, value: state.playbooks.map(\.id))
-      .animation(AtelierMotion.appear, value: nameTaken)
+      .motion(AtelierMotion.spring, value: state.playbooks.map(\.id))
+      .motion(AtelierMotion.appear, value: nameTaken)
     }
   }
 
@@ -210,13 +206,13 @@ struct PlaybooksCard: View {
         .fixedSize()
       Text(dimmed ? "exemple · " + playbook.stages.map(\.title).joined(separator: " → ")
              : playbook.stages.map(\.title).joined(separator: " → "))
-        .font(Typo.caption)
-        .foregroundStyle(Tone.tertiary)
+        .font(Typo.legend)
+        .foregroundStyle(Tone.secondary)
         .lineLimit(1)
         .truncationMode(.tail)
       Spacer(minLength: 8)
       Button(action, action: perform)
-        .buttonStyle(AtelierButtonStyle(kind: .ghost, compact: true))
+        .buttonStyle(.borderless)
     }
   }
 

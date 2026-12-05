@@ -1,0 +1,165 @@
+#if DEBUG
+import Foundation
+import IlotCore
+
+/// Données inventées des captures de revue (`ILOT_SNAPSHOTS`) : un mardi après-midi, deux sessions qui attendent, une au
+/// travail, une séance en cours. Aucun fichier de l’utilisateur n’est lu.
+enum ReviewFixtures {
+  static let calendar: Calendar = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.locale = Locale(identifier: "fr_FR")
+    calendar.firstWeekday = 2
+    return calendar
+  }()
+
+  /// Mardi 1er décembre 2026, 15 h 20.
+  static let today = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1))!
+  static let now = at(today, 15, 20)
+
+  static let ruche = "/Users/demo/dev/la-ruche"
+  static let crm = "/Users/demo/dev/delta-crm"
+  static let site = "/Users/demo/dev/delta-site"
+  static let carnet = "/Users/demo/dev/carnet"
+  static let herbier = "/Users/demo/dev/herbier"
+  static let phare = "/Users/demo/dev/phare"
+
+  static let zed = "dev.zed.Zed"
+  static let safari = "com.apple.Safari"
+
+  static func at(_ day: Date, _ hour: Int, _ minute: Int) -> Date {
+    calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
+  }
+
+  // MARK: Entrées
+
+  /// La journée pleine, ou vide (`busy == false` : ni séance, ni journal, ni session).
+  static func inputs(busy: Bool = true) -> AtelierInputs {
+    let monday = calendar.date(byAdding: .day, value: -1, to: today)!
+    let todays = busy ? tuesdayRecords(today) : []
+    return AtelierInputs(
+      now: now, calendar: calendar, dayRecords: todays,
+      weekRecords: busy ? mondayRecords(monday) + todays : [],
+      shownWeek: nil, seances: busy ? seances(monday: monday) : [], preferences: preferences,
+      cards: cards, discovered: busy ? discovered : [], live: busy ? live : [], projectKey: { $0 })
+  }
+
+  static let preferences = Preferences(workApps: [zed, "com.anthropic.claudefordesktop"], agencyBrands: ["Carnet"])
+
+  static let appNames = [zed: "Zed", "com.anthropic.claudefordesktop": "Claude"]
+
+  static func seances(monday: Date) -> [Seance] {
+    [
+      Seance(start: at(monday, 9, 30), plannedEnd: at(monday, 12, 0), endedAt: at(monday, 12, 0)),
+      Seance(start: at(monday, 14, 0), plannedEnd: at(monday, 17, 30), endedAt: at(monday, 17, 30)),
+      Seance(start: at(today, 9, 15), plannedEnd: at(today, 12, 0), endedAt: at(today, 12, 0)),
+      Seance(start: at(today, 14, 0), plannedEnd: at(today, 16, 0)),
+    ]
+  }
+
+  static let live: [Session] = [
+    Session(id: "a", cwd: ruche, lastPrompt: "Lance la migration sur la base de test",
+            lastAssistantMessage: "Je dois lancer la migration sur la base de test. Puis-je exécuter la commande ?",
+            phase: .waiting(.permission, since: at(today, 15, 16))),
+    Session(id: "b", cwd: crm, lastPrompt: "Vérifie le format des dates dans l’export",
+            lastAssistantMessage: "Les tests de l’export CSV passent. Il reste à choisir le format des dates.",
+            phase: .waiting(.finished, since: at(today, 15, 8))),
+    Session(id: "c", cwd: site, lastPrompt: "Refais la grille de la page d’accueil",
+            phase: .working(since: at(today, 15, 14))),
+  ]
+
+  static let cards: [ProjectCard] = [
+    ProjectCard(root: ruche, name: "La Ruche", client: "La Ruche", clientIsProposed: false, nature: .evolution,
+                playbook: "developpement", step: "build", stepIsProposed: false, cycle: 2, audience: .client,
+                audienceIsProposed: false,
+                milestones: [Milestone(title: "Schéma des ruchers validé", done: true),
+                             Milestone(title: "Migration testée sur une copie"),
+                             Milestone(title: "Mise en ligne avant la saison")],
+                intent: "Que chaque apiculteur retrouve ses ruchers après la migration, sans rien ressaisir."),
+    ProjectCard(root: crm, name: "CRM DELTA", client: "DELTA", clientIsProposed: false, nature: .nouveau,
+                playbook: "developpement", step: "test", stepIsProposed: false, audience: .client,
+                audienceIsProposed: false),
+    ProjectCard(root: site, name: "Site DELTA", client: "DELTA", clientIsProposed: false, nature: .evolution,
+                playbook: "developpement", step: "design", audience: .client, audienceIsProposed: false),
+    ProjectCard(root: herbier, name: "Herbier", client: "Herbier", playbook: "developpement", step: "deploy",
+                stepIsProposed: false, audience: .client),
+    ProjectCard(root: phare, name: "Phare", client: "Phare", audience: .client),
+    ProjectCard(root: carnet, name: "Carnet", client: "Carnet", playbook: "developpement", step: "plan",
+                audience: .agency, audienceIsProposed: false),
+  ]
+
+  static var discovered: [DiscoveredProject] {
+    [DiscoveredProject(root: ruche, name: "la-ruche", client: "La Ruche", sessions: [
+      DesktopSession(id: "local_1", cliID: "a", folder: ruche, title: "Migration des fiches ruchers",
+                     createdAt: at(today, 9, 20), lastActivityAt: at(today, 15, 16), archived: false),
+      DesktopSession(id: "local_2", cliID: nil, folder: ruche, title: "Pagination de la liste",
+                     createdAt: at(today, 9, 0), lastActivityAt: at(today, 11, 5), archived: false),
+    ], lastActivity: at(today, 15, 16))]
+  }
+
+  static var dayReview: DayReview {
+    DayReview(advanced: ["Le plan de migration de La Ruche est prêt.", "L’export CSV de DELTA passe ses tests."],
+              blocked: ["La migration attend ton accord pour toucher la base de test."],
+              next: ["Choisir le format des dates de l’export.", "Relire la grille du site DELTA."])
+  }
+
+  static var projectReview: ProjectReview {
+    ProjectReview(state: "La migration est prête côté code ; elle attend ton accord pour tourner sur la base de test.",
+                  risks: ["Les ruchers sans géolocalisation ne passent pas la validation."],
+                  suggestedMilestone: "Valider la migration sur une copie de production")
+  }
+
+  // MARK: Journal
+
+  private static func record(_ day: Date, _ hour: Int, _ minute: Int, _ kind: ActivityRecord.Kind,
+                             _ session: String? = nil, _ cwd: String? = nil, _ text: String? = nil,
+                             app: String? = nil, extra: String? = nil) -> ActivityRecord {
+    ActivityRecord(at: at(day, hour, minute), kind: kind, session: session, cwd: cwd, text: text, app: app, extra: extra)
+  }
+
+  private static func planned(_ day: Date, _ hour: Int, _ minute: Int) -> String {
+    String(Int(at(day, hour, minute).timeIntervalSince1970))
+  }
+
+  private static func mondayRecords(_ d: Date) -> [ActivityRecord] {
+    [
+      record(d, 9, 30, .seanceStart, extra: planned(d, 12, 0)), record(d, 9, 30, .front, app: zed),
+      record(d, 9, 32, .prompt, "a", ruche, "Ajoute la pagination à la liste des ruchers"),
+      record(d, 9, 58, .stop, "a", ruche, "La pagination est en place."),
+      record(d, 10, 5, .prompt, "a", ruche, "Garde la page choisie dans l’adresse"),
+      record(d, 10, 10, .prompt, "b", crm, "Crée le modèle des contacts"),
+      record(d, 10, 40, .permission, "a", ruche, extra: "Bash"), record(d, 10, 46, .work, "a", ruche),
+      record(d, 11, 5, .stop, "b", crm, "Le modèle est créé."),
+      record(d, 11, 20, .stop, "a", ruche, "C’est fait."),
+      record(d, 11, 30, .front, app: safari), record(d, 11, 40, .front, app: zed),
+      record(d, 12, 0, .seanceEnd, extra: "fermer"),
+      record(d, 14, 0, .seanceStart, extra: planned(d, 17, 30)), record(d, 14, 0, .front, app: zed),
+      record(d, 14, 5, .prompt, "c", site, "Propose trois grilles pour l’accueil"),
+      record(d, 14, 20, .prompt, "a", ruche, "Prépare le schéma des ruchers"),
+      record(d, 15, 30, .stop, "c", site, "Voici trois grilles."),
+      record(d, 16, 10, .stop, "a", ruche, "Le schéma est prêt."),
+      record(d, 17, 30, .seanceEnd, extra: "fermer"),
+    ]
+  }
+
+  private static func tuesdayRecords(_ d: Date) -> [ActivityRecord] {
+    [
+      record(d, 9, 15, .seanceStart, extra: planned(d, 12, 0)), record(d, 9, 15, .front, app: zed),
+      record(d, 9, 20, .prompt, "a", ruche, "Prépare la migration des fiches ruchers vers le nouveau schéma"),
+      record(d, 9, 40, .prompt, "b", crm, "Écris l’export CSV des contacts"),
+      record(d, 10, 10, .stop, "a", ruche, "Le plan de migration est prêt."),
+      record(d, 10, 15, .prompt, "a", ruche, "Écris la migration"),
+      record(d, 10, 30, .question, "b", crm, "Quel séparateur pour l’export ?"), record(d, 10, 42, .work, "b", crm),
+      record(d, 11, 5, .stop, "a", ruche, "La migration est écrite."),
+      record(d, 11, 30, .stop, "b", crm, "L’export est écrit."),
+      record(d, 11, 35, .front, app: safari), record(d, 11, 50, .front, app: zed),
+      record(d, 12, 0, .seanceEnd, extra: "fermer"),
+      record(d, 14, 0, .seanceStart, extra: planned(d, 16, 0)), record(d, 14, 2, .front, app: zed),
+      record(d, 14, 5, .prompt, "a", ruche, "Lance la migration sur la base de test"),
+      record(d, 14, 30, .prompt, "b", crm, "Vérifie le format des dates dans l’export"),
+      record(d, 15, 8, .stop, "b", crm, "Les tests de l’export CSV passent."),
+      record(d, 15, 14, .prompt, "c", site, "Refais la grille de la page d’accueil"),
+      record(d, 15, 16, .permission, "a", ruche, extra: "Bash"),
+    ]
+  }
+}
+#endif

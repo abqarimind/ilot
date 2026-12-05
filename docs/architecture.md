@@ -54,6 +54,7 @@ Claude Code ──hook──▶ ilot-hook.sh ──▶ events.jsonl (le « spool
 | Les écrans | `Atelier/` : `AtelierRoot` (barre latérale, barre d'outils), `TodayPage`, `ProjectsPage`, `ProjectDetailPage`, `WeekPage`, `SettingsPage`, et une carte par fichier |
 | L'état des écrans | `Atelier/AtelierState` (observable) et le protocole `AtelierActions` |
 | Composants partagés | `Atelier/AtelierTheme`, `AtelierControls`, `DurationDial`, `CycleViews` |
+| Captures de revue (debug) | `Review/ReviewSnapshots`, `ReviewFixtures` : `ILOT_SNAPSHOTS=<dossier>`, voir DESIGN_SPEC.md § 8 |
 
 ## Les fichiers de l'utilisateur
 

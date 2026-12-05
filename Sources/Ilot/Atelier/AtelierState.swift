@@ -2,7 +2,7 @@ import Foundation
 import IlotCore
 import Observation
 
-/// Les gestes de l’Atelier. L’app les relie à l’îlot, aux fichiers et au pont IA ; le banc de rendu ne fait rien.
+/// Les gestes de l’Atelier. L’app les relie à l’îlot, aux fichiers et au pont IA ; les captures de revue ne font rien.
 protocol AtelierActions: AnyObject {
   func startSeance(until end: Date)
   func endSeance()
@@ -171,16 +171,16 @@ enum LoginState: Equatable {
   var showArchived = false
   /// « Agence » (ce qui fait grandir sa propre activité) ou « Clients » : le sélecteur de la barre d’outils. Gardé d’une ouverture
   /// à l’autre.
-  var scope: ProjectAudience = ProjectAudience(rawValue: UserDefaults.standard.string(forKey: "atelier.scope") ?? "") ?? .client {
-    didSet { UserDefaults.standard.set(scope.rawValue, forKey: "atelier.scope") }
+  var scope: ProjectAudience = .client {
+    didSet { defaults.set(scope.rawValue, forKey: "atelier.scope") }
   }
   /// Section « Marques » ou « Clients » de la barre latérale, dépliée ou repliée : gardée d’une ouverture à l’autre, comme
   /// dans le Finder.
-  var clientsExpanded: Bool = UserDefaults.standard.object(forKey: "atelier.clientsExpanded") as? Bool ?? true {
-    didSet { UserDefaults.standard.set(clientsExpanded, forKey: "atelier.clientsExpanded") }
+  var clientsExpanded = true {
+    didSet { defaults.set(clientsExpanded, forKey: "atelier.clientsExpanded") }
   }
-  var projectsLayout: ProjectsLayout = ProjectsLayout(rawValue: UserDefaults.standard.string(forKey: "atelier.layout") ?? "") ?? .list {
-    didSet { UserDefaults.standard.set(projectsLayout.rawValue, forKey: "atelier.layout") }
+  var projectsLayout: ProjectsLayout = .list {
+    didSet { defaults.set(projectsLayout.rawValue, forKey: "atelier.layout") }
   }
   /// Fiches ouvertes depuis la liste, la dernière devant (pile de navigation : ‹ et ⌘[ reviennent en arrière).
   var projectPath: [String] = []
@@ -207,17 +207,21 @@ enum LoginState: Equatable {
   var settingsPath = "~/.claude/settings.json"
   var login: LoginState = .disabled
 
-  /// Banc de rendu : pas de défilement ni de champs AppKit (qu’`ImageRenderer` ne sait pas dessiner).
-  @ObservationIgnored let isStatic: Bool
   @ObservationIgnored weak var actions: (any AtelierActions)?
   /// Saisies en cours (nom, client, intention), enregistrées aussi quand la fenêtre se ferme ou que l’app quitte :
   /// la vue reste en place, son `onDisappear` ne partirait pas.
   @ObservationIgnored var pendingEdits: [String: () -> Void] = [:]
 
-  init(now: Date = Date(), plannedEnd: Date, isStatic: Bool = false) {
+  /// Où se gardent le côté choisi, la section dépliée et la présentation des projets (éphémère pour les captures).
+  @ObservationIgnored private let defaults: UserDefaults
+
+  init(now: Date = Date(), plannedEnd: Date, defaults: UserDefaults = .standard) {
     self.now = now
     self.plannedEnd = plannedEnd
-    self.isStatic = isStatic
+    self.defaults = defaults
+    scope = ProjectAudience(rawValue: defaults.string(forKey: "atelier.scope") ?? "") ?? .client
+    clientsExpanded = defaults.object(forKey: "atelier.clientsExpanded") as? Bool ?? true
+    projectsLayout = ProjectsLayout(rawValue: defaults.string(forKey: "atelier.layout") ?? "") ?? .list
   }
 
   /// Nom affiché d’un projet à partir de sa clé (sa racine) : le nom choisi sur la fiche, sinon le dossier.

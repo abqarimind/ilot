@@ -36,6 +36,7 @@ struct ProjectReviewCard: View {
       action: "Faire le point du projet",
       loading: "Lecture de la fiche et du journal.",
       state: state.review(for: item.card.root),
+      boxed: false,
       calendar: state.calendar,
       request: { state.actions?.requestProjectReview(root: item.card.root) }
     ) { review in
@@ -57,8 +58,8 @@ struct ProjectReviewCard: View {
     let added = item.card.milestones.contains { $0.title == title }
     return VStack(alignment: .leading, spacing: 8) {
       Text("Jalon suggéré")
-        .font(Typo.micro)
-        .foregroundStyle(Tone.tertiary)
+        .font(Typo.axis)
+        .foregroundStyle(Tone.secondary)
       HStack(alignment: .center, spacing: 10) {
         Text(title)
           .font(Typo.label)
@@ -67,19 +68,18 @@ struct ProjectReviewCard: View {
         Spacer(minLength: 6)
         if added {
           Label("Ajouté", systemImage: "checkmark")
-            .font(Typo.caption)
-            .foregroundStyle(Tone.tertiary)
+            .font(Typo.legend)
+            .foregroundStyle(Tone.secondary)
         } else {
           Button("Ajouter") {
             var card = item.card
             card.milestones.append(Milestone(title: title))
             state.actions?.save(card)
           }
-          .buttonStyle(AtelierButtonStyle(kind: .secondary, compact: true))
+          .buttonStyle(.bordered)
         }
       }
-      .padding(10)
-      .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Tone.well))
+      .panel(padding: Space.m)
     }
   }
 }
@@ -91,6 +91,8 @@ private struct AIBlock<Value: Equatable, Content: View>: View {
   let action: String
   let loading: String
   let state: AIState<Value>
+  /// Dans un panneau (Aujourd’hui), ou à nu dans le panneau de droite d’une fiche.
+  var boxed = true
   let calendar: Calendar
   let request: () -> Void
   @ViewBuilder var content: (Value) -> Content
@@ -98,29 +100,28 @@ private struct AIBlock<Value: Equatable, Content: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      SectionHeader(title: title) {
-        Image(systemName: "sparkles")
-          .font(.system(size: 12, weight: .medium))
-          .foregroundStyle(Tone.tertiary)
-      }
+      SectionHeader(title: title)
       switch state {
       case .idle:
         Text(pitch)
-          .font(Typo.small)
+          .font(Typo.secondary)
           .foregroundStyle(Tone.secondary)
           .lineSpacing(2)
           .fixedSize(horizontal: false, vertical: true)
         Button(action, action: request)
-          .buttonStyle(AtelierButtonStyle(kind: .secondary))
+          .buttonStyle(.bordered)
       case .loading:
-        // Texte fixe plutôt qu’un indicateur qui tourne : l’attente peut durer une minute.
-        VStack(alignment: .leading, spacing: 3) {
-          Text(loading)
-            .font(Typo.small)
-            .foregroundStyle(Tone.secondary)
-          Text("En cours… (jusqu’à 60\u{202F}s)")
-            .font(Typo.caption)
-            .foregroundStyle(Tone.tertiary)
+        // L’attente peut durer une minute : le petit indicateur du système, et la durée dite.
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+          ProgressView().controlSize(.small)
+          VStack(alignment: .leading, spacing: Space.xs) {
+            Text(loading)
+              .font(Typo.secondary)
+              .foregroundStyle(Tone.secondary)
+            Text("Jusqu’à 60\u{202F}s")
+              .font(Typo.legend)
+              .foregroundStyle(Tone.secondary)
+          }
         }
         .frame(minHeight: 32, alignment: .leading)
       case .ready(let value, let at):
@@ -128,28 +129,38 @@ private struct AIBlock<Value: Equatable, Content: View>: View {
           .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 4)))
         HStack(spacing: 2) {
           Text("Fait à " + IslandText.clock(at, calendar: calendar))
-            .font(Typo.caption)
-            .foregroundStyle(Tone.tertiary)
+            .font(Typo.legend)
+            .foregroundStyle(Tone.secondary)
           Button("Refaire", action: request)
-            .buttonStyle(AtelierButtonStyle(kind: .ghost, compact: true))
+            .buttonStyle(.borderless)
         }
       case .failed(let message):
         HStack(alignment: .top, spacing: 8) {
           Image(systemName: "exclamationmark.circle")
-            .font(.system(size: 12))
-            .foregroundStyle(Tone.secondary)
+            .font(Typo.secondary)
+            .foregroundStyle(Signal.error)
+            .accessibilityHidden(true)
           Text(message)
-            .font(Typo.small)
+            .font(Typo.secondary)
             .foregroundStyle(Tone.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
         Button("Réessayer", action: request)
-          .buttonStyle(AtelierButtonStyle(kind: .secondary, compact: true))
+          .buttonStyle(.bordered)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .animation(AtelierMotion.appear, value: state)
-    .glassCard()
+    .motion(AtelierMotion.appear, value: state)
+    .modifier(Boxed(boxed: boxed))
+  }
+}
+
+/// Un panneau, ou rien.
+private struct Boxed: ViewModifier {
+  let boxed: Bool
+
+  func body(content: Content) -> some View {
+    if boxed { content.panel() } else { content }
   }
 }
 
@@ -162,22 +173,22 @@ private struct ReviewList: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       Text(title)
-        .font(Typo.micro)
-        .foregroundStyle(Tone.tertiary)
+        .font(Typo.axis)
+        .foregroundStyle(Tone.secondary)
       if items.isEmpty {
         Text(empty)
-          .font(Typo.small)
-          .foregroundStyle(Tone.tertiary)
+          .font(Typo.secondary)
+          .foregroundStyle(Tone.secondary)
       }
       ForEach(Array(items.enumerated()), id: \.offset) { index, item in
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           Text(numbered ? "\(index + 1)" : "–")
-            .font(numbered ? .system(size: 11, weight: .semibold) : Typo.small)
+            .font(numbered ? Typo.legend.weight(.semibold) : Typo.secondary)
             .monospacedDigit()
-            .foregroundStyle(numbered ? Tone.secondary : Tone.tertiary)
+            .foregroundStyle(Tone.secondary)
             .frame(width: 10, alignment: .leading)
           Text(item)
-            .font(Typo.small)
+            .font(Typo.secondary)
             .foregroundStyle(Tone.primary)
             .lineSpacing(1.5)
             .fixedSize(horizontal: false, vertical: true)

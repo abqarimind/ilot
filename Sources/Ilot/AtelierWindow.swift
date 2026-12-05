@@ -108,7 +108,6 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     window.isReleasedWhenClosed = false
     window.setContentSize(NSSize(width: 1180, height: 760))
     window.minSize = NSSize(width: 900, height: 600)
-    window.appearance = NSAppearance(named: .darkAqua)
     window.delegate = self
     window.center()
     window.setFrameAutosaveName("Atelier")
@@ -124,7 +123,6 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     window.isReleasedWhenClosed = false
     window.setContentSize(NSSize(width: 900, height: 640))
     window.minSize = NSSize(width: 760, height: 520)
-    window.appearance = NSAppearance(named: .darkAqua)
     window.delegate = self
     window.center()
     window.setFrameAutosaveName("Réglages")
