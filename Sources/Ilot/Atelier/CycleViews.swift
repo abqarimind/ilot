@@ -68,7 +68,7 @@ private struct RingArc: Shape {
   let index: Int
   let count: Int
 
-  func path(in rect: CGRect) -> Path {
+  nonisolated func path(in rect: CGRect) -> Path {
     let gap = count > 1 ? 14.0 : 0
     let span = 360.0 / Double(count)
     let start = -90 + span * Double(index) + gap / 2
