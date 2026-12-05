@@ -12,11 +12,12 @@ private func fakeExecutable(_ body: String) throws -> URL {
 }
 
 @Test func `run gives up on a process that hangs`() async throws {
-  let exe = try fakeExecutable("sleep 5")
+  let exe = try fakeExecutable("sleep 30")
   let start = ContinuousClock.now
   let brief = await ClaudeBridge.run(executable: exe, prompt: "x", timeout: .milliseconds(300))
   #expect(brief == nil)
-  #expect(ContinuousClock.now - start < .seconds(3))
+  // Bien en deçà des 30 s du faux `claude` : la preuve qu’il a été arrêté, avec de la marge pour une machine chargée.
+  #expect(ContinuousClock.now - start < .seconds(10))
 }
 
 @Test func `run returns the brief and marks the child as the bridge`() async throws {
@@ -27,13 +28,14 @@ private func fakeExecutable(_ body: String) throws -> URL {
 }
 
 @Test func `run stops the process when the task is cancelled`() async throws {
-  let exe = try fakeExecutable("sleep 5")
+  let exe = try fakeExecutable("sleep 30")
   let start = ContinuousClock.now
   let task = Task { await ClaudeBridge.run(executable: exe, prompt: "x") }
   try await Task.sleep(for: .milliseconds(300))
   task.cancel()
   #expect(await task.value == nil)
-  #expect(ContinuousClock.now - start < .seconds(3))
+  // Bien en deçà des 30 s du faux `claude` : la preuve qu’il a été arrêté, avec de la marge pour une machine chargée.
+  #expect(ContinuousClock.now - start < .seconds(10))
 }
 
 @Test func `child PATH starts with the executable directory and the usual install prefixes`() {

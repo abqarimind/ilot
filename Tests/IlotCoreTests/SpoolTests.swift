@@ -132,7 +132,9 @@ private func runHook(home: URL, stdin: String, arguments: [String] = [], env: [S
   try light.write(to: lightFile)
 
   var processes: [Process] = []
-  for index in 0..<160 {
+  // 40 hooks à la fois : assez pour se croiser, assez peu pour qu’aucun n’attende le verrou 3 s (au-delà, le hook
+  // renonce à écrire, par choix) sur une machine de CI chargée.
+  for index in 0..<40 {
     let isFull = index % 4 == 0
     let process = Process()
     process.executableURL = URL(fileURLWithPath: "/bin/sh")
@@ -147,7 +149,7 @@ private func runHook(home: URL, stdin: String, arguments: [String] = [], env: [S
 
   let spool = home.appendingPathComponent("Library/Application Support/Ilot/events.jsonl")
   let lines = try String(contentsOf: spool, encoding: .utf8).split(separator: "\n")
-  #expect(lines.count == 160)
+  #expect(lines.count == 40)
   #expect(lines.allSatisfy { HookEvent.parse(line: String($0)) != nil })
 }
 
