@@ -172,8 +172,8 @@ enum LoginState: Equatable {
   // Projets.
   var projects: [ProjectItem] = []
   var showArchived = false
-  /// « Agence » (ce qui fait grandir sa propre activité) ou « Clients » : le sélecteur de la barre d’outils. Gardé d’une ouverture
-  /// à l’autre.
+  /// « Agence » (ce qui fait grandir sa propre activité) ou « Clients » : le sélecteur en tête de la barre latérale et le
+  /// menu Présentation. Gardé d’une ouverture à l’autre. Se change par `choose(scope:)`.
   var scope: ProjectAudience = .client {
     didSet { defaults.set(scope.rawValue, forKey: "atelier.scope") }
   }
@@ -191,6 +191,8 @@ enum LoginState: Equatable {
   var projectQuery = ""
   /// ⌘F : chaque demande place le curseur dans la recherche.
   var searchRequests = 0
+  /// Barre latérale masquée (bouton de la barre latérale, ⌃⌘S).
+  var sidebarCollapsed = false
   /// Panneau de droite d’une fiche (« Où on en est », activité, sessions).
   var showsInspector = true
   var projectReviews: [String: AIState<ProjectReview>] = [:]
@@ -240,6 +242,12 @@ enum LoginState: Equatable {
   var openProject: String? {
     get { projectPath.last }
     set { projectPath = newValue.map { [$0] } ?? [] }
+  }
+
+  /// Passe côté Agence ou Clients. Un client de l’autre côté n’a plus sa place : retour à la liste des projets.
+  func choose(scope: ProjectAudience) {
+    self.scope = scope
+    if case .client = place { go(to: .projects) }
   }
 
   /// Va à une page de la barre latérale ; revenir sur « Projets » referme la fiche ouverte.

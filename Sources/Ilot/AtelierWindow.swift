@@ -1,4 +1,5 @@
 import AppKit
+import IlotCore
 import SwiftUI
 
 /// La fenêtre de l’Atelier, et sa fenêtre « Réglages » (⌘,). Ouverte, l’app passe en `.regular` (icône dans le Dock,
@@ -184,6 +185,12 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
       entry.tag = index
     }
     view.addItem(.separator())
+    // « Pour qui » reste à portée barre latérale masquée (`toolbars.md` › « Make every toolbar item available as a command »).
+    for (index, scope) in ProjectAudience.allCases.enumerated() {
+      let entry = item(scope == .agency ? "Agence" : "Clients", #selector(showScope(_:)), "", in: view)
+      entry.tag = index
+    }
+    view.addItem(.separator())
     // La barre latérale de l’Atelier seulement : celle des Réglages reste visible, c’est leur seule navigation.
     let sidebar = item("Afficher ou masquer la barre latérale", #selector(toggleSidebar), "s", in: view)
     sidebar.keyEquivalentModifierMask = [.command, .control]
@@ -228,6 +235,10 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     case #selector(goBack): return isOpen && !state.projectPath.isEmpty
     case #selector(toggleInspector): return isOpen && state.openProject != nil
     case #selector(toggleSidebar): return isOpen && NSApp.keyWindow === window
+    case #selector(showScope(_:)):
+      menuItem.state = ProjectAudience.allCases.indices.contains(menuItem.tag)
+        && state.scope == ProjectAudience.allCases[menuItem.tag] ? .on : .off
+      return true
     case #selector(showPage(_:)):
       // Coche la page affichée, comme le menu Présentation des apps Apple.
       menuItem.state = AtelierPlace.pages.indices.contains(menuItem.tag) && state.place == AtelierPlace.pages[menuItem.tag]
@@ -247,6 +258,11 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     show()
   }
 
+  @objc private func showScope(_ sender: NSMenuItem) {
+    guard ProjectAudience.allCases.indices.contains(sender.tag) else { return }
+    state.choose(scope: ProjectAudience.allCases[sender.tag])
+  }
+
   @objc private func findProject() {
     switch state.place {
     case .projects, .client: break
@@ -257,10 +273,11 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     state.searchRequests += 1
   }
 
-  /// L’action standard d’AppKit, envoyée dans la fenêtre de l’Atelier : `NavigationSplitView` y répond.
+  /// Par l’état, comme le bouton : le libellé et l’aide du bouton suivent, quel que soit le geste.
   @objc private func toggleSidebar() {
-    guard let window, let responder = window.firstResponder else { return }
-    NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: nil, from: responder)
+    withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .default) {
+      state.sidebarCollapsed.toggle()
+    }
   }
 
   @objc private func toggleInspector() {

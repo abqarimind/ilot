@@ -23,11 +23,16 @@ struct WeekPage: View {
     .navigationTitle("Semaine")
     .navigationSubtitle(state.week.map { AtelierText.weekRange(start: $0.start, calendar: state.calendar) } ?? "")
     .toolbar {
-      ToolbarItemGroup(placement: .primaryAction) {
-        if state.weekOffset != 0 {
+      if state.weekOffset != 0 {
+        ToolbarItem(placement: .primaryAction) {
           Button("Cette semaine") { state.actions?.showWeek(offset: 0) }
             .help("Revenir à cette semaine")
         }
+        // Un mot à côté de deux chevrons se lirait comme un seul bouton (`toolbars.md` › « Keep actions with text
+        // labels separate »).
+        if #available(macOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
+      }
+      ToolbarItem(placement: .primaryAction) {
         ControlGroup {
           Button { state.actions?.showWeek(offset: state.weekOffset - 1) } label: {
             Label("Semaine précédente", systemImage: "chevron.left")
@@ -40,6 +45,7 @@ struct WeekPage: View {
           .disabled(state.weekOffset >= 0)
         }
       }
+      SeanceToolbar(state: state)
     }
   }
 }

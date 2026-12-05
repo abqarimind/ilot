@@ -30,11 +30,15 @@ struct TodayPage: View {
         Button {
           state.actions?.requestDayReview()
         } label: {
+          // En mots : une liste cochée ne dit pas « faire le point » (`toolbars.md` › « Make sure the meaning of
+          // each control is clear »).
           Label("Faire le point", systemImage: "checklist")
+            .labelStyle(.titleAndIcon)
         }
         .help("Ce qui avance, ce qui bloque et tes trois prochains gestes")
         .disabled(state.dayReview == .loading)
       }
+      SeanceToolbar(state: state)
     }
   }
 

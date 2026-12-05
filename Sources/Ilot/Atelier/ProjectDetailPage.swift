@@ -41,32 +41,42 @@ struct ProjectDetailPage: View {
       .inspectorColumnWidth(min: 280, ideal: 310, max: 380)
     }
     .toolbar {
-      ToolbarItemGroup(placement: .primaryAction) {
-        if let latest = item.sessions.first {
-          Button {
+      if let latest = item.sessions.first {
+        ToolbarItem(placement: .primaryAction) {
+          // En mots : le geste principal de la fiche, qu’aucun symbole ne dit.
+          Button("Reprendre") {
             state.actions?.openDesktopSession(latest)
-          } label: {
-            Label("Reprendre", systemImage: "arrow.up.forward.app")
           }
           .help("Reprendre la dernière session dans Claude")
         }
-        Button {
-          state.showsInspector = true
-          state.actions?.requestProjectReview(root: item.card.root)
-        } label: {
-          Label("Où on en est", systemImage: "text.magnifyingglass")
-        }
-        .help("Faire le point du projet avec l’IA")
+        // Un mot contre un symbole se lirait comme un seul bouton (`toolbars.md` › « Keep actions with text labels
+        // separate »).
+        if #available(macOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
+      }
+      ToolbarItem(placement: .primaryAction) {
         Menu {
+          // « Faire le point » ouvre le panneau, où sa carte a aussi son bouton : ici, il rejoint les autres gestes.
+          Button("Faire le point", systemImage: "checklist") {
+            state.showsInspector = true
+            state.actions?.requestProjectReview(root: item.card.root)
+          }
+          Divider()
           ProjectMenu(state: state, item: item)
         } label: {
-          Label("Plus", systemImage: "ellipsis.circle")
+          Label("Plus", systemImage: "ellipsis")
         }
-        .help("Plus d’actions")
+        // Les points de suspension disent déjà « menu » : sans flèche, le bouton prend moins de place.
+        .menuIndicator(.hidden)
+        .help("Faire le point, afficher dans le Finder, archiver…")
+      }
+      SeanceToolbar(state: state)
+      // Le bouton du panneau au bord droit, séparé de la séance : un mot ne se colle pas à un symbole.
+      if #available(macOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
+      ToolbarItem(placement: .primaryAction) {
         Button {
           state.showsInspector.toggle()
         } label: {
-          Label("Panneau", systemImage: "sidebar.right")
+          Label(state.showsInspector ? "Masquer le panneau" : "Afficher le panneau", systemImage: "sidebar.right")
         }
         .help(state.showsInspector ? "Masquer le panneau (⌥⌘I)" : "Afficher le panneau (⌥⌘I)")
       }

@@ -33,10 +33,26 @@ enum ReviewSnapshots {
     case todayWaiting = "aujourdhui-attente"
     /// La taille minimale de la fenêtre.
     case todayCompact = "aujourdhui-min"
+    /// Barre latérale masquée.
+    case todayCollapsed = "aujourdhui-replie"
+    /// Barre latérale masquée après l’ouverture, comme d’un clic sur son bouton.
+    case todayHidden = "aujourdhui-masquee"
+    /// Barre latérale rouverte après l’ouverture.
+    case todayShown = "aujourdhui-rouverte"
     case projects = "projets"
     case cycles = "projets-cycles"
+    case projectsCompact = "projets-min"
+    /// Les projets archivés.
+    case projectsArchived = "projets-archives"
     case detail = "fiche"
+    case detailCompact = "fiche-min"
+    /// La fiche, panneau fermé.
+    case detailBare = "fiche-sans-panneau"
+    /// Le panneau fermé après l’ouverture, comme d’un clic sur son bouton.
+    case detailClosing = "fiche-panneau-ferme"
     case week = "semaine"
+    /// Une semaine passée : « Cette semaine » apparaît.
+    case weekPast = "semaine-passee"
     case settings = "reglages"
   }
 
@@ -100,7 +116,8 @@ enum ReviewSnapshots {
     let hosting = NSHostingController(rootView: root)
     hosting.sizingOptions = []
     let size = scene == .settings ? AtelierWindow.settingsSize
-      : scene == .todayCompact ? NSSize(width: 900, height: 600) : NSSize(width: 1180, height: 760)
+      : [.todayCompact, .projectsCompact, .detailCompact].contains(scene) ? NSSize(width: 900, height: 600)
+      : NSSize(width: 1180, height: 760)
     // Comme `AtelierWindow` : fenêtre vide d’abord, contrôleur ensuite (voir CLAUDE.md, pièges).
     let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -119,6 +136,15 @@ enum ReviewSnapshots {
     // Repassée devant à chaque capture : une app qui perd le premier plan est rangée de biais par Stage Manager.
     bringToFront()
     try? await Task.sleep(for: .milliseconds(1200))
+    // Le geste après l’affichage : le chemin réel du bouton, pas un état posé avant la mise en page.
+    if scene == .todayHidden || scene == .todayShown {
+      state.sidebarCollapsed.toggle()
+      try? await Task.sleep(for: .milliseconds(900))
+    }
+    if scene == .detailClosing {
+      state.showsInspector = false
+      try? await Task.sleep(for: .milliseconds(900))
+    }
     let file = folder.appendingPathComponent(scene.rawValue + (pane.map { "-" + $0.rawValue } ?? "") + "-\(variant.rawValue).png")
     run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window.windowNumber), file.path])
     window.close()
@@ -137,17 +163,26 @@ enum ReviewSnapshots {
       state.dayReview = .ready(fixtures.dayReview, at: fixtures.now.addingTimeInterval(-600))
     case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact, .settings:
       break
-    case .projects:
+    case .todayCollapsed, .todayShown:
+      state.sidebarCollapsed = true
+    case .todayHidden:
+      break
+    case .projects, .projectsCompact, .projectsArchived:
       state.place = .projects
+      state.showArchived = scene == .projectsArchived
     case .cycles:
       state.place = .projects
       state.projectsLayout = .cycles
-    case .detail:
+    case .detail, .detailCompact, .detailBare, .detailClosing:
+      state.showsInspector = scene != .detailBare
       state.place = .projects
       state.projectPath = [fixtures.ruche]
       state.projectReviews[fixtures.ruche] = .ready(fixtures.projectReview, at: fixtures.now.addingTimeInterval(-1200))
     case .week:
       state.place = .week
+    case .weekPast:
+      state.place = .week
+      state.weekOffset = -1
     }
     return state
   }

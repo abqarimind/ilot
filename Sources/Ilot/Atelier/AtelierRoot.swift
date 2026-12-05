@@ -6,10 +6,11 @@ import SwiftUI
 /// (geste fréquent, souvent au clavier) ; seule la sélection de la barre latérale suit, comme dans Notes.
 struct AtelierRoot: View {
   @Bindable var state: AtelierState
-  @State private var columns: NavigationSplitViewVisibility = .all
-
   var body: some View {
-    NavigationSplitView(columnVisibility: $columns) {
+    let columns = Binding<NavigationSplitViewVisibility>(
+      get: { state.sidebarCollapsed ? .detailOnly : .all },
+      set: { visibility in state.sidebarCollapsed = visibility == .detailOnly })
+    NavigationSplitView(columnVisibility: columns) {
       AtelierSidebar(state: state)
         // Avec la visibilité des colonnes tenue par l’état, la largeur de colonne seule est ignorée (fenêtre créée
         // vide) : le contenu impose la sienne, comme dans les Réglages.
@@ -19,19 +20,11 @@ struct AtelierRoot: View {
         .toolbar(removing: .sidebarToggle)
         .toolbar {
           if #available(macOS 26, *) { ToolbarSpacer(.flexible) }
-          ToolbarItem { SidebarToggle(columns: $columns) }
+          ToolbarItem { SidebarToggle(columns: columns) }
         }
     } detail: {
       detail
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-    .toolbar {
-      // Barre latérale repliée : le bouton revient en tête de la barre d’outils pour la rouvrir.
-      if columns == .detailOnly {
-        ToolbarItem(placement: .navigation) { SidebarToggle(columns: $columns) }
-      }
-      ToolbarItem(placement: .navigation) { ScopePicker(state: state) }
-      SeanceToolbar(state: state)
     }
     // Changer de client ou de page referme la fiche ouverte.
     .onChange(of: state.place) { state.projectPath = [] }
@@ -97,6 +90,14 @@ struct AtelierSidebar: View {
       }
     }
     .listStyle(.sidebar)
+    // « Pour qui » en tête de la barre latérale : il change ce qu’elle liste (Marques ou Clients) et les projets. Hors de
+    // la barre d’outils, il ne se colle plus au titre ni au ‹ de la fiche ; barre masquée, le menu Présentation le garde.
+    .safeAreaInset(edge: .top, spacing: 0) {
+      ScopePicker(state: state)
+        // Aligné sur la sélection des lignes, pas sur leur texte.
+        .padding(.horizontal, Space.s)
+        .padding(.bottom, Space.s)
+    }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       status
         .padding(.horizontal, Space.l)
@@ -166,33 +167,34 @@ struct SidebarToggle: View {
   }
 }
 
-/// Agence ou Clients, en haut à gauche comme dans Claude : ce qu’on fait pour faire grandir sa propre activité, ou pour
+/// Agence ou Clients, en tête de la barre latérale : ce qu’on fait pour faire grandir sa propre activité, ou pour
 /// d’autres. Change les projets et la barre latérale ; la journée et la semaine restent entières.
 struct ScopePicker: View {
   @Bindable var state: AtelierState
 
   var body: some View {
-    Picker("Pour qui", selection: Binding(get: { state.scope }, set: { scope in
-      state.scope = scope
-      // Un client de l’autre côté n’a plus sa place : retour à la liste des projets.
-      if case .client = state.place { state.go(to: .projects) }
-    })) {
+    Picker("Pour qui", selection: Binding(get: { state.scope }, set: { scope in state.choose(scope: scope) })) {
       // Des mots, pas des icônes : un immeuble et deux silhouettes ne disaient pas « pour qui » (`segmented-controls.md`).
       Text("Agence").tag(ProjectAudience.agency)
       Text("Clients").tag(ProjectAudience.client)
     }
     .pickerStyle(.segmented)
-    .fixedSize()
+    .labelsHidden()
+    // Deux moitiés égales sur toute la largeur de la colonne, comme un sélecteur de navigateur.
+    .frame(maxWidth: .infinity)
     .help(state.scope == .agency ? "Agence : ce que tu fais pour faire grandir ta propre activité" : "Clients : ce que tu fais pour d’autres")
   }
 }
 
 /// La séance, toujours à portée dans la barre d’outils : « Démarrer » (menu pour la durée), ou l’heure de fin
-/// (menu pour terminer). ⌘↩ fait le geste principal.
+/// (menu pour terminer). ⌘↩ fait le geste principal. Chaque page la pose en dernier, après ses propres gestes : elle
+/// garde la même place d’une page à l’autre, séparée d’eux par un espace fixe (`toolbars.md` › « Keep actions with
+/// text labels separate »).
 struct SeanceToolbar: ToolbarContent {
   @Bindable var state: AtelierState
 
   var body: some ToolbarContent {
+    if #available(macOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
     ToolbarItem(placement: .primaryAction) {
       if let seance = state.seance {
         Menu {
@@ -203,7 +205,7 @@ struct SeanceToolbar: ToolbarContent {
           }
           Button("Terminer la séance") { state.actions?.endSeance() }
         } label: {
-          Label("Jusqu’à " + IslandText.clock(seance.plannedEnd, calendar: state.calendar), systemImage: "record.circle")
+          Label("Jusqu’à " + IslandText.clock(seance.plannedEnd, calendar: state.calendar), systemImage: "timer")
             .labelStyle(.titleAndIcon)
         }
         .help("Séance en cours : l’îlot veille jusqu’à " + IslandText.clock(seance.plannedEnd, calendar: state.calendar))
