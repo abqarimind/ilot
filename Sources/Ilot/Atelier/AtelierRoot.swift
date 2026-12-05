@@ -71,7 +71,8 @@ struct AtelierSidebar: View {
       }
       let clients = ProjectsPage.clients(state.projects, scope: state.scope)
       if !clients.isEmpty {
-        Section(state.scope == .agency ? "Marques" : "Clients") {
+        // Dépliage tenu par l’état : la section implicite se repliait mais ne se rouvrait plus.
+        Section(state.scope == .agency ? "Marques" : "Clients", isExpanded: $state.clientsExpanded) {
           ForEach(clients, id: \.key) { client in
             Label(client.name, systemImage: "folder")
               .badge(client.count)
