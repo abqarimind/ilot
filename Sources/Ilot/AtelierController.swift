@@ -56,6 +56,10 @@ final class AtelierController: AtelierActions {
     settings.onSave = { [weak self] in self?.refresh() }
   }
 
+  /// Met la fenêtre de l’Atelier, ou celle des Réglages, devant (posés par `AtelierWindow`).
+  var presentAtelier: (() -> Void)?
+  var presentSettings: (() -> Void)?
+
   /// Fenêtre de l’Atelier, pour les feuilles (choix d’une app).
   var window: NSWindow? {
     get { settings.window }
@@ -320,4 +324,14 @@ final class AtelierController: AtelierActions {
   func setLaunchAtLogin(_ enabled: Bool) { settings.setLaunchAtLogin(enabled) }
   func openLoginItemsSettings() { settings.openLoginItemsSettings() }
   func settingsAppeared() { settings.readStatus() }
+
+  func showGuide(_ id: GuideID?) {
+    state.open(guide: id)
+    presentAtelier?()
+  }
+
+  func showSettings(_ pane: SettingsPane) {
+    UserDefaults.standard.set(pane.rawValue, forKey: SettingsPage.paneKey)
+    presentSettings?()
+  }
 }

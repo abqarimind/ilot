@@ -30,6 +30,7 @@ Quand plusieurs agents travaillent en parallèle, le temps se perd entre deux : 
 - **Projets** : tes projets retrouvés tout seuls d'après tes sessions. En liste, ou en **cycles** (un anneau par projet : l'étape en cours et le numéro du cycle).
 - **Fiche d'un projet** : la « prochaine porte », c'est-à-dire l'étape en cours, le fichier attendu, la décision à prendre, et le prompt de l'étape à copier.
 - **Semaine** : où est passé le temps.
+- **Guides** : comment se servir d'Îlot et ce qu'est un playbook, avec des schémas et des exemples (menu Aide, ⌘?).
 - **Agence / Clients** : un sélecteur pour séparer ce que tu fais pour ta propre activité de ce que tu fais pour d'autres.
 
 ### Les playbooks

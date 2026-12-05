@@ -31,6 +31,10 @@ protocol AtelierActions: AnyObject {
   func installPlaybook(_ playbook: Playbook)
   /// « Réglages » s’affiche : l’état des hooks et de l’ouverture à la connexion est relu.
   func settingsAppeared()
+  /// Ouvre l’Atelier sur un guide (ou sur la liste des guides avec `nil`), d’où que l’on soit.
+  func showGuide(_ id: GuideID?)
+  /// Ouvre la fenêtre « Réglages » sur un volet.
+  func showSettings(_ pane: SettingsPane)
 }
 
 /// Où l’on est dans la barre latérale : une page, ou les projets d’un client (sa clé, voir `ProjectPaths.clientKey`).
@@ -39,6 +43,7 @@ enum AtelierPlace: Hashable {
   case projects
   case client(String)
   case week
+  case guides
 
   var title: String {
     switch self {
@@ -46,6 +51,7 @@ enum AtelierPlace: Hashable {
     case .projects: "Projets"
     case .client: "Client"
     case .week: "Semaine"
+    case .guides: "Guides"
     }
   }
 
@@ -55,6 +61,7 @@ enum AtelierPlace: Hashable {
     case .projects: "square.grid.2x2"
     case .client: "folder"
     case .week: "chart.bar.xaxis"
+    case .guides: "text.book.closed"
     }
   }
 
@@ -187,6 +194,8 @@ enum LoginState: Equatable {
   }
   /// Fiches ouvertes depuis la liste, la dernière devant (pile de navigation : ‹ et ⌘[ reviennent en arrière).
   var projectPath: [String] = []
+  /// Guides ouverts depuis leur liste (pile de navigation, comme les fiches).
+  var guidePath: [GuideID] = []
   /// Recherche de la barre d’outils sur la liste des projets.
   var projectQuery = ""
   /// ⌘F : chaque demande place le curseur dans la recherche.

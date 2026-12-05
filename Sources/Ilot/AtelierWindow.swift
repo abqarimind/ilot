@@ -5,12 +5,15 @@ import SwiftUI
 /// La fenêtre de l’Atelier, et sa fenêtre « Réglages » (⌘,). Ouverte, l’app passe en `.regular` (icône dans le Dock,
 /// menus de l’app) ; toutes deux fermées, elle redevient discrète (`.accessory`) et l’îlot continue.
 final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
-  private let controller: AtelierController
+  let controller: AtelierController
   private var window: NSWindow?
   private var settingsWindow: NSWindow?
 
   init(controller: AtelierController) {
     self.controller = controller
+    super.init()
+    controller.presentAtelier = { [weak self] in self?.show() }
+    controller.presentSettings = { [weak self] in self?.showSettings() }
   }
 
   var isOpen: Bool { window?.isVisible ?? false }
@@ -151,7 +154,7 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
   // MARK: Menus
 
   /// Menus de l’app quand elle est au premier plan, comme une app Apple : Îlot (Réglages…, Quitter), Édition,
-  /// Présentation (pages ⌘1 à ⌘3, barre latérale, panneau), Aller (précédent), Séance, Fenêtre.
+  /// Présentation (pages ⌘1 à ⌘3, barre latérale, panneau), Aller (précédent), Séance, Fenêtre, Aide (les guides).
   func installMenu() {
     let main = NSMenu()
 
@@ -211,6 +214,7 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
 
     NSApp.mainMenu = main
     NSApp.windowsMenu = windowMenu
+    NSApp.helpMenu = installHelpMenu(in: main)
   }
 
   private func submenu(_ title: String, in main: NSMenu) -> NSMenu {
@@ -232,7 +236,7 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     switch menuItem.action {
     case #selector(startSeance): return state.seance == nil
     case #selector(endSeance): return state.seance != nil
-    case #selector(goBack): return isOpen && !state.projectPath.isEmpty
+    case #selector(goBack): return isOpen && (state.place == .guides ? !state.guidePath.isEmpty : !state.projectPath.isEmpty)
     case #selector(toggleInspector): return isOpen && state.openProject != nil
     case #selector(toggleSidebar): return isOpen && NSApp.keyWindow === window
     case #selector(showScope(_:)):
@@ -285,7 +289,11 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
   }
 
   @objc private func goBack() {
-    _ = state.projectPath.popLast()
+    if state.place == .guides {
+      _ = state.guidePath.popLast()
+    } else {
+      _ = state.projectPath.popLast()
+    }
   }
 
   @objc private func startSeance() {
@@ -294,25 +302,5 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
 
   @objc private func endSeance() {
     state.actions?.endSeance()
-  }
-}
-
-/// Relancer Îlot (Finder, Spotlight, Dock) rouvre l’Atelier.
-final class AppDelegate: NSObject, NSApplicationDelegate {
-  private let reopen: () -> Void
-  private let terminate: () -> Void
-
-  init(reopen: @escaping () -> Void, terminate: @escaping () -> Void) {
-    self.reopen = reopen
-    self.terminate = terminate
-  }
-
-  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-    reopen()
-    return false
-  }
-
-  func applicationWillTerminate(_ notification: Notification) {
-    terminate()
   }
 }

@@ -1,0 +1,115 @@
+import Foundation
+import Testing
+@testable import IlotCore
+
+@Test func `every guide is listed once, in reading order, starting with the first steps`() {
+  let ids = Guide.all.map(\.id)
+  #expect(ids == GuideID.allCases)
+  #expect(Set(ids).count == ids.count)
+  #expect(Guide.all.first?.id == .start)
+  #expect(Guide.guide(.playbooks).id == .playbooks)
+}
+
+@Test func `each guide has a title, a symbol, a summary and something to read`() {
+  for guide in Guide.all {
+    #expect(!guide.title.isEmpty)
+    #expect(!guide.symbol.isEmpty)
+    #expect(!guide.summary.isEmpty)
+    #expect(guide.blocks.count >= 4, "\(guide.id) est trop court")
+    let illustrated = guide.blocks.contains { block in
+      switch block {
+      case .figure, .example: true
+      default: false
+      }
+    }
+    #expect(illustrated, "\(guide.id) n’a ni schéma ni exemple")
+  }
+}
+
+@Test func `guides follow one another, the last one has no next`() {
+  #expect(Guide.guide(.start).next == .island)
+  #expect(Guide.guide(.island).next == .playbooks)
+  #expect(Guide.all.last?.next == nil)
+  #expect(Guide.guide(.playbooks).position == 3)
+}
+
+@Test func `French text uses typographic apostrophes and narrow spaces before units`() {
+  for guide in Guide.all {
+    for text in guide.texts {
+      #expect(!text.contains("'"), "apostrophe droite dans \(guide.id) : \(text)")
+      #expect(!text.contains(" min"), "espace normale avant « min » dans \(guide.id) : \(text)")
+      #expect(!text.contains("  "), "double espace dans \(guide.id) : \(text)")
+    }
+  }
+  let shared = [GuideText.allGuides, GuideText.indexTitle, GuideText.indexLead, GuideText.indexSection, GuideText.next,
+                GuideText.tip, GuideText.copyExample, GuideText.whatIsAPlaybook, GuideText.anatomyLoop,
+                GuideText.islandRest, GuideText.islandWaiting, GuideText.working]
+    + GuideText.overview.flatMap { [$0.title, $0.detail] }
+    + GuideText.anatomy.flatMap { [$0.title, $0.detail] }
+    + GuideSamples.brief.flatMap { [$0.label, $0.text] }
+    + [GuideSamples.waitingProject, GuideSamples.waitingSubtitle]
+  for text in shared {
+    #expect(!text.isEmpty)
+    #expect(!text.contains("'"), "apostrophe droite : \(text)")
+  }
+  #expect(GuideText.indexDetail(Guide.all).contains("\u{202F}min"))
+  for figure in GuideFigure.allCases {
+    #expect(!figure.accessibilityLabel.contains("'"))
+    #expect(!figure.accessibilityLabel.isEmpty)
+  }
+}
+
+@Test func `reading time is in whole minutes, at least one`() {
+  for guide in Guide.all {
+    #expect(guide.readingMinutes >= 1)
+    #expect(guide.readingMinutes <= 5, "\(guide.id) est trop long pour un guide")
+  }
+  #expect(GuideText.readingTime(minutes: 2) == "2\u{202F}min de lecture")
+}
+
+@Test func `every Markdown example in a guide is a playbook Îlot can read`() {
+  var examples = 0
+  for guide in Guide.all {
+    for block in guide.blocks {
+      guard case .example(_, let markdown) = block else { continue }
+      examples += 1
+      let playbook = Playbook.parse(markdown: markdown, id: "exemple")
+      #expect(playbook != nil, "l’exemple de \(guide.id) ne se lit pas")
+      #expect(playbook?.stages.first?.artifacts.isEmpty == false)
+      #expect(playbook?.stages.first?.exit.isEmpty == false)
+      #expect(playbook?.stages.first?.prompt.isEmpty == false)
+    }
+  }
+  #expect(examples >= 1)
+}
+
+@Test func `links point to a guide that exists, never to the guide itself`() {
+  for guide in Guide.all {
+    for block in guide.blocks {
+      guard case .link(let link) = block else { continue }
+      #expect(!link.title.isEmpty)
+      if case .guide(let target) = link { #expect(target != guide.id) }
+    }
+  }
+}
+
+@Test func `the playbooks guide shows the stages of the built-in playbook`() {
+  let blocks = Guide.guide(.playbooks).blocks
+  #expect(blocks.contains(.figure(.stageList)))
+  #expect(GuideSamples.playbook == Playbook.development)
+}
+
+@Test func `the detection sample leads Îlot to propose the next stage`() {
+  let guess = PlaybookDetector.guess(files: Set(GuideSamples.detectionFiles.map(\.name)), playbooks: Playbook.defaults)
+  #expect(guess?.playbook == GuideSamples.playbook.id)
+  #expect(guess?.stage == GuideSamples.proposedStage.id)
+  // Le fichier rangé dans un sous-dossier est bien dans un dossier que l’app regarde.
+  for file in GuideSamples.detectionFiles {
+    if let folder = file.folder { #expect(PlaybookDetector.folders.contains(folder)) }
+  }
+}
+
+@Test func `the gate sample is a real stage of the built-in playbook`() {
+  #expect(GuideSamples.playbook.stage(GuideSamples.gateStage.id) == GuideSamples.gateStage)
+  #expect(GuideSamples.playbook.stage(after: GuideSamples.gateStage.id) != nil)
+}

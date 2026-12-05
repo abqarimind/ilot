@@ -23,7 +23,18 @@ struct PlaybooksPane: View {
       } header: {
         Text("Installés")
       } footer: {
-        SettingsFootnote("Un playbook, c’est ta façon de mener un type de projet : des étapes, le fichier que chacune produit, la décision qui la ferme. « Développement » est la base ; écris les tiens pour ton métier.")
+        VStack(alignment: .leading, spacing: Space.s) {
+          SettingsFootnote("Un playbook, c’est ta façon de mener un type de projet : des étapes, le fichier que chacune produit, la décision qui la ferme. « Développement » est la base ; écris les tiens pour ton métier.")
+          // Le guide s’ouvre dans l’Atelier, avec ses schémas et un exemple.
+          Button {
+            state.actions?.showGuide(.playbooks)
+          } label: {
+            Label(GuideText.whatIsAPlaybook, systemImage: "questionmark.circle")
+          }
+          .buttonStyle(.link)
+          .font(Typo.legend)
+          .help("Ouvre le guide « \(Guide.guide(.playbooks).title) » dans l’Atelier")
+        }
       }
 
       if !examples.isEmpty {

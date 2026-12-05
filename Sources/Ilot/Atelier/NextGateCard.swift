@@ -24,6 +24,7 @@ struct NextGateCard: View {
           .font(Typo.secondary)
           .foregroundStyle(Tone.secondary)
           .fixedSize(horizontal: false, vertical: true)
+        GuideLinkButton(state: state, link: .guide(.playbooks), title: GuideText.whatIsAPlaybook)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -32,59 +33,31 @@ struct NextGateCard: View {
   }
 
   private func gate(playbook: Playbook, stage: PlaybookStage) -> some View {
-    let number = (playbook.index(of: stage.id) ?? 0) + 1
-    return VStack(alignment: .leading, spacing: Space.l) {
-      SectionHeader(title: "Prochaine porte",
-                    detail: "\(playbook.title) · étape \(number) sur \(playbook.stages.count) · cycle \(item.card.cycle)") {
-        Button {
-          state.actions?.openPlaybook(playbook.id)
-        } label: {
-          Label("Playbook", systemImage: "book.closed")
-        }
-        .buttonStyle(.borderless)
-        .help("Ouvrir le playbook « \(playbook.title) » pour le modifier")
+    GateSummary(playbook: playbook, stage: stage, cycle: item.card.cycle) {
+      Button {
+        state.actions?.openPlaybook(playbook.id)
+      } label: {
+        Label("Playbook", systemImage: "book.closed")
       }
-      HStack(alignment: .center, spacing: Space.m) {
-        CycleRing(playbook: playbook, step: stage.id, cycle: item.card.cycle, size: 44, lineWidth: 5)
-        Text(stage.title)
-          .font(Typo.signature)
-          .contentTransition(.opacity)
-        if !stage.artifacts.isEmpty {
-          Text(stage.artifacts.joined(separator: " · "))
-            .font(Typo.mono)
-            .foregroundStyle(Tone.secondary)
-            .lineLimit(1)
-        }
+      .buttonStyle(.borderless)
+      .help("Ouvrir le playbook « \(playbook.title) » pour le modifier")
+    } actions: {
+      Button {
+        copyPrompt(playbook: playbook, stage: stage)
+      } label: {
+        Label(copied ? "Prompt copié" : "Copier le prompt", systemImage: copied ? "checkmark" : "doc.on.doc")
+          .contentTransition(.symbolEffect(.replace))
       }
-      VStack(alignment: .leading, spacing: Space.xs) {
-        Text("Décision de sortie")
-          .font(Typo.label)
-          .foregroundStyle(Tone.secondary)
-        Text(stage.exit)
-          .font(Typo.body)
-          .foregroundStyle(Tone.primary)
-          .lineSpacing(2)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      HStack(spacing: 8) {
-        Button {
-          copyPrompt(playbook: playbook, stage: stage)
-        } label: {
-          Label(copied ? "Prompt copié" : "Copier le prompt", systemImage: copied ? "checkmark" : "doc.on.doc")
-            .contentTransition(.symbolEffect(.replace))
-        }
-        .buttonStyle(.borderedProminent)
-        .help("Copie le prompt de l’étape, à coller dans une session Claude Code du projet")
-        if let next = playbook.stage(after: stage.id) {
-          Button("Porte franchie") { pass(playbook) }
-            .buttonStyle(.bordered)
-            .help("Décision prise : passer à « \(next.title) »")
-        } else if let first = playbook.stages.first {
-          Button("Nouveau cycle") { pass(playbook) }
-            .buttonStyle(.bordered)
-            .help("Dernière porte franchie : le projet repart en « \(first.title) », cycle \(item.card.cycle + 1)")
-        }
-        Spacer(minLength: 0)
+      .buttonStyle(.borderedProminent)
+      .help("Copie le prompt de l’étape, à coller dans une session Claude Code du projet")
+      if let next = playbook.stage(after: stage.id) {
+        Button("Porte franchie") { pass(playbook) }
+          .buttonStyle(.bordered)
+          .help("Décision prise : passer à « \(next.title) »")
+      } else if let first = playbook.stages.first {
+        Button("Nouveau cycle") { pass(playbook) }
+          .buttonStyle(.bordered)
+          .help("Dernière porte franchie : le projet repart en « \(first.title) », cycle \(item.card.cycle + 1)")
       }
     }
   }
@@ -126,6 +99,52 @@ struct NextGateCard: View {
     Task {
       try? await Task.sleep(for: .seconds(2))
       copied = false
+    }
+  }
+}
+
+/// La porte d’une étape : où en est le playbook, l’anneau, l’étape, son fichier et sa décision de sortie, puis les
+/// gestes. Partagée par la fiche d’un projet et par le guide « Suivre un projet », qui la montre telle quelle.
+struct GateSummary<Accessory: View, Actions: View>: View {
+  let playbook: Playbook
+  let stage: PlaybookStage
+  let cycle: Int
+  @ViewBuilder var accessory: Accessory
+  @ViewBuilder var actions: Actions
+
+  var body: some View {
+    let number = (playbook.index(of: stage.id) ?? 0) + 1
+    VStack(alignment: .leading, spacing: Space.l) {
+      SectionHeader(title: "Prochaine porte",
+                    detail: "\(playbook.title) · étape \(number) sur \(playbook.stages.count) · cycle \(cycle)") {
+        accessory
+      }
+      HStack(alignment: .center, spacing: Space.m) {
+        CycleRing(playbook: playbook, step: stage.id, cycle: cycle, size: 44, lineWidth: 5)
+        Text(stage.title)
+          .font(Typo.signature)
+          .contentTransition(.opacity)
+        if !stage.artifacts.isEmpty {
+          Text(stage.artifacts.joined(separator: " · "))
+            .font(Typo.mono)
+            .foregroundStyle(Tone.secondary)
+            .lineLimit(1)
+        }
+      }
+      VStack(alignment: .leading, spacing: Space.xs) {
+        Text("Décision de sortie")
+          .font(Typo.label)
+          .foregroundStyle(Tone.secondary)
+        Text(stage.exit)
+          .font(Typo.body)
+          .foregroundStyle(Tone.primary)
+          .lineSpacing(2)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      HStack(spacing: Space.s) {
+        actions
+        Spacer(minLength: 0)
+      }
     }
   }
 }

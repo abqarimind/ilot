@@ -39,19 +39,20 @@ Claude Code ──hook──▶ ilot-hook.sh ──▶ events.jsonl (le « spool
 | Journal et chiffres | `ActivityRecord`, `ActivityLog`, `JournalCache`, `ActivityStats`, `IntervalSet`, `DayTimeline`, `DayFeed`, `StatFigures` (les bandes de chiffres), `DayAxis` (espacement des heures) |
 | Projets | `ProjectPaths`, `ProjectDiscovery`, `ProjectCard`, `ProjectStore`, `IntentReader`, `DesktopSessions`, `DesktopSessionList` |
 | Playbooks | `Playbook` (modèle, lecture du Markdown, prompts), `PlaybookDefaults` (base, exemples, modèle, détection de l'étape, dossier) |
+| Guides | `Guide` (modèle, ordre, textes), `GuideContent` et `GuideContent+Projects` (le texte des cinq guides), `GuideSamples` (les données inventées des schémas, tirées du playbook fourni) |
 | Fichiers | `IlotFiles` (tous les chemins), `AtelierText`, `Notifier` |
 
 ## L'app, par sujet
 
 | Sujet | Fichiers |
 | --- | --- |
-| Démarrage | `main.swift` (assemblage, raccourcis, balayage à deux doigts) |
+| Démarrage | `main.swift` (assemblage, raccourcis, balayage à deux doigts), `AppDelegate` |
 | L'îlot | `AppModel` (état observable et animations), `NotchPanel` (le panneau), `IslandView`, `NoticeViews`, `NotchShape`, `Motion`, `PointerTracker`, `MenuBarProbe` |
 | Résumés | `BriefCenter` |
 | Séances et annonces | `SeanceController`, `Announcements` |
 | Journal | `Journal`, `SpoolWatcher` |
-| L'Atelier | `AtelierWindow` (fenêtres et menus), `AtelierController` (actions), `AtelierRefresh` (relecture hors de l'acteur principal), `AtelierAIRequests`, `SettingsActions`, `HookSetup` |
-| Les écrans | `Atelier/` : `AtelierRoot` (barre latérale, barre d'outils), `TodayPage` (avec `WaitingSection`, `SeanceStrip`, `EmptyDay`), `ProjectsPage`, `ProjectDetailPage`, `WeekPage`, `SettingsPage` (barre latérale des volets, puis un volet `Settings…Pane` par fichier), et une carte par fichier |
+| L'Atelier | `AtelierWindow` (fenêtres et menus), `AtelierWindow+Help` (menu Aide), `AtelierController` (actions), `AtelierRefresh` (relecture hors de l'acteur principal), `AtelierAIRequests`, `SettingsActions`, `HookSetup` |
+| Les écrans | `Atelier/` : `AtelierRoot` (barre latérale, barre d'outils), `TodayPage` (avec `WaitingSection`, `SeanceStrip`, `EmptyDay`), `ProjectsPage`, `ProjectDetailPage`, `WeekPage`, `GuidesPage` (liste des guides) et `GuidePage` (un guide, avec `GuideFigures`, `GuideProjectFigures` et `IslandMiniature` pour les schémas), `SettingsPage` (barre latérale des volets, puis un volet `Settings…Pane` par fichier), et une carte par fichier |
 | L'état des écrans | `Atelier/AtelierState` (observable) et le protocole `AtelierActions` |
 | Composants partagés | `Atelier/AtelierTheme`, `AtelierControls`, `DurationDial`, `CycleViews`, `StatBand` |
 | Captures de revue (debug) | `Review/ReviewSnapshots`, `ReviewFixtures` : `ILOT_SNAPSHOTS=<dossier>` (et `ILOT_SNAPSHOT_ONLY=scène,scène` pour n’en prendre que certaines), voir DESIGN_SPEC.md § 8 |

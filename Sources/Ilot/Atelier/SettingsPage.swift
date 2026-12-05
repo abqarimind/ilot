@@ -6,7 +6,9 @@ import SwiftUI
 /// Chaque changement est enregistré tout de suite : pas de bouton « Enregistrer ».
 struct SettingsPage: View {
   @Bindable var state: AtelierState
-  @AppStorage("settingsPane") private var storedPane = SettingsPane.general.rawValue
+  /// Où se garde le dernier volet regardé ; un guide peut aussi y poser celui à ouvrir.
+  static let paneKey = "settingsPane"
+  @AppStorage(SettingsPage.paneKey) private var storedPane = SettingsPane.general.rawValue
   @State private var columns = NavigationSplitViewVisibility.all
   /// Le focus part de la barre latérale : les flèches changent de volet, et aucun champ ne se sélectionne à l’ouverture.
   @FocusState private var sidebarFocused: Bool

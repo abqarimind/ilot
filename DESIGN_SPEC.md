@@ -161,8 +161,18 @@ La frise doit rester visible sans défiler quand deux sessions attendent, à 118
   | | Claude Code | Hooks ; une pastille neutre dans la barre latérale s’ils sont à vérifier |
   | Aide-mémoire | Raccourcis | Partout, dans l’Atelier |
 
+**Guides.** *Comment se servir d’Îlot, et ce qu’est un playbook.*
+- Une page de la barre latérale, dans sa propre section sous les pages du jour : on y vient pour apprendre, pas dix fois par jour, donc pas de ⌘4. Le menu Aide (⌘?) ouvre la liste ou un guide ; Réglages › Playbooks et la porte d’un projet sans playbook y mènent (« Qu’est-ce qu’un playbook ? »).
+- La liste : le schéma d’ensemble, puis les cinq guides dans l’ordre de lecture (symbole, titre, ce qu’il apprend, durée). Un guide : le titre en style signature, les blocs à 680 pt de large au plus, le guide suivant en bas. La pile donne ‹ et ⌘[.
+- Contenu dans IlotCore (`Guide`, `GuideContent`, `GuideSamples`) : textes, liens et schémas y sont décidés et testés. Les étapes montrées viennent du playbook fourni, l’exemple Markdown est lu par `Playbook.parse` dans un test.
+- Les schémas sont dessinés avec les composants de l’app (`CycleRing`, `GateSummary`, `NotchShape`) et des données inventées, pas des captures : ils suivent le clair, le sombre et le Contraste accru, et ne montrent jamais une étape qui n’existe plus. Rien n’y est cliquable ; chacun a un texte d’accessibilité. L’îlot dessiné reste noir.
+- L’ambre n’y marque que l’attente (la session qui t’attend) ; la décision de sortie est en `.primary`.
+
+*Signature* : le schéma d’ensemble de la liste (tes sessions → l’îlot → l’Atelier), sans panneau, à grande échelle.
+
 **Chrome de l’app.**
 - Menu Îlot : ajout de « À propos d’Îlot ».
+- Menu Aide : « Guides d’Îlot » (⌘?), puis un article par guide. macOS y ajoute son champ de recherche.
 - Menu Fenêtre, avec les libellés d’AppKit en français (`MenuCommands.loctable`) : « Minimiser » ⌘M, à la place de « Réduire » ; « Réduire/agrandir », déduit de « Zoom All », à confirmer dans le Finder ; « Tout ramener au premier plan ».
 - Un seul catalogue de raccourcis dans IlotCore alimente `HotKey`, `installMenu()` et `ShortcutsPane`.
 - `navigationTitle` reste tel quel : la fenêtre est déjà créée vide (piège noté dans CLAUDE.md).
@@ -220,7 +230,7 @@ Pour chaque phase, avant la suivante :
 3. `xcodebuild -scheme Ilot -destination 'platform=macOS' -derivedDataPath <hors du dépôt> build` réussit sans avertissement. C’est une porte ajoutée pour cette refonte ; le projet reste construisible sans Xcode.
 4. **Captures** en clair, en sombre et avec Contraste accru, faites par un mode debug `ILOT_SNAPSHOTS=<dossier>`, à construire et à éprouver en P1.
    - Il bifurque dans `main.swift` **avant** `AppModel`. Il utilise des `UserDefaults` éphémères et des données inventées (« La Ruche », « DELTA »). Il ne touche ni `~/Library/Application Support/Ilot` ni `~/.claude`.
-   - Il ouvre de vraies fenêtres et les capture avec `screencapture -l <id>` (`Sources/Ilot/Review/`, compilé en debug seulement). Commande : `swift build && ILOT_SNAPSHOTS=<dossier> .build/debug/Ilot`, 45 captures (9 scènes, plus les 6 volets des Réglages, × 3 apparences) en deux minutes environ. `ILOT_SNAPSHOT_ONLY=aujourdhui,semaine` n’en prend que certaines.
+   - Il ouvre de vraies fenêtres et les capture avec `screencapture -l <id>` (`Sources/Ilot/Review/`, compilé en debug seulement). Commande : `swift build && ILOT_SNAPSHOTS=<dossier> .build/debug/Ilot`, 45 captures (9 scènes, plus les 6 volets des Réglages, × 3 apparences) en deux minutes environ. `ILOT_SNAPSHOT_ONLY=aujourdhui,semaine` n’en prend que certaines. `ILOT_SNAPSHOT_SCROLL=1` capture aussi la suite d’une page longue (un guide), une image par hauteur de fenêtre.
    - Lancée depuis un terminal, l’app n’obtient pas le premier plan et Stage Manager range ses fenêtres sur le côté : System Events la passe devant (`osascript`). L’écran doit être déverrouillé.
    - Contraste accru : `NSAppearance(named: .accessibilityHighContrastAqua)` rend Aqua, on ne peut pas créer cette apparence. La capture « contraste » est donc en clair, avec `Signal.forcesHighContrast` (debug seulement), qui force les variantes à fort contraste de nos couleurs, et l’`EnvironmentKey` `forcesIncreasedContrast`, qui ajoute le filet des panneaux. Les couleurs du système n’y changent pas : le vrai réglage se vérifie à la main, dans l’app installée.
 5. La revue en 5 dimensions est consignée dans `docs/design-review.md` : un tableau par vue modifiée, en clair et en sombre.

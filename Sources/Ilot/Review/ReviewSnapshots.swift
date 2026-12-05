@@ -54,6 +54,15 @@ enum ReviewSnapshots {
     /// Une semaine passée : « Cette semaine » apparaît.
     case weekPast = "semaine-passee"
     case settings = "reglages"
+    case guides = "guides"
+    case guidesCompact = "guides-min"
+    /// Un guide par scène : `guide-playbooks`, `guide-projects`…
+    case guideStart = "guide-start"
+    case guideIsland = "guide-island"
+    case guidePlaybooks = "guide-playbooks"
+    case guideProjects = "guide-projects"
+    case guideWriting = "guide-writing"
+    case guidePlaybooksCompact = "guide-playbooks-min"
   }
 
   static func run(into folder: String) -> Never {
@@ -104,7 +113,7 @@ enum ReviewSnapshots {
   private static func capture(_ scene: Scene, _ variant: Variant, pane: SettingsPane?, into folder: URL) async {
     guard let defaults = UserDefaults(suiteName: suite) else { return }
     defaults.removePersistentDomain(forName: suite)
-    if let pane { defaults.set(pane.rawValue, forKey: "settingsPane") }
+    if let pane { defaults.set(pane.rawValue, forKey: SettingsPage.paneKey) }
     let state = makeState(scene, defaults: defaults)
     // Le volet Claude Code se regarde dans son pire état ordinaire : hooks incomplets.
     if pane == .claudeCode { state.hooks = .partial }
@@ -116,7 +125,8 @@ enum ReviewSnapshots {
     let hosting = NSHostingController(rootView: root)
     hosting.sizingOptions = []
     let size = scene == .settings ? AtelierWindow.settingsSize
-      : [.todayCompact, .projectsCompact, .detailCompact].contains(scene) ? NSSize(width: 900, height: 600)
+      : [.todayCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact].contains(scene)
+        ? NSSize(width: 900, height: 600)
       : NSSize(width: 1180, height: 760)
     // Comme `AtelierWindow` : fenêtre vide d’abord, contrôleur ensuite (voir CLAUDE.md, pièges).
     let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
@@ -145,9 +155,33 @@ enum ReviewSnapshots {
       state.showsInspector = false
       try? await Task.sleep(for: .milliseconds(900))
     }
-    let file = folder.appendingPathComponent(scene.rawValue + (pane.map { "-" + $0.rawValue } ?? "") + "-\(variant.rawValue).png")
-    run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window.windowNumber), file.path])
+    let name = scene.rawValue + (pane.map { "-" + $0.rawValue } ?? "") + "-\(variant.rawValue)"
+    run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window.windowNumber), folder.appendingPathComponent(name + ".png").path])
+    // `ILOT_SNAPSHOT_SCROLL=1` : la suite d’une page longue (un guide), une capture par hauteur de fenêtre.
+    if ProcessInfo.processInfo.environment["ILOT_SNAPSHOT_SCROLL"] != nil, let scroll = largestScrollView(in: window.contentView) {
+      let visible = scroll.contentView.bounds.height
+      let total = scroll.documentView?.frame.height ?? 0
+      var page = 2
+      var offset = visible - 80
+      while offset < total - 1, page <= 6 {
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: min(offset, total - visible)))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        try? await Task.sleep(for: .milliseconds(400))
+        run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window.windowNumber),
+                                        folder.appendingPathComponent(name + "-\(page).png").path])
+        offset += visible - 80
+        page += 1
+      }
+    }
     window.close()
+  }
+
+  /// La zone de défilement de la page (la plus grande de la fenêtre).
+  private static func largestScrollView(in view: NSView?) -> NSScrollView? {
+    guard let view else { return nil }
+    var found = (view as? NSScrollView).map { [$0] } ?? []
+    for child in view.subviews { if let inner = largestScrollView(in: child) { found.append(inner) } }
+    return found.max { $0.frame.height * $0.frame.width < $1.frame.height * $1.frame.width }
   }
 
   private static func makeState(_ scene: Scene, defaults: UserDefaults) -> AtelierState {
@@ -183,6 +217,13 @@ enum ReviewSnapshots {
     case .weekPast:
       state.place = .week
       state.weekOffset = -1
+    case .guides, .guidesCompact:
+      state.open(guide: nil)
+    case .guideStart: state.open(guide: .start)
+    case .guideIsland: state.open(guide: .island)
+    case .guidePlaybooks, .guidePlaybooksCompact: state.open(guide: .playbooks)
+    case .guideProjects: state.open(guide: .projects)
+    case .guideWriting: state.open(guide: .writing)
     }
     return state
   }

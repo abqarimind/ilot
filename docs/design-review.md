@@ -55,3 +55,17 @@ Aucun point Critique.
 
 - Le fil cite les demandes entre guillemets anglais (“…”) ; il faut des guillemets français avec espaces fines (« … »). Le texte vient d’IlotCore (`DayFeed`) : P2, test d’abord.
 - « Latence de reprise 3 h » paraît énorme avec les données inventées. À vérifier en P2 sur des données réelles avant de garder la tuile ou son équivalent.
+
+## Guides (5 décembre 2026)
+
+Notes tirées des captures : la liste et les cinq guides, en entier (`ILOT_SNAPSHOT_SCROLL=1`), à 1180 × 760 et à 900 × 600, en clair, en sombre et en Contraste accru simulé. La fiche projet a été recapturée : elle partage désormais `GateSummary` avec le guide « Suivre un projet », et n’a pas bougé.
+
+| Écran | Ph. | Hi. | Cr. | Fo. | Or. | Sous 7 |
+|---|---|---|---|---|---|---|
+| Guides, liste | 8 | 8 | 8 | 8 | 8 | rien |
+| Un guide | 8 | 8 | 7 | 8 | 7 | rien |
+
+- **Signature** : le schéma d’ensemble de la liste, sans panneau. Les schémas des guides réutilisent les vrais composants (anneau, porte, forme de l’îlot) : ils se lisent comme l’app, pas comme une illustration posée dessus.
+- **Corrigé sur les captures** : le titre de l’îlot dessiné se coupait (« La Ru… t’atte… ») dans le schéma d’ensemble ; le nom et le verbe restent entiers, comme dans le vrai îlot. « Étape proposée » redisait « proposé » sous l’anneau de la détection : retiré. Les noms de fichiers de la liste des étapes n’étaient pas alignés : colonne fixe.
+- **Accessibilité** : chaque schéma est un seul élément avec sa description (`GuideFigure.accessibilityLabel`), ses boutons dessinés ne prennent pas le focus. Textes à 10 pt ou plus ; l’îlot dessiné reste noir, ses encres sont celles du vrai. Aucun point Critique.
+- **À vérifier à la main** : le passage au clavier (Tab) et à VoiceOver sur la liste et un guide, dans l’app installée.

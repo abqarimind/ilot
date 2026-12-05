@@ -159,6 +159,7 @@ struct ShortcutsPane: View {
         shortcut(["⌃", "⌘", "S"], "Afficher ou masquer la barre latérale")
         shortcut(["⌥", "⌘", "I"], "Afficher ou masquer le panneau")
         shortcut(["⌘", ","], "Réglages")
+        shortcut(["⌘", "?"], "Guides d’Îlot")
       }
     }
     .formStyle(.grouped)
