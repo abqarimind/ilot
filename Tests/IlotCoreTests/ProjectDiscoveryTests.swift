@@ -149,3 +149,34 @@ private func diskHome() throws -> (home: URL, site: String) {
   #expect(projects.map(\.root) == [site])
   #expect(projects.first?.sessions.map(\.id) == ["local_1"])
 }
+
+@Test func `folders of a school folder are projects even without any session`() {
+  let tree: [String: [ProjectDiscovery.Folder]] = [
+    home: [.init(name: "Desktop", modified: nil), .init(name: "dev", modified: nil)],
+    home + "/Desktop": [.init(name: "School", modified: nil), .init(name: "notes", modified: nil)],
+    home + "/Desktop/School": [
+      .init(name: "2026-2027", modified: Date(timeIntervalSince1970: 500)),
+      .init(name: "CV", modified: Date(timeIntervalSince1970: 400)),
+      .init(name: ".cache", modified: nil),
+    ],
+    home + "/Desktop/School/2026-2027": [
+      .init(name: "ALGO1_Algorithmique", modified: Date(timeIntervalSince1970: 300)),
+      .init(name: "DATA2_Big_Data", modified: Date(timeIntervalSince1970: 200)),
+    ],
+  ]
+  let discovery = ProjectDiscovery(
+    home: home, git: { _ in nil }, exists: { _ in true },
+    list: { tree[$0] ?? [] })
+  let found = discovery.discover(sessions: [], activity: [])
+  #expect(found.map(\.root) == [
+    home + "/Desktop/School/2026-2027/ALGO1_Algorithmique",
+    home + "/Desktop/School/CV",
+    home + "/Desktop/School/2026-2027/DATA2_Big_Data",
+  ].sorted { lhs, rhs in
+    let dates = [home + "/Desktop/School/2026-2027/ALGO1_Algorithmique": 300, home + "/Desktop/School/CV": 400,
+                 home + "/Desktop/School/2026-2027/DATA2_Big_Data": 200]
+    return dates[lhs, default: 0] > dates[rhs, default: 0]
+  })
+  #expect(found.allSatisfy { $0.client == "School" })
+  #expect(found.first?.name == "CV")
+}

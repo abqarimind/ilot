@@ -62,3 +62,25 @@ private let home = "/Users/a"
   // Aucune marque par défaut : chacun saisit les siennes dans les Réglages.
   #expect(prefs.agencyBrands.isEmpty)
 }
+
+@Test func `school projects sit with my own projects, whatever the client`() {
+  func audience(_ root: String) -> ProjectAudience {
+    ProjectAudience.proposed(root: root, client: ProjectPaths.client(ofRoot: root, home: home), agencyBrands: [], home: home)
+  }
+  #expect(audience("/Users/a/Desktop/school/2026-2027/algo-tp3") == .agency)
+  #expect(audience("/Users/a/Documents/École/L3/projet-web") == .agency)
+  #expect(audience("/Users/a/Documents/Projet/DELTA/NORMA") == .client)
+}
+
+@Test func `refreshing clients fills the ones guessed late and keeps those typed by hand`() {
+  let guessed = ProjectCard(root: "/Users/a/Desktop/school/2026-2027/algo-tp3", name: "algo-tp3", client: nil)
+  var typed = ProjectCard(root: "/Users/a/Desktop/school/2026-2027/web", name: "web", client: nil)
+  typed.setClient("Mon école")
+  var store = ProjectStore(cards: [guessed, typed])
+  let changed = store.refreshClients(home: home)
+  #expect(changed)
+  #expect(store.card(guessed.root)?.client == "school" && store.card(guessed.root)?.clientIsProposed == true)
+  #expect(store.card(typed.root)?.client == "Mon école")
+  let again = store.refreshClients(home: home)
+  #expect(!again)
+}
