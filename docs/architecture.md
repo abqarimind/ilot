@@ -38,7 +38,7 @@ Claude Code ──hook──▶ ilot-hook.sh ──▶ events.jsonl (le « spool
 | Résumés | `Transcript`, `ContextBrief`, `ClaudeBridge`, `AtelierAI`, `AICache` |
 | Journal et chiffres | `ActivityRecord`, `ActivityLog`, `JournalCache`, `ActivityStats`, `IntervalSet`, `DayTimeline`, `DayFeed`, `StatFigures` (les bandes de chiffres), `DayAxis` (espacement des heures) |
 | Projets | `ProjectPaths`, `ProjectDiscovery`, `ProjectCard`, `ProjectStore`, `IntentReader`, `DesktopSessions`, `DesktopSessionList` |
-| Playbooks | `Playbook` (modèle : étapes, porte, verdicts), `PlaybookMarkdown` (lecture et écriture du Markdown), `PlaybookPrompt` (prompt d'une étape, prompt d'écriture), `PlaybookText` (textes de la porte), `PlaybookDefaults` (base, exemples, modèle), `PlaybookDetector` (étape devinée d'après les fichiers), `PlaybookLibrary` (dossier des playbooks), `GateDecision` (décider à la porte, la décision dans le journal), `GateOptions` (ce que la carte « Prochaine porte » propose) |
+| Playbooks | `Playbook` (modèle : étapes, porte, verdicts), `PlaybookMarkdown` (lecture et écriture du Markdown), `PlaybookPrompt` (prompt d'une étape, prompt d'écriture), `PlaybookText` (textes de la porte), `PlaybookDefaults` (base, exemples, modèle en sept cases), `PlaybookLane` (voie courte, ce que suit une fiche : `FollowedPlaybook`), `StageTools` (outils d'une étape rapprochés du catalogue), `PlaybookDetector` (étape devinée d'après les fichiers), `PlaybookLibrary` (dossier des playbooks), `GateDecision` (décider à la porte, la décision dans le journal), `GateOptions` (ce que la carte « Prochaine porte » propose) |
 | Guides | `Guide` (modèle, ordre, textes), `GuideContent` et `GuideContent+Projects` (le texte des cinq guides), `GuideSamples` (les données inventées des schémas, tirées du playbook fourni) |
 | Catalogue | `Catalog` (fiches, modèles, « à revoir », bilan d'un modèle), `CatalogModel`, `CatalogMarkdown` (lecture des fiches), `CatalogLibrary` (dossier fourni puis dossier personnel), `CatalogSearch` (recherche, filtres, tri), `CatalogBrowse` (groupes d'un modèle, balises proposées, symboles), `CatalogText` et `CatalogPageText` (les textes) ; format dans `docs/catalogue.md` |
 | Fichiers | `IlotFiles` (tous les chemins), `AtelierText`, `Notifier` |
@@ -56,7 +56,7 @@ Claude Code ──hook──▶ ilot-hook.sh ──▶ events.jsonl (le « spool
 | Les écrans | `Atelier/` : `AtelierRoot` (barre latérale, barre d'outils), `TodayPage` (avec `WaitingSection`, `SeanceStrip`, `EmptyDay`), `ProjectsPage`, `ProjectDetailPage`, `WeekPage`, `CataloguePage` (liste, avec `CatalogueFilters` et `CatalogueRow`), `CatalogueEntryPage` (une fiche) et `CatalogueModelPage` (ce qu'un modèle a changé), `GuidesPage` (liste des guides) et `GuidePage` (un guide, avec `GuideFigures`, `GuideProjectFigures` et `IslandMiniature` pour les schémas), `SettingsPage` (barre latérale des volets, puis un volet `Settings…Pane` par fichier), et une carte par fichier |
 | L'état des écrans | `Atelier/AtelierState` (observable) et le protocole `AtelierActions` ; `Atelier/AtelierPlace` (pages de la barre latérale, détours sans raccourci, routes du catalogue, ‹ et ⌘[) |
 | Composants partagés | `Atelier/AtelierTheme`, `AtelierControls`, `DurationDial`, `CycleViews`, `StatBand` |
-| Captures de revue (debug) | `Review/ReviewSnapshots`, `ReviewFixtures` : `ILOT_SNAPSHOTS=<dossier>` (et `ILOT_SNAPSHOT_ONLY=scène,scène` pour n’en prendre que certaines), voir DESIGN_SPEC.md § 8 |
+| Captures de revue (debug) | `Review/ReviewSnapshots`, `ReviewFixtures` (projets, playbook inventé, journal), `ReviewFixtures+Catalog` (catalogue inventé) : `ILOT_SNAPSHOTS=<dossier>` (et `ILOT_SNAPSHOT_ONLY=scène,scène` pour n’en prendre que certaines), voir DESIGN_SPEC.md § 8 |
 
 ## Les fichiers de l'utilisateur
 
@@ -79,7 +79,9 @@ Tout est dans `~/Library/Application Support/Ilot/` (voir `IlotFiles`) :
 - `PlaybookDetector` devine l'étape d'un projet : c'est celle qui suit la dernière étape dont le fichier existe (à la racine, ou dans `docs`, `doc`, `brand`, `marque`, `campaign`, `campagne`, `playbook`).
 - La fiche garde le playbook, l'étape et le numéro du cycle (`ProjectCard`). Un choix fait à la main n'est jamais remplacé par une proposition.
 - À la porte d'une étape, `ProjectCard.decide` applique un verdict : le premier déclaré (ou un verdict « (suite) ») fait avancer, les autres laissent l'étape en place. La dernière décision reste sur la fiche (`lastDecision`), chacune est écrite dans le journal (`k: gate`, voir `GateRecord`). Ce n'est pas un évènement de hook : le motif n'entre ni dans les chiffres ni dans les prompts de l'IA.
-- `PlaybookPrompt` fabrique le prompt d'une étape, et le prompt qui fait écrire un nouveau playbook par Claude.
+- La fiche garde aussi sa voie (`lane`). `AtelierState.followed` est le seul endroit où l'app obtient « le playbook de cette fiche » : `ProjectCard.following` le réduit à la voie et ramène l'étape dans la voie. L'anneau, la porte, `decide` et le prompt partent de là.
+- `StageTools` rapproche les `outils:` d'une étape du catalogue (nom passé en slug = identifiant d'une fiche) pour la carte « Prochaine porte ».
+- `PlaybookPrompt` fabrique le prompt d'une étape (voie courte et outils compris), et le prompt qui fait écrire un nouveau playbook par Claude.
 
 ## Les résumés par l'IA
 

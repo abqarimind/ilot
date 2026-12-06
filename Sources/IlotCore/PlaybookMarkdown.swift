@@ -21,7 +21,9 @@ public extension Playbook {
                                   exit: current["sortie"] ?? "", prompt: current["prompt"] ?? "",
                                   gate: slug(current["porte"] ?? "") == "aucune" ? .none : .human,
                                   decider: decider?.isEmpty == false ? decider : nil,
-                                  verdicts: verdicts(current["verdicts"] ?? "")))
+                                  verdicts: verdicts(current["verdicts"] ?? ""),
+                                  inShortLane: slug(current["voie"] ?? "") == shortLane,
+                                  tools: tools(current["outils"] ?? "")))
       current = [:]
       currentTitle = nil
       lastKey = nil
@@ -80,8 +82,11 @@ public extension Playbook {
         }
         lines.append("verdicts: " + written.joined(separator: ", "))
       }
+      if stage.inShortLane { lines.append("voie: " + Self.shortLane) }
+      if !stage.tools.isEmpty { lines.append("outils: " + stage.tools.map(\.written).joined(separator: ", ")) }
       lines.append("fichiers: " + stage.artifacts.joined(separator: ", "))
-      lines.append("sortie: " + stage.exit)
+      // Une étape sans porte n’a pas de décision : pas de « sortie: » vide.
+      if !(stage.gate == .none && stage.exit.isEmpty) { lines.append("sortie: " + stage.exit) }
       lines.append("prompt: " + stage.prompt.replacingOccurrences(of: "\n", with: "\n  "))
     }
     return lines.joined(separator: "\n") + "\n"
@@ -90,11 +95,30 @@ public extension Playbook {
 
 extension Playbook {
   /// Les clés reconnues ; `source` ne vaut qu’avant la première étape.
-  static let keys: Set<String> = ["fichiers", "sortie", "prompt", "source", "porte", "décideur", "verdicts"]
+  static let keys: Set<String> = ["fichiers", "sortie", "prompt", "source", "porte", "décideur", "verdicts", "voie",
+                                  "outils"]
   /// Une clé écrite sans accent vaut la clé accentuée.
   static let keyAliases = ["decideur": "décideur"]
   /// Marque un verdict, autre que le premier, qui fait aussi avancer l’étape.
   static let suiteMarker = "(suite)"
+  /// La valeur de `voie:` qui garde une étape dans la voie courte.
+  static let shortLane = "courte"
+
+  /// « context7 (lecture), Régie publicitaire (engage de l’argent), carnet » : un nom, puis une étiquette facultative
+  /// entre parenthèses. Une étiquette inconnue n’en est pas une : elle reste dans le nom, tel qu’écrit.
+  static func tools(_ value: String) -> [StageTool] {
+    value.split { $0 == "," || $0.isNewline }
+      .map { $0.trimmingCharacters(in: .whitespaces) }
+      .filter { !$0.isEmpty }
+      .map { item in
+        if item.hasSuffix(")"), let open = item.lastIndex(of: "(") {
+          let label = String(item[item.index(after: open)..<item.index(before: item.endIndex)])
+          let name = item[..<open].trimmingCharacters(in: .whitespaces)
+          if !name.isEmpty, let access = ToolAccess(text: label) { return StageTool(name: name, access: access) }
+        }
+        return StageTool(name: item)
+      }
+  }
 
   /// « Validé, Validé avec réserves (suite), À corriger » : le premier avance, ceux marqués « (suite) » aussi.
   static func verdicts(_ value: String) -> [Verdict] {

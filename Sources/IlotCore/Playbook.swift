@@ -30,6 +30,24 @@ public struct Verdict: Equatable, Sendable {
   }
 }
 
+/// Un outil prévu pour une étape (`outils:`) : son nom, tel qu’écrit, et ce qu’il a le droit de faire s’il est dit.
+/// Un nom qui, passé en slug, est l’identifiant d’une fiche du catalogue désigne cet outil (voir `StageTools`).
+public struct StageTool: Equatable, Sendable {
+  public var name: String
+  /// Lecture, écriture ou engage de l’argent ; `nil` si le playbook ne le dit pas (ou dit autre chose).
+  public var access: ToolAccess?
+
+  public init(name: String, access: ToolAccess? = nil) {
+    self.name = name
+    self.access = access
+  }
+
+  /// « context7 (lecture) », ou le nom seul : tel qu’il s’écrit dans le Markdown et dans le prompt.
+  public var written: String {
+    name + (access.map { " (" + PlaybookText.toolAccess($0) + ")" } ?? "")
+  }
+}
+
 /// Une étape d’un playbook : elle se termine par un fichier (l’artefact que l’étape suivante lit) et par une décision
 /// de sortie prise par une personne.
 public struct PlaybookStage: Equatable, Sendable, Identifiable {
@@ -47,9 +65,13 @@ public struct PlaybookStage: Equatable, Sendable, Identifiable {
   public var decider: String?
   /// Les verdicts déclarés ; vide, l’app propose « Porte franchie ». Le premier fait toujours avancer.
   public var verdicts: [Verdict]
+  /// L’étape est gardée dans la voie courte (`voie: courte`).
+  public var inShortLane: Bool
+  /// Les outils prévus pour l’étape (`outils:`), dans l’ordre écrit.
+  public var tools: [StageTool]
 
   public init(id: String, title: String, artifacts: [String], exit: String, prompt: String, gate: GateKind = .human,
-              decider: String? = nil, verdicts: [Verdict] = []) {
+              decider: String? = nil, verdicts: [Verdict] = [], inShortLane: Bool = false, tools: [StageTool] = []) {
     self.id = id
     self.title = title
     self.artifacts = artifacts
@@ -59,6 +81,8 @@ public struct PlaybookStage: Equatable, Sendable, Identifiable {
     // Un décideur vide n’est pas un décideur : il ne s’écrit pas dans le Markdown.
     self.decider = decider?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? decider : nil
     self.verdicts = Verdict.normalized(verdicts)
+    self.inShortLane = inShortLane
+    self.tools = tools
   }
 
   /// Les choix à la porte : les verdicts déclarés, ou le seul « Porte franchie ».
@@ -78,7 +102,8 @@ public struct PlaybookStage: Equatable, Sendable, Identifiable {
 /// Quelques lignes libres : ta façon de travailler, rappelée à l’agent à chaque étape.
 ///
 /// ## Plan
-/// décideur: Le responsable produit        (facultatif, juste sous le titre, comme `porte:` et `verdicts:`)
+/// décideur: Le responsable produit        (facultatif, juste sous le titre, comme `porte:`, `verdicts:`,
+///                                          `voie: courte` et `outils:`)
 /// fichiers: intent.md
 /// sortie: Le responsable produit a accepté l’intention.
 /// prompt: Pose-moi tes questions d’analyste…

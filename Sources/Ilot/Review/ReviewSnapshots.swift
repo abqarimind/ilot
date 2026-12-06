@@ -50,6 +50,8 @@ enum ReviewSnapshots {
     case detailVerdicts = "fiche-verdicts"
     /// Le même playbook, après un verdict « À corriger » d’hier.
     case detailToFix = "fiche-a-corriger"
+    /// Le même playbook en voie courte, à une étape qui prévoit ses outils.
+    case detailTools = "fiche-outils"
     /// La fiche, panneau fermé.
     case detailBare = "fiche-sans-panneau"
     /// Le panneau fermé après l’ouverture, comme d’un clic sur son bouton.
@@ -200,7 +202,8 @@ enum ReviewSnapshots {
     let fixtures = ReviewFixtures.self
     let state = AtelierState(now: fixtures.now, plannedEnd: fixtures.now.addingTimeInterval(3600), defaults: defaults)
     state.apply(fixtures.inputs(busy: scene != .todayEmpty, running: scene != .todayWaiting,
-                                waiting: scene != .todayCalm))
+                                waiting: scene != .todayCalm,
+                                cards: scene == .detailTools ? fixtures.cardsAtPrint : fixtures.cards))
     state.appNames = fixtures.appNames
     state.hooks = .installed
     state.login = .enabled
@@ -226,9 +229,9 @@ enum ReviewSnapshots {
       state.place = .projects
       state.projectPath = [fixtures.ruche]
       state.projectReviews[fixtures.ruche] = .ready(fixtures.projectReview, at: fixtures.now.addingTimeInterval(-1200))
-    case .detailVerdicts, .detailToFix:
+    case .detailVerdicts, .detailToFix, .detailTools:
       state.place = .projects
-      state.projectPath = [scene == .detailVerdicts ? fixtures.lune : fixtures.sel]
+      state.projectPath = [scene == .detailToFix ? fixtures.sel : fixtures.lune]
     case .week:
       state.place = .week
     case .weekPast:

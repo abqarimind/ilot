@@ -44,8 +44,8 @@ private let edition = Playbook(id: "edition", title: "Édition", source: "Atelie
   let summary = try #require(lines.firstIndex(of: "## Sommaire"))
   #expect(lines[summary + 1] == "fichiers: sommaire.md")
   #expect(!text.contains("porte: humaine"))
-  // Les playbooks fournis n’utilisent pas ces clés : leurs fichiers de galerie ne changent pas.
-  for playbook in Playbook.defaults + Playbook.examples + [Playbook.template(title: "Mon playbook")] {
+  // Les playbooks fournis n’utilisent pas ces clés : leurs fichiers de galerie ne changent pas. Seul le modèle s’en sert.
+  for playbook in Playbook.defaults + Playbook.examples {
     for key in ["porte:", "décideur:", "verdicts:"] { #expect(!playbook.markdown.contains(key)) }
   }
 }
@@ -83,7 +83,8 @@ private let edition = Playbook(id: "edition", title: "Édition", source: "Atelie
 
 /// Copie figée de la règle de lecture d’avant les verdicts : seules `fichiers`, `sortie`, `prompt` (et `source` en
 /// tête) sont des clés ; une ligne inconnue continue la valeur précédente, ou est ignorée s’il n’y en a pas encore.
-private func olderStages(_ markdown: String) -> [(title: String, files: String, exit: String, prompt: String)] {
+/// Partagée avec `PlaybookToolsLaneTests`.
+func olderStages(_ markdown: String) -> [(title: String, files: String, exit: String, prompt: String)] {
   var stages: [(title: String, files: String, exit: String, prompt: String)] = []
   var current: [String: String] = [:]
   var title: String?

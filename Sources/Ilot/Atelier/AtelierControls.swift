@@ -156,3 +156,20 @@ struct TagChip: View {
     .accessibilityAddTraits(selected ? .isSelected : [])
   }
 }
+
+/// Une puce comme `TagChip`, mais qui ne mène nulle part : un outil prévu par le playbook qui n’a pas de fiche au
+/// catalogue. Sans survol ni geste.
+struct StaticChip: View {
+  let title: String
+
+  var body: some View {
+    Text(title)
+      .font(Typo.legend)
+      .foregroundStyle(Tone.primary)
+      .lineLimit(1)
+      .padding(.horizontal, Space.s)
+      .padding(.vertical, Space.xs)
+      .frame(minHeight: 20)
+      .background(Capsule().fill(Tone.track))
+  }
+}

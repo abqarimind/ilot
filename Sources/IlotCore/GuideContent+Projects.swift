@@ -35,7 +35,7 @@ extension Guide {
       .heading("Trois façons de le créer"),
       .terms([
         GuideTerm("L’écrire avec Claude", "Îlot copie un prompt. Colle-le dans Claude Code : il te pose ses questions une à la fois, propose les étapes, puis écrit le fichier au bon endroit."),
-        GuideTerm("Partir du modèle", "Donne un nom et clique sur Créer. Îlot écrit un modèle en six étapes et l’ouvre : il reste à le réécrire avec tes mots."),
+        GuideTerm("Partir du modèle", "Donne un nom et clique sur Créer. Îlot écrit le modèle en sept cases (cadrer, réunir les preuves, produire, décider, contrôler, approuver, tirer les leçons) et l’ouvre : il reste à le réécrire avec tes mots."),
         GuideTerm("À la main", "Tout fichier .md ajouté au dossier des playbooks devient un playbook."),
       ]),
       .link(.settings(.playbooks)),

@@ -81,12 +81,14 @@ public struct ProjectCard: Codable, Equatable, Sendable, Identifiable {
   public var intentSource: String?
   /// La dernière décision prise à une porte (voir `decide`).
   public var lastDecision: GateDecision?
+  /// La voie suivie dans le playbook ; absente, la voie complète (voir `following`).
+  public var lane: PlaybookLane?
 
   public var id: String { root }
 
   public init(root: String, name: String, client: String?, clientIsProposed: Bool = true, nature: ProjectNature? = nil,
               playbook: String? = nil, step: String? = nil, stepIsProposed: Bool = true, cycle: Int = 1, audience: ProjectAudience? = nil, audienceIsProposed: Bool = true, milestones: [Milestone] = [], archived: Bool = false, intent: String? = nil,
-              intentSource: String? = nil, lastDecision: GateDecision? = nil) {
+              intentSource: String? = nil, lastDecision: GateDecision? = nil, lane: PlaybookLane? = nil) {
     self.root = root
     self.name = name
     self.client = client
@@ -103,6 +105,7 @@ public struct ProjectCard: Codable, Equatable, Sendable, Identifiable {
     self.intent = intent
     self.intentSource = intentSource
     self.lastDecision = lastDecision
+    self.lane = lane
   }
 
   /// Le client choisi par l’utilisateur (même identique à la proposition) : il n’est plus une proposition.
@@ -147,6 +150,8 @@ public struct ProjectCard: Codable, Equatable, Sendable, Identifiable {
     intentSource = try container.decodeIfPresent(String.self, forKey: .intentSource)
     // Fiche d’avant les verdicts, ou décision illisible : aucune décision gardée.
     lastDecision = try? container.decodeIfPresent(GateDecision.self, forKey: .lastDecision)
+    // Fiche d’avant la voie courte, ou voie inconnue : la voie complète.
+    lane = try? container.decodeIfPresent(PlaybookLane.self, forKey: .lane)
   }
 }
 

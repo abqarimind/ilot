@@ -301,9 +301,17 @@ final class AtelierController: AtelierActions {
   }
 
   func decide(root: String, verdict: Verdict, reason: String?) {
-    guard var card = store.card(root), let playbook = state.playbook(card.playbook) else { return }
-    let decision = card.decide(verdict, of: playbook, reason: reason, at: Date())
+    guard let stored = store.card(root), let followed = state.followed(stored) else { return }
+    // La décision part de l’étape telle que la voie la voit, et avance dans la voie.
+    var card = followed.card
+    let decision = card.decide(verdict, of: followed.playbook, reason: reason, at: Date())
     model.recordGate(decision, root: root)
+    save(card)
+  }
+
+  func setLane(root: String, lane: PlaybookLane) {
+    guard var card = store.card(root), let playbook = state.playbook(card.playbook) else { return }
+    card.setLane(lane, of: playbook)
     save(card)
   }
 

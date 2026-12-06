@@ -4,7 +4,8 @@ import SwiftUI
 
 /// « Prochaine porte » : le seul repère à suivre sur un projet. L’étape en cours de son playbook, le fichier qu’elle
 /// doit produire, la décision qui la ferme ; « Copier le prompt » pour la lancer dans Claude Code, puis la décision :
-/// les verdicts déclarés par le playbook (avec un motif facultatif), ou le seul « Porte franchie ».
+/// les verdicts déclarés par le playbook (avec un motif facultatif), ou le seul « Porte franchie ». Les outils prévus
+/// pour l’étape suivent la décision ; un clic sur l’un d’eux ouvre sa fiche dans le Catalogue.
 struct NextGateCard: View {
   let state: AtelierState
   let item: ProjectItem
@@ -13,11 +14,11 @@ struct NextGateCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.l) {
-      if let playbook = state.playbook(item.card.playbook) {
-        if let stage = playbook.stage(item.card.step) {
-          gate(playbook: playbook, stage: stage)
+      if let followed = state.followed(item.card) {
+        if let stage = followed.stage {
+          gate(followed, stage: stage)
         } else {
-          start(playbook: playbook)
+          start(playbook: followed.playbook)
         }
       } else {
         SectionHeader(title: "Prochaine porte")
@@ -33,10 +34,12 @@ struct NextGateCard: View {
     .motion(AtelierMotion.spring, value: item.card.step)
   }
 
-  private func gate(playbook: Playbook, stage: PlaybookStage) -> some View {
-    let options = GateOptions(card: item.card, playbook: playbook, stage: stage, now: state.now,
+  private func gate(_ followed: FollowedPlaybook, stage: PlaybookStage) -> some View {
+    let playbook = followed.playbook
+    let options = GateOptions(card: followed.card, playbook: playbook, stage: stage, now: state.now,
                               calendar: state.calendar)
-    return GateSummary(playbook: playbook, stage: stage, cycle: item.card.cycle) {
+    let tools = StageTools(stage: stage, catalog: state.catalog)
+    return GateSummary(playbook: playbook, stage: stage, cycle: item.card.cycle, lane: followed.lane) {
       Button {
         state.actions?.openPlaybook(playbook.id)
       } label: {
@@ -46,9 +49,10 @@ struct NextGateCard: View {
       .help("Ouvrir le playbook « \(playbook.title) » pour le modifier")
     } decision: {
       decision(options)
+      toolsRow(tools)
     } actions: {
       Button {
-        copyPrompt(playbook: playbook, stage: stage)
+        copyPrompt(playbook: playbook, stage: stage, lane: followed.lane)
       } label: {
         Label(copied ? "Prompt copié" : "Copier le prompt", systemImage: copied ? "checkmark" : "doc.on.doc")
           .contentTransition(.symbolEffect(.replace))
@@ -98,6 +102,34 @@ struct NextGateCard: View {
     }
   }
 
+  /// Les outils prévus pour l’étape : une puce par outil, cliquable s’il a une fiche au catalogue. Rien sans outil.
+  @ViewBuilder
+  private func toolsRow(_ tools: StageTools) -> some View {
+    if let summary = tools.summary {
+      VStack(alignment: .leading, spacing: Space.xs) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+          Text(PlaybookText.toolsHeader)
+            .font(Typo.label)
+            .foregroundStyle(Tone.secondary)
+          Text(summary)
+            .font(Typo.legend)
+            .foregroundStyle(Tone.secondary)
+        }
+        ChipFlow(spacing: Space.s) {
+          ForEach(tools.items) { item in
+            if let entry = item.entry {
+              TagChip(title: item.title) { state.open(catalog: .entry(entry.id)) }
+                .help(PlaybookText.toolHelp(entry: entry.name))
+            } else {
+              StaticChip(title: item.title)
+                .help(PlaybookText.toolOutsideCatalog)
+            }
+          }
+        }
+      }
+    }
+  }
+
   private func start(playbook: Playbook) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       SectionHeader(title: "Prochaine porte", detail: playbook.title)
@@ -126,8 +158,8 @@ struct NextGateCard: View {
     }
   }
 
-  private func copyPrompt(playbook: Playbook, stage: PlaybookStage) {
-    let text = PlaybookPrompt.text(project: item.card.name, playbook: playbook, stage: stage)
+  private func copyPrompt(playbook: Playbook, stage: PlaybookStage, lane: PlaybookLane) {
+    let text = PlaybookPrompt.text(project: item.card.name, playbook: playbook, stage: stage, lane: lane)
     NSPasteboard.general.clearContents()
     NSPasteboard.general.setString(text, forType: .string)
     copied = true
@@ -157,6 +189,8 @@ struct GateSummary<Accessory: View, Decision: View, Actions: View>: View {
   let playbook: Playbook
   let stage: PlaybookStage
   let cycle: Int
+  /// La voie suivie : dite dans l’en-tête si elle est courte.
+  var lane: PlaybookLane = .full
   @ViewBuilder var accessory: Accessory
   /// Sous la décision de sortie : qui décide, les verdicts (la fiche d’un projet).
   @ViewBuilder var decision: Decision
@@ -166,7 +200,8 @@ struct GateSummary<Accessory: View, Decision: View, Actions: View>: View {
     let number = (playbook.index(of: stage.id) ?? 0) + 1
     VStack(alignment: .leading, spacing: Space.l) {
       SectionHeader(title: "Prochaine porte",
-                    detail: "\(playbook.title) · étape \(number) sur \(playbook.stages.count) · cycle \(cycle)") {
+                    detail: PlaybookText.gateDetail(playbook: playbook.title, number: number,
+                                                    count: playbook.stages.count, cycle: cycle, lane: lane)) {
         accessory
       }
       HStack(alignment: .center, spacing: Space.m) {

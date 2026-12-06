@@ -7,6 +7,14 @@ private let gallery = URL(fileURLWithPath: #filePath)
   .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
   .appendingPathComponent("Playbooks", isDirectory: true)
 
+/// `Catalogue/` à la racine du dépôt : les fiches d’outils fournies avec l’app.
+private let catalogue = gallery.deletingLastPathComponent().appendingPathComponent("Catalogue", isDirectory: true)
+
+/// Un nom d’outil écrit comme l’identifiant d’une fiche : en slug, donc sans espace ni majuscule.
+private func looksLikeID(_ name: String) -> Bool {
+  !name.contains(where: \.isWhitespace) && name == Playbook.slug(name)
+}
+
 /// Les playbooks fournis par l’app et leur fichier dans la galerie.
 private let published: [(file: String, playbook: Playbook)] =
   (Playbook.defaults + Playbook.examples).map { ($0.id + ".md", $0) } + [("modele.md", .template(title: "Mon playbook"))]
@@ -46,6 +54,13 @@ private let published: [(file: String, playbook: Playbook)] =
         #expect(!stage.exit.isEmpty, "\(file) · \(stage.title) : il manque « sortie: ».")
       }
       #expect(!stage.prompt.isEmpty, "\(file) · \(stage.title) : il manque « prompt: ».")
+      // Un outil écrit comme un identifiant (« context7 ») désigne une fiche du catalogue : elle doit exister. Un nom
+      // libre (« Régie publicitaire »), lui, peut rester hors du catalogue ; toute étiquette connue est acceptée,
+      // « engage de l’argent » comprise.
+      for tool in stage.tools where looksLikeID(tool.name) {
+        #expect(FileManager.default.fileExists(atPath: catalogue.appendingPathComponent(tool.name + ".md").path),
+                "\(file) · \(stage.title) : l’outil « \(tool.name) » n’a pas de fiche dans Catalogue/.")
+      }
       // Deux playbooks qui produisent le même fichier rendraient l’étape d’un projet impossible à deviner.
       for artifact in stage.artifacts.map({ $0.lowercased() }) {
         if let other = owners[artifact], other != file {
@@ -55,4 +70,20 @@ private let published: [(file: String, playbook: Playbook)] =
       }
     }
   }
+}
+
+@Test func `a gallery tool written like an id must have a catalog entry, a free name and money are accepted`() throws {
+  let stage = try #require(Playbook.parse(markdown: """
+    # Essai
+    ## Recherche
+    outils: context7 (lecture), figma-mcp-server (écriture), Régie publicitaire (engage de l’argent), outil-absent
+    fichiers: essai.md
+    """, id: "essai")?.stages.first)
+  let checked = stage.tools.filter { looksLikeID($0.name) }.map(\.name)
+  #expect(checked == ["context7", "figma-mcp-server", "outil-absent"])
+  let missing = checked.filter {
+    !FileManager.default.fileExists(atPath: catalogue.appendingPathComponent($0 + ".md").path)
+  }
+  #expect(missing == ["outil-absent"])
+  #expect(stage.tools[2].access == .spendsMoney)
 }

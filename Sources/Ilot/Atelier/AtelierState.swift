@@ -17,6 +17,8 @@ protocol AtelierActions: AnyObject {
   /// Décide à la porte de l’étape en cours du projet : la fiche avance ou garde son étape, la décision est notée sur
   /// la fiche et dans le journal. Le motif ne quitte pas le Mac.
   func decide(root: String, verdict: Verdict, reason: String?)
+  /// Choisit la voie du projet dans son playbook (complète ou courte) ; l’étape est ramenée dans la voie.
+  func setLane(root: String, lane: PlaybookLane)
   func openDesktopSession(_ session: DesktopSession)
   func revealFolder(_ path: String)
   func savePreferences(_ preferences: Preferences)
@@ -251,10 +253,16 @@ enum LoginState: Equatable {
     return playbooks.first { $0.id == id }
   }
 
+  /// Ce que suit la fiche : son playbook réduit à sa voie, et son étape ramenée dans la voie. Le seul endroit où l’app
+  /// obtient « le playbook de cette fiche » : l’anneau, la porte, les décisions et le prompt partent de là.
+  func followed(_ card: ProjectCard) -> FollowedPlaybook? {
+    playbook(card.playbook).map(card.following)
+  }
+
   /// « Design », ou « Marque » sans étape posée ; `nil` sans playbook.
   func stepLabel(_ card: ProjectCard) -> String? {
-    guard let playbook = playbook(card.playbook) else { return nil }
-    return playbook.stage(card.step)?.title ?? playbook.title
+    guard let followed = followed(card) else { return nil }
+    return followed.stage?.title ?? followed.playbook.title
   }
 
   /// Le projet est-il du côté choisi (Agence ou Clients) ? Sans réponse encore, côté clients.

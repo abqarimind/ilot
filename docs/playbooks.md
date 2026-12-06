@@ -13,7 +13,7 @@ Chaque étape se termine par deux choses :
 1. **un fichier**, que l'étape suivante lit. C'est ce qui permet à un agent de reprendre le travail sans tout réexpliquer ;
 2. **une décision de sortie**, prise par une personne. L'agent prépare, la personne décide.
 
-Le playbook « Développement » fourni avec Îlot suit ce principe sur six étapes : Plan, Design, Build, Test, Deploy, Maintain. C'est la base. Il s'inspire du playbook SDLC d'Anthropic, qui nomme `intent.md`, `spec.md`, `plan.md`, puis `verifier.md`, `REVIEW.md` et `triage.md` ; les fichiers des trois dernières étapes d'Îlot (`evals.md`, `release.md`, `incidents.md`) sont une adaptation. Pour un autre métier, garde la même logique (cadrer, concevoir, produire, vérifier, livrer, suivre) et change les mots, les fichiers et les décisions.
+Le playbook « Développement » fourni avec Îlot suit ce principe sur six étapes : Plan, Design, Build, Test, Deploy, Maintain. C'est la base. Il s'inspire du playbook SDLC d'Anthropic, qui nomme `intent.md`, `spec.md`, `plan.md`, puis `verifier.md`, `REVIEW.md` et `triage.md` ; les fichiers des trois dernières étapes d'Îlot (`evals.md`, `release.md`, `incidents.md`) sont une adaptation. Pour un autre métier, pars plutôt du **modèle en sept cases** (voir plus bas) et change les mots, les fichiers et les décisions.
 
 ## Le format
 
@@ -40,12 +40,15 @@ prompt: …
 ## Contrôle
 décideur: La directrice de création
 verdicts: Validé, Validé avec réserves (suite), À corriger, Refusé
+voie: courte
+outils: context7 (lecture), figma-mcp-server (écriture), Régie publicitaire (engage de l’argent)
 fichiers: controle.md
 sortie: Chaque pièce est prête à partir.
 prompt: …
 
 ## Mise en ligne
 porte: aucune
+voie: courte
 fichiers: mise-en-ligne.md
 prompt: …
 ```
@@ -61,7 +64,9 @@ prompt: …
 | `prompt:` | Le prompt de l'étape | recommandé |
 | `décideur:` | La personne ou le rôle qui prend la décision de sortie | non |
 | `verdicts:` | Les verdicts possibles à la porte, séparés par des virgules | non |
-| `porte:` | `humaine` (par défaut) ou `aucune`, pour une étape sans décision | non |
+| `porte:` | `humaine` (par défaut) ou `aucune`, pour une étape sans décision (elle n’a pas de `sortie:`) | non |
+| `voie:` | `courte` : l’étape fait partie de la voie courte | non |
+| `outils:` | Les outils prévus à l’étape, séparés par des virgules, chacun avec une étiquette facultative entre parenthèses | non |
 
 ### La porte d'une étape
 
@@ -88,11 +93,27 @@ Deux conséquences :
 
 Après la dernière étape, « Nouveau cycle » ramène le projet à la première et augmente le numéro du cycle.
 
+## Le modèle en sept cases
+
+Le modèle que crée Îlot reprend le squelette commun aux métiers où une personne signe ce qui part : l’audit, le droit, la cybersécurité, l’administratif. Chaque case a son fichier, préfixé par le nom du playbook (`audit-cadrage.md`, `audit-preuves.md`…).
+
+| Case | Fichier | Ce qui s’y passe |
+| --- | --- | --- |
+| 1. Cadrer | le cadrage signé | Le problème, le résultat attendu, le périmètre et **les interdits**. Rien ne commence avant la signature |
+| 2. Réunir les preuves | le registre de preuves | Chaque source, sa date, ce qu’elle établit. L’agent n’invente aucune source |
+| 3. Produire | les brouillons | Le seul fichier où l’agent rédige |
+| 4. Décider | le journal des décisions | Les choix ouverts, tranchés par une personne et notés avec leur raison |
+| 5. Contrôler | le contrôle | Un verdict fermé par pièce : `verdicts: Conforme, À corriger, Arbitrage requis` |
+| 6. Approuver | la version approuvée | `décideur: La personne qui signe`. L’agent ne change rien lui-même : il dépose la version signée telle quelle, puis n’y écrit plus |
+| 7. Tirer les leçons | les apprentissages | Ce qu’il faut changer dans la méthode, et le cadrage du cycle suivant en brouillon. `porte: aucune` |
+
+Cadrer, Produire, Contrôler et Approuver portent `voie: courte` : un petit projet garde la signature et le contrôle, et saute le reste.
+
 ## Trois façons de créer le tien
 
 Dans **Réglages → Playbooks** :
 
-1. **Créer.** Donne un nom. Îlot écrit un modèle en six étapes et l'ouvre : il reste à le réécrire avec tes mots.
+1. **Créer.** Donne un nom. Îlot écrit le modèle en sept cases et l'ouvre : il reste à le réécrire avec tes mots.
 2. **L'écrire avec Claude.** Îlot copie un prompt. Colle-le dans Claude Code : il te pose ses questions une à la fois, propose les étapes, puis écrit le fichier au bon endroit.
 3. **À la main.** Tout fichier `.md` ajouté au dossier devient un playbook.
 

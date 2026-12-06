@@ -74,8 +74,24 @@ struct CardSheet: View {
           if card.stepIsProposed, card.playbook != nil { ProposedTag(text: "proposé d’après les fichiers du dossier") }
           Spacer(minLength: 0)
         }
-        if let playbook = state.playbook(card.playbook) {
-          StageStepper(playbook: playbook, step: card.step) { step in
+        if let full = state.playbook(card.playbook), card.offersLaneChoice(full) {
+          // Au début d’un cycle seulement : la voie se choisit avant de s’engager dans les étapes.
+          HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+            fieldLabel(PlaybookText.laneLabel)
+            Picker(PlaybookText.laneLabel, selection: Binding(get: { card.following(full).lane }, set: { lane in
+              state.actions?.setLane(root: card.root, lane: lane)
+            })) {
+              Text(PlaybookText.lane(.full)).tag(PlaybookLane.full)
+              Text(PlaybookText.lane(.short)).tag(PlaybookLane.short)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            Spacer(minLength: 0)
+          }
+        }
+        if let followed = state.followed(card) {
+          StageStepper(playbook: followed.playbook, step: followed.card.step) { step in
             save {
               $0.step = step
               $0.stepIsProposed = false
@@ -132,7 +148,11 @@ struct CardSheet: View {
 
   private func choosePlaybook(_ id: String?) {
     save {
-      if $0.playbook != id { $0.step = nil }
+      // Un autre playbook repart de zéro : sans étape, en voie complète.
+      if $0.playbook != id {
+        $0.step = nil
+        $0.lane = nil
+      }
       $0.playbook = id
       $0.stepIsProposed = false
     }
