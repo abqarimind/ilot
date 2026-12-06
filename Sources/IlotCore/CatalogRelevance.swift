@@ -65,6 +65,16 @@ public struct CatalogPick: Identifiable, Equatable, Sendable {
   public var reasons: [CatalogReason]
 
   public var id: String { entry.id }
+
+  /// La raison au pied d’une carte : sa place si elle en a une, sinon ce qui est déjà là.
+  public var footnote: CatalogReason? {
+    reasons.first { reason in
+      switch reason {
+      case .planned, .fitsStage, .fitsPlaybook, .everywhere: true
+      default: false
+      }
+    } ?? reasons.first { if case .present = $0 { true } else { false } }
+  }
 }
 
 /// Juge et range les outils du catalogue pour un projet.
@@ -103,7 +113,7 @@ public enum CatalogRelevance {
     if let presence = context.presence[entry.id] { reasons.append(.present(presence)) }
     if case .overlaps(let name) = verdict { reasons.append(.overlaps(name)) }
     if entry.status != .toTry { reasons.append(.status(entry.status)) }
-    if let line = entry.latestWhy, Playbook.slug(line.author).contains("a-valider") { reasons.append(.unverified) }
+    if let line = entry.latestWhy, CatalogReasonText.isUnverified(line) { reasons.append(.unverified) }
 
     return CatalogPick(entry: entry, fit: fit, verdict: verdict, effect: effect, reasons: reasons)
   }

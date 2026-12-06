@@ -10,6 +10,15 @@ public struct CatalogContextBar: Equatable, Sendable {
   public var model: String?
   /// « supposé » quand le modèle n’a pas été choisi.
   public var assumption: String?
+  /// Le nom du projet seul, à choisir dans un menu après `CatalogShelfText.projectLead`.
+  public var projectName: String?
+  /// Le nom du modèle seul, à choisir dans un menu après `CatalogShelfText.modelLead`.
+  public var modelName: String?
+
+  /// « (supposé) », posé après le nom du modèle.
+  public var assumptionNote: String? {
+    assumption.map { "(\($0))" }
+  }
 
   /// Les morceaux présents, dans l’ordre.
   public var parts: [String] {
@@ -17,9 +26,45 @@ public struct CatalogContextBar: Equatable, Sendable {
   }
 }
 
+/// Un morceau de phrase : du texte, ou le nom d’une fiche qui mène à elle.
+public enum CatalogTextPiece: Equatable, Sendable {
+  case text(String)
+  case entry(id: String, name: String)
+}
+
 /// Les titres et phrases des étagères du catalogue, en français soigné.
 public enum CatalogShelfText {
   public static let noProject = "Ouvre un projet pour des conseils à son étape"
+  public static let noProjectDetail = "Un projet suivi avec un playbook reçoit ici les outils de son étape en cours."
+  /// Le menu de projet quand aucun projet n’a de playbook.
+  public static let noProjectChoice = "Aucun projet"
+  /// Les mots qui amorcent les menus de la barre de contexte : « Pour La Ruche », « avec Modèle Texte 5.5 ».
+  public static let projectLead = "Pour"
+  public static let modelLead = "avec"
+  public static let projectMenu = "Projet regardé"
+  public static let modelMenu = "Modèle regardé"
+
+  public static let allCatalog = "Tout le catalogue"
+  /// Le bouton qui replie les outils dépliés d’une étagère.
+  public static let collapse = "Replier"
+
+  // MARK: Ta trousse
+
+  public static let kitInvite =
+    "Îlot peut lire les noms de tes skills, plugins et connecteurs, jamais leur contenu ni tes clés. Rien ne quitte ton Mac."
+  public static let readInstallation = "Lire mon installation"
+  public static let later = "Plus tard"
+  public static let unreadable = "Certaines listes n’ont pas pu être lues"
+  /// Une trousse vide, sans lecture de l’installation.
+  public static let kitEmpty = "Marque « Je l’ai » sur une fiche pour la retrouver ici."
+
+  // MARK: Fiche
+
+  public static let forYouHere = "Pour toi, ici"
+  public static let haveIt = "Je l’ai"
+  public static let notForMe = "Pas pour moi"
+  public static let haveItHelp = "Le ranger dans ta trousse"
+  public static let notForMeHelp = "Ne plus le voir dans les conseils"
 
   /// « Pour ce projet », « Ta trousse », le titre du playbook, « Partout ».
   public static func title(_ kind: CatalogShelf.Kind, playbooks: [Playbook]) -> String {
@@ -63,6 +108,17 @@ public enum CatalogShelfText {
     return "Déjà chez toi\u{202F}: " + list
   }
 
+  /// La même phrase que `alreadyHave`, en morceaux : chaque nom mène à sa fiche.
+  public static func alreadyHavePieces(_ items: [(id: String, name: String)]) -> [CatalogTextPiece] {
+    guard !items.isEmpty else { return [] }
+    var pieces: [CatalogTextPiece] = [.text("Déjà chez toi\u{202F}: ")]
+    for (index, item) in items.enumerated() {
+      if index > 0 { pieces.append(.text(index == items.count - 1 ? " et " : ", ")) }
+      pieces.append(.entry(id: item.id, name: item.name))
+    }
+    return pieces
+  }
+
   public static func contextBar(_ context: CatalogContext, playbooks: [Playbook]) -> CatalogContextBar {
     var place: String?
     if let playbook = context.playbook {
@@ -71,8 +127,9 @@ public enum CatalogShelfText {
         place = (place ?? "") + " › " + CatalogContext.stageTitle(stage, playbook: playbook, in: playbooks)
       }
     }
-    return CatalogContextBar(project: context.project.map { "Pour " + $0 }, place: place,
-                             model: context.model.map { "avec " + $0.name },
-                             assumption: context.model != nil && context.modelIsAssumed ? "supposé" : nil)
+    return CatalogContextBar(project: context.project.map { projectLead + " " + $0 }, place: place,
+                             model: context.model.map { modelLead + " " + $0.name },
+                             assumption: context.model != nil && context.modelIsAssumed ? "supposé" : nil,
+                             projectName: context.project, modelName: context.model?.name)
   }
 }

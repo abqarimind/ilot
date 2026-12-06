@@ -39,6 +39,24 @@ public enum CatalogReasonText {
     }
   }
 
+  /// La signature d’une carte : un avis encore à valider se signe de son auteur tel quel (« Claude (à valider) ») ; les
+  /// autres, « Selon Le Rouage, le 4 décembre 2026 ».
+  public static func signature(_ line: RelevanceLine) -> String {
+    isUnverified(line) ? line.author : CatalogText.signature(line)
+  }
+
+  /// Ce que VoiceOver lit d’une carte : « Pinceau, À considérer. Garde la charte. »
+  public static func cardLabel(_ pick: CatalogPick, model: CatalogModel?) -> String {
+    let head = pick.entry.name + ", " + verdict(pick.verdict, model: model)
+    guard let why = pick.entry.latestWhy?.why else { return head }
+    return head + ". " + why
+  }
+
+  /// L’avis est signé « à valider ».
+  static func isUnverified(_ line: RelevanceLine) -> Bool {
+    Playbook.slug(line.author).contains("a-valider")
+  }
+
   /// Jugé avec le modèle : « Renforcé par… », « Moins utile avec… » ; hérité : « Jugé avec Modèle Texte 5, pas encore
   /// avec Modèle Texte 5.5 ».
   private static func effectPhrase(_ effect: InheritedEffect, model: CatalogModel) -> String {

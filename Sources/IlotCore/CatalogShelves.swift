@@ -68,6 +68,16 @@ public enum CatalogShelves {
     return shelves
   }
 
+  /// Tant que la lecture de l’installation n’est pas acceptée, « Ta trousse » garde sa place, vide au besoin : juste
+  /// après « Pour ce projet », sinon en tête. Elle y porte l’invitation, ou le lien qui la relance.
+  public static func keepingKit(_ shelves: [CatalogShelf], readsEnvironment: Bool?) -> [CatalogShelf] {
+    guard readsEnvironment != true, !shelves.contains(where: { $0.kind == .kit }) else { return shelves }
+    var arranged = shelves
+    let index = arranged.first?.kind == .forProject ? 1 : 0
+    arranged.insert(CatalogShelf(kind: .kit, shown: [], hidden: [], alreadyHave: []), at: index)
+    return arranged
+  }
+
   /// Ce qui est déjà là va à part ; les `cap` premiers à considérer sont montrés ; le reste est replié.
   private static func split(_ kind: CatalogShelf.Kind, _ picks: [CatalogPick], cap: Int) -> CatalogShelf {
     let ordered = CatalogRelevance.ordered(picks)
