@@ -1,5 +1,5 @@
 # Développement
-source: https://claude.com/fr/resources/articles/the-ai-native-sdlc-playbook
+source: https://claude.com/fr/resources/articles/the-ai-native-sdlc-playbook (evals.md, release.md et incidents.md sont une adaptation d’Îlot)
 
 Chaque étape se termine par un fichier, que l’étape suivante lit, et par une décision prise par une personne. L’agent prépare, la personne décide.
 

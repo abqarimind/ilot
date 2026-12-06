@@ -4,7 +4,7 @@ Chaque fichier de ce dossier est une façon de mener un type de projet avec des 
 
 | Playbook | Pour quoi | Étapes | Source |
 | --- | --- | --- | --- |
-| [Développement](developpement.md) | Construire un logiciel. **La base**, installée d'office | Plan → Design → Build → Test → Deploy → Maintain | [Playbook SDLC AI-native d'Anthropic](https://claude.com/fr/resources/articles/the-ai-native-sdlc-playbook) |
+| [Développement](developpement.md) | Construire un logiciel. **La base**, installée d'office | Plan → Design → Build → Test → Deploy → Maintain | Inspiré du [playbook SDLC AI-native d'Anthropic](https://claude.com/fr/resources/articles/the-ai-native-sdlc-playbook) ; `evals.md`, `release.md` et `incidents.md` sont une adaptation d’Îlot |
 | [Marque](marque.md) | Créer une identité de marque | Diagnostic → Plateforme → Direction artistique → Identité verbale → Crash-test → Livraison | Brand OS · Le Rouage |
 | [Campagne](campagne.md) | Mener une campagne marketing | Brief → Concepts → Production → Contrôle qualité → Lancement → Data | Campaign OS · Le Rouage |
 | [Modèle](modele.md) | Point de départ pour écrire le tien | Cadrer → Concevoir → Produire → Vérifier → Livrer → Suivre | — |

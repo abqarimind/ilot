@@ -13,7 +13,7 @@ Chaque étape se termine par deux choses :
 1. **un fichier**, que l'étape suivante lit. C'est ce qui permet à un agent de reprendre le travail sans tout réexpliquer ;
 2. **une décision de sortie**, prise par une personne. L'agent prépare, la personne décide.
 
-Le playbook « Développement » fourni avec Îlot suit ce principe sur six étapes : Plan, Design, Build, Test, Deploy, Maintain. C'est la base. Pour un autre métier, garde la même logique (cadrer, concevoir, produire, vérifier, livrer, suivre) et change les mots, les fichiers et les décisions.
+Le playbook « Développement » fourni avec Îlot suit ce principe sur six étapes : Plan, Design, Build, Test, Deploy, Maintain. C'est la base. Il s'inspire du playbook SDLC d'Anthropic, qui nomme `intent.md`, `spec.md`, `plan.md`, puis `verifier.md`, `REVIEW.md` et `triage.md` ; les fichiers des trois dernières étapes d'Îlot (`evals.md`, `release.md`, `incidents.md`) sont une adaptation. Pour un autre métier, garde la même logique (cadrer, concevoir, produire, vérifier, livrer, suivre) et change les mots, les fichiers et les décisions.
 
 ## Le format
 
