@@ -18,9 +18,10 @@ struct CatalogShelfTextTests {
     func subtitle(_ kind: CatalogShelf.Kind, _ context: CatalogContext) -> String {
       CatalogShelfText.subtitle(kind, context: context, playbooks: fixturePlaybooks)
     }
-    #expect(subtitle(.forProject, context) == "Pour La Ruche, étape Design")
-    #expect(subtitle(.forProject, CatalogContext(project: "La Ruche", playbook: "developpement")) == "Pour La Ruche")
-    #expect(subtitle(.forProject, CatalogContext(playbook: "developpement", stage: "build")) == "Pour ce projet, étape Build")
+    // La barre de contexte nomme déjà le projet : la ligne dit comment les cartes sont rangées.
+    #expect(subtitle(.forProject, context) == "Du plus utile au moins utile à l’étape Design")
+    #expect(subtitle(.forProject, CatalogContext(project: "La Ruche", playbook: "developpement"))
+      == "Du plus utile au moins utile dans ce playbook")
     #expect(subtitle(.kit, context) == "Ce que tu as déjà, vu avec Modèle Texte 5.5")
     #expect(subtitle(.kit, CatalogContext()) == "Ce que tu as déjà")
     #expect(subtitle(.playbook("marque"), context) == "Conseillé à ses étapes")

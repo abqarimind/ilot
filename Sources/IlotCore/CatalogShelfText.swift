@@ -85,13 +85,12 @@ public enum CatalogShelfText {
     }
   }
 
-  /// La ligne sous le titre : « Pour La Ruche, étape Design », « Ce que tu as déjà, vu avec Modèle Texte 5.5 »…
+  /// La ligne sous le titre : « Du plus utile au moins utile à l’étape Design », « Ce que tu as déjà, vu avec Modèle Texte 5.5 »…
   public static func subtitle(_ kind: CatalogShelf.Kind, context: CatalogContext, playbooks: [Playbook]) -> String {
     switch kind {
     case .forProject:
-      let project = "Pour " + (context.project ?? "ce projet")
-      guard let stage = context.stage else { return project }
-      return project + ", étape " + CatalogContext.stageTitle(stage, playbook: context.playbook, in: playbooks)
+      guard let stage = context.stage else { return "Du plus utile au moins utile dans ce playbook" }
+      return "Du plus utile au moins utile à l’étape " + CatalogContext.stageTitle(stage, playbook: context.playbook, in: playbooks)
     case .kit:
       return "Ce que tu as déjà" + (context.model.map { ", vu avec \($0.name)" } ?? "")
     case .playbook:

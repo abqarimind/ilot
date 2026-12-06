@@ -72,7 +72,7 @@ public enum CatalogSymbol {
     case .skill: "wand.and.stars"
     case .connector: "point.3.connected.trianglepath.dotted"
     case .plugin: "puzzlepiece.extension"
-    case .software: "app"
+    case .software: "macwindow"
     case .playbook: "list.bullet.rectangle"
     }
   }
