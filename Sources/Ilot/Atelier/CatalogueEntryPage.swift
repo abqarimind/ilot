@@ -1,7 +1,7 @@
 import IlotCore
 import SwiftUI
 
-/// La fiche d’un outil : ce qu’il est en une ligne, puis l’avis courant (sa signature), ce qui reste à revoir, les
+/// La fiche d’un outil : ce qu’il est en une ligne, ce qu’il vaut pour toi ici (raisons et marques), puis l’avis courant (sa signature), ce qui reste à revoir, les
 /// avis passés et les détails. Le site ne s’ouvre que sur un clic.
 struct CatalogueEntryPage: View {
   let state: AtelierState
@@ -11,6 +11,7 @@ struct CatalogueEntryPage: View {
     PageScaffold {
       VStack(alignment: .leading, spacing: Space.xl) {
         header
+        CatalogueForYou(state: state, entry: entry)
         if let line = entry.currentRelevance { opinion(line) }
         pending
         history

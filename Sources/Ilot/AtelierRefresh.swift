@@ -122,6 +122,23 @@ nonisolated enum AtelierRefresh {
     CatalogLibrary(bundled: bundled, personal: personal).load()
   }
 
+  /// Les marques posées sur les fiches ; un fichier illisible est mis de côté.
+  @concurrent
+  static func loadMarks(from url: URL) async -> CatalogMarks {
+    CatalogMarks.load(from: url)
+  }
+
+  /// Ce qui est installé pour Claude, rapproché des fiches : des noms seulement, gardés en mémoire, jamais écrits ni
+  /// envoyés. `apps` : les applications déjà trouvées sur l’acteur principal.
+  @concurrent
+  static func loadInventory(_ roots: EnvironmentRoots, targets: [ToolMatcher.MatchTarget],
+                            apps: Set<String>) async -> InventoryLoad {
+    let inventory = EnvironmentReader.read(roots)
+    let matches = ToolMatcher.match(inventory, targets: targets, appInstalled: apps.contains)
+    return InventoryLoad(installed: ToolMatcher.installedLabels(matches), unreadable: !inventory.unreadable.isEmpty,
+                         model: inventory.model?.id)
+  }
+
   /// Où sont les fiches fournies : `ILOT_CATALOGUE` si la variable existe (`make run`, depuis le dépôt), sinon le
   /// dossier `Catalogue` copié dans l’app.
   static func bundledCatalog(environment: [String: String] = ProcessInfo.processInfo.environment) -> URL? {
@@ -134,6 +151,15 @@ nonisolated enum AtelierRefresh {
   static func prune(_ cache: AICache) async -> Int {
     cache.prune(now: Date())
   }
+}
+
+/// Ce que la lecture de l’installation donne au catalogue.
+nonisolated struct InventoryLoad: Sendable {
+  /// Identifiant de fiche → genre en mots (« skill », « plugin »…).
+  var installed: [String: String]
+  var unreadable: Bool
+  /// Le modèle vu en dernier, identifiant brut.
+  var model: String?
 }
 
 nonisolated struct Scan: Sendable {

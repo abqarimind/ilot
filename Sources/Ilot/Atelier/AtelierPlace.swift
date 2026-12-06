@@ -51,11 +51,12 @@ nonisolated enum CatalogRoute: Hashable {
 }
 
 extension AtelierState {
-  /// La pile de la page affichée a une page à refermer (‹, ⌘[).
+  /// La pile de la page affichée a une page à refermer (‹, ⌘[) ; dans le catalogue, la liste complète ramène aux
+  /// étagères.
   var canGoBack: Bool {
     switch place {
     case .guides?: !guidePath.isEmpty
-    case .catalogue?: !catalogPath.isEmpty
+    case .catalogue?: !catalogPath.isEmpty || catalogListing
     default: !projectPath.isEmpty
     }
   }
@@ -64,7 +65,7 @@ extension AtelierState {
   func goBack() {
     switch place {
     case .guides?: _ = guidePath.popLast()
-    case .catalogue?: _ = catalogPath.popLast()
+    case .catalogue?: if catalogPath.isEmpty { showShelves() } else { _ = catalogPath.popLast() }
     default: _ = projectPath.popLast()
     }
   }

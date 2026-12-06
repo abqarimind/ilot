@@ -15,6 +15,9 @@ final class AtelierController: AtelierActions {
   private let journal: ActivityLog
   private let ai: AtelierAIRequests
   private let settings: SettingsActions
+  private lazy var catalogue = CatalogActions(
+    state: state, files: files, savePreferences: { [weak self] in self?.settings.save($0) },
+    projectFolders: { [weak self] in self?.store.cards.map { URL(fileURLWithPath: $0.root, isDirectory: true) } ?? [] })
   private var store: ProjectStore
   private var discovered: [DiscoveredProject] = []
   private let rules = ProjectDiscovery.live
@@ -24,7 +27,6 @@ final class AtelierController: AtelierActions {
   private var ticker: Timer?
   private var active = false
   private var discoveryTask: Task<Void, Never>?
-  private var catalogTask: Task<Void, Never>?
   /// Numéro de la dernière relecture lancée : un résultat plus ancien est ignoré.
   private var generation = 0
   /// Numéro de la dernière observation du modèle : un rappel d’une observation plus ancienne est ignoré.
@@ -74,7 +76,7 @@ final class AtelierController: AtelierActions {
     active = true
     refresh()
     discover()
-    loadCatalog()
+    catalogue.load()
     ticker = Timer.scheduledTimer(withTimeInterval: Self.refreshInterval, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated { self?.scheduleRefresh() }
     }
@@ -93,32 +95,12 @@ final class AtelierController: AtelierActions {
     journalCache = JournalCache()
   }
 
-  /// La fenêtre passe devant : l’état des hooks et de l’ouverture à la connexion est relu, et les dossiers des projets
-  /// relus (l’étape de chaque playbook suit les fichiers produits entre-temps).
+  /// La fenêtre passe devant : l’état des hooks et de l’ouverture à la connexion est relu, les dossiers des projets
+  /// relus (l’étape de chaque playbook suit les fichiers produits entre-temps), le catalogue et l’installation aussi.
   func windowDidActivate() {
     settings.readStatus()
     discover()
-    loadCatalog()
-  }
-
-  /// Le catalogue relu hors de l’acteur principal (une fiche personnelle a pu être écrite entre-temps) ; l’état ne
-  /// change que si le contenu a changé.
-  private func loadCatalog() {
-    guard catalogTask == nil else { return }
-    let bundled = AtelierRefresh.bundledCatalog()
-    let personal = files.catalogue
-    catalogTask = Task { [weak self] in
-      let load = await AtelierRefresh.loadCatalog(bundled: bundled, personal: personal)
-      guard let self else { return }
-      self.catalogTask = nil
-      if load.catalog != self.state.catalog { self.state.catalog = load.catalog }
-      if load.rejected != self.state.catalogRejected {
-        self.state.catalogRejected = load.rejected
-        if !load.rejected.isEmpty {
-          log.error("Fiches du catalogue laissées de côté : \(load.rejected.joined(separator: ", "), privacy: .private)")
-        }
-      }
-    }
+    catalogue.load()
   }
 
   /// Client et agence ou client, proposés d’après le chemin et « Mes marques » pour chaque fiche que l’utilisateur n’a pas tranchée.
@@ -373,6 +355,10 @@ final class AtelierController: AtelierActions {
     guard url.scheme?.lowercased() == "https" else { return }
     NSWorkspace.shared.open(url)
   }
+
+  func mark(entry id: String, as mark: CatalogMark?) { catalogue.mark(entry: id, as: mark) }
+  func setCatalogModel(_ id: String?) { catalogue.setCatalogModel(id) }
+  func allowEnvironment(_ allowed: Bool) { catalogue.allowEnvironment(allowed) }
 
   func showSettings(_ pane: SettingsPane) {
     UserDefaults.standard.set(pane.rawValue, forKey: SettingsPage.paneKey)

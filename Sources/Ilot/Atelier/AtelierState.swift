@@ -42,6 +42,12 @@ protocol AtelierActions: AnyObject {
   func showSettings(_ pane: SettingsPane)
   /// Ouvre un lien du catalogue (site d’un outil, source d’un avis) dans le navigateur, sur un clic seulement.
   func openLink(_ url: URL)
+  /// Pose une marque sur une fiche du catalogue (« Je l’ai », « Pas pour moi »), ou l’efface avec `nil`.
+  func mark(entry id: String, as mark: CatalogMark?)
+  /// Le modèle à travers lequel regarder le catalogue ; `nil` : le modèle vu en dernier, sinon le plus récent.
+  func setCatalogModel(_ id: String?)
+  /// Accepte ou non qu’Îlot lise les noms de ce qui est installé pour Claude ; accepté, la lecture part aussitôt.
+  func allowEnvironment(_ allowed: Bool)
 }
 
 /// Liste ou anneaux des cycles, dans « Projets ».
@@ -181,6 +187,18 @@ enum LoginState: Equatable {
   var catalogQuery = CatalogQuery()
   /// Fiches et modèles ouverts depuis le catalogue (pile de navigation, comme les fiches de projet).
   var catalogPath: [CatalogRoute] = []
+  /// Marques posées sur les fiches (« Je l’ai », « Pas pour moi »), lues avec le catalogue.
+  var catalogMarks = CatalogMarks()
+  /// Ce qu’Îlot a vu installé, par fiche (le genre en mots). En mémoire seulement, vide sans lecture acceptée.
+  var inventoryMatches: [String: String] = [:]
+  /// Des listes de l’installation existent mais n’ont pas pu être lues.
+  var inventoryUnreadable = false
+  /// Le modèle vu en dernier dans l’installation (identifiant brut), en mémoire seulement.
+  var detectedModel: String?
+  /// Le projet choisi dans la barre de contexte du catalogue ; `nil` : la fiche ouverte, sinon le plus récemment actif.
+  var catalogProjectID: String?
+  /// « Tout le catalogue » : la liste complète à la place des étagères.
+  var catalogShowsAll = false
   /// ⌘F : chaque demande place le curseur dans la recherche de la page affichée (projets ou catalogue).
   var searchRequests = 0
   /// Barre latérale masquée (bouton de la barre latérale, ⌃⌘S).
