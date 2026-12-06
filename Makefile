@@ -15,7 +15,7 @@ playbooks:
 	ILOT_WRITE_GALLERY=1 swift test $(TESTFLAGS) --filter PlaybookGallery
 
 run: build
-	.build/debug/Ilot
+	ILOT_CATALOGUE=$(CURDIR)/Catalogue .build/debug/Ilot
 
 app:
 	swift build -c release
@@ -23,6 +23,8 @@ app:
 	cp .build/release/Ilot $(APP)/Contents/MacOS/Ilot
 	cp Resources/Info.plist $(APP)/Contents/Info.plist
 	cp Resources/AppIcon.icns $(APP)/Contents/Resources/AppIcon.icns
+	# Les fiches du catalogue voyagent dans l'app : aucune lecture réseau.
+	cp -R Catalogue $(APP)/Contents/Resources/Catalogue
 	codesign --force --sign - $(APP)
 
 install: app
