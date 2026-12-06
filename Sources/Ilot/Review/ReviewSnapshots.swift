@@ -77,6 +77,16 @@ enum ReviewSnapshots {
     case catalogueSearch = "catalogue-recherche"
     case catalogueEntry = "catalogue-fiche"
     case catalogueModel = "catalogue-modele"
+    /// La Ruche à l’étape Build, un modèle choisi, une marque « Je l’ai », un doublon et des outils repliés.
+    case catalogueShelf = "catalogue-etagere"
+    /// Aucun projet suivi n’a de playbook ; la lecture de l’installation remise à plus tard.
+    case catalogueNoProject = "catalogue-sans-projet"
+    /// Une fiche et son bloc « Pour toi, ici », marquée « Je l’ai ».
+    case catalogueCard = "catalogue-carte"
+    /// Ta trousse d’après un inventaire inventé : une fiche dont le modèle n’a plus besoin, des listes illisibles.
+    case catalogueKit = "catalogue-trousse"
+    /// La lecture de l’installation pas encore demandée.
+    case catalogueInvite = "catalogue-invitation"
   }
 
   static func run(into folder: String) -> Never {
@@ -139,7 +149,8 @@ enum ReviewSnapshots {
     let hosting = NSHostingController(rootView: root)
     hosting.sizingOptions = []
     let size = scene == .settings ? AtelierWindow.settingsSize
-      : [.todayCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact, .catalogueCompact].contains(scene)
+      : [.todayCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact, .catalogueCompact,
+         .catalogueNoProject].contains(scene)
         ? NSSize(width: 900, height: 600)
       : NSSize(width: 1180, height: 760)
     // Comme `AtelierWindow` : fenêtre vide d’abord, contrôleur ensuite (voir CLAUDE.md, pièges).
@@ -202,8 +213,7 @@ enum ReviewSnapshots {
     let fixtures = ReviewFixtures.self
     let state = AtelierState(now: fixtures.now, plannedEnd: fixtures.now.addingTimeInterval(3600), defaults: defaults)
     state.apply(fixtures.inputs(busy: scene != .todayEmpty, running: scene != .todayWaiting,
-                                waiting: scene != .todayCalm,
-                                cards: scene == .detailTools ? fixtures.cardsAtPrint : fixtures.cards))
+                                waiting: scene != .todayCalm, cards: cards(scene)))
     state.appNames = fixtures.appNames
     state.hooks = .installed
     state.login = .enabled
@@ -247,14 +257,42 @@ enum ReviewSnapshots {
     case .catalogue, .catalogueCompact: state.open(catalog: nil)
     case .catalogueLens:
       state.open(catalog: nil)
-      state.catalogQuery.lens = "modele-texte-x"
+      state.preferences.catalogModel = fixtures.catalogModel
+      state.catalogShowsAll = true
     case .catalogueSearch:
       state.open(catalog: nil)
       state.catalogQuery.text = "aquarelle"
     case .catalogueEntry: state.open(catalog: .entry("ardoise-mcp"))
     case .catalogueModel: state.open(catalog: .model("modele-texte-x"))
+    case .catalogueShelf, .catalogueCard, .catalogueKit:
+      state.open(catalog: scene == .catalogueCard ? .entry("pinceau") : nil)
+      // La trousse se regarde depuis Herbier, au déploiement : rien n’y est conseillé, elle vient juste dessous.
+      state.catalogProjectID = scene == .catalogueKit ? fixtures.herbier : fixtures.ruche
+      state.preferences.catalogModel = fixtures.catalogModel
+      state.preferences.readsEnvironment = true
+      state.catalogMarks = fixtures.catalogMarks
+      state.inventoryMatches = scene == .catalogueKit ? fixtures.inventory : ["ardoise-mcp": "serveur MCP"]
+      state.inventoryUnreadable = scene == .catalogueKit
+    case .catalogueNoProject, .catalogueInvite:
+      state.open(catalog: nil)
+      state.preferences.readsEnvironment = scene == .catalogueNoProject ? false : nil
+      state.catalogMarks = fixtures.catalogMarks
     }
     return state
+  }
+
+  /// Les fiches de la scène : la revue Lune à l’impression pour ses outils ; aucun playbook sans projet à conseiller.
+  private static func cards(_ scene: Scene) -> [ProjectCard] {
+    switch scene {
+    case .detailTools: ReviewFixtures.cardsAtPrint
+    case .catalogueNoProject: ReviewFixtures.cards.map { card in
+      var bare = card
+      bare.playbook = nil
+      bare.step = nil
+      return bare
+    }
+    default: ReviewFixtures.cards
+    }
   }
 }
 #endif
