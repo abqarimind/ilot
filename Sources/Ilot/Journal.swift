@@ -29,6 +29,15 @@ final class Journal {
     }
   }
 
+  /// Une décision à la porte d’une étape.
+  func record(gate decision: GateDecision, root: String) {
+    do {
+      try hooks.recordApp(GateRecord.record(decision, root: root))
+    } catch {
+      report(error)
+    }
+  }
+
   func records(in interval: DateInterval) -> [ActivityRecord] {
     hooks.log.records(in: interval)
   }

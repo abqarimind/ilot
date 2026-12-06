@@ -46,6 +46,12 @@ enum ReviewSnapshots {
     case projectsArchived = "projets-archives"
     case detail = "fiche"
     case detailCompact = "fiche-min"
+    /// Une étape qui nomme son décideur et ses verdicts (playbook inventé).
+    case detailVerdicts = "fiche-verdicts"
+    /// Le même playbook, après un verdict « À corriger » d’hier.
+    case detailToFix = "fiche-a-corriger"
+    /// Le même playbook en voie courte, à une étape qui prévoit ses outils.
+    case detailTools = "fiche-outils"
     /// La fiche, panneau fermé.
     case detailBare = "fiche-sans-panneau"
     /// Le panneau fermé après l’ouverture, comme d’un clic sur son bouton.
@@ -63,6 +69,24 @@ enum ReviewSnapshots {
     case guideProjects = "guide-projects"
     case guideWriting = "guide-writing"
     case guidePlaybooksCompact = "guide-playbooks-min"
+    case catalogue = "catalogue"
+    case catalogueCompact = "catalogue-min"
+    /// Un modèle choisi dans « Vu avec ».
+    case catalogueLens = "catalogue-vu-avec"
+    /// Un texte cherché sans résultat.
+    case catalogueSearch = "catalogue-recherche"
+    case catalogueEntry = "catalogue-fiche"
+    case catalogueModel = "catalogue-modele"
+    /// La Ruche à l’étape Build, un modèle choisi, une marque « Je l’ai », un doublon et des outils repliés.
+    case catalogueShelf = "catalogue-etagere"
+    /// Aucun projet suivi n’a de playbook ; la lecture de l’installation remise à plus tard.
+    case catalogueNoProject = "catalogue-sans-projet"
+    /// Une fiche et son bloc « Pour toi, ici », marquée « Je l’ai ».
+    case catalogueCard = "catalogue-carte"
+    /// Ta trousse d’après un inventaire inventé : une fiche dont le modèle n’a plus besoin, des listes illisibles.
+    case catalogueKit = "catalogue-trousse"
+    /// La lecture de l’installation pas encore demandée.
+    case catalogueInvite = "catalogue-invitation"
   }
 
   static func run(into folder: String) -> Never {
@@ -125,7 +149,8 @@ enum ReviewSnapshots {
     let hosting = NSHostingController(rootView: root)
     hosting.sizingOptions = []
     let size = scene == .settings ? AtelierWindow.settingsSize
-      : [.todayCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact].contains(scene)
+      : [.todayCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact, .catalogueCompact,
+         .catalogueNoProject].contains(scene)
         ? NSSize(width: 900, height: 600)
       : NSSize(width: 1180, height: 760)
     // Comme `AtelierWindow` : fenêtre vide d’abord, contrôleur ensuite (voir CLAUDE.md, pièges).
@@ -188,10 +213,12 @@ enum ReviewSnapshots {
     let fixtures = ReviewFixtures.self
     let state = AtelierState(now: fixtures.now, plannedEnd: fixtures.now.addingTimeInterval(3600), defaults: defaults)
     state.apply(fixtures.inputs(busy: scene != .todayEmpty, running: scene != .todayWaiting,
-                                waiting: scene != .todayCalm))
+                                waiting: scene != .todayCalm, cards: cards(scene)))
     state.appNames = fixtures.appNames
     state.hooks = .installed
     state.login = .enabled
+    state.catalog = fixtures.catalog
+    state.playbooks = Playbook.defaults + [fixtures.edition]
     switch scene {
     case .today:
       state.dayReview = .ready(fixtures.dayReview, at: fixtures.now.addingTimeInterval(-600))
@@ -212,6 +239,9 @@ enum ReviewSnapshots {
       state.place = .projects
       state.projectPath = [fixtures.ruche]
       state.projectReviews[fixtures.ruche] = .ready(fixtures.projectReview, at: fixtures.now.addingTimeInterval(-1200))
+    case .detailVerdicts, .detailToFix, .detailTools:
+      state.place = .projects
+      state.projectPath = [scene == .detailToFix ? fixtures.sel : fixtures.lune]
     case .week:
       state.place = .week
     case .weekPast:
@@ -224,8 +254,45 @@ enum ReviewSnapshots {
     case .guidePlaybooks, .guidePlaybooksCompact: state.open(guide: .playbooks)
     case .guideProjects: state.open(guide: .projects)
     case .guideWriting: state.open(guide: .writing)
+    case .catalogue, .catalogueCompact: state.open(catalog: nil)
+    case .catalogueLens:
+      state.open(catalog: nil)
+      state.preferences.catalogModel = fixtures.catalogModel
+      state.catalogShowsAll = true
+    case .catalogueSearch:
+      state.open(catalog: nil)
+      state.catalogQuery.text = "aquarelle"
+    case .catalogueEntry: state.open(catalog: .entry("ardoise-mcp"))
+    case .catalogueModel: state.open(catalog: .model("modele-texte-x"))
+    case .catalogueShelf, .catalogueCard, .catalogueKit:
+      state.open(catalog: scene == .catalogueCard ? .entry("pinceau") : nil)
+      // La trousse se regarde depuis Herbier, au déploiement : rien n’y est conseillé, elle vient juste dessous.
+      state.catalogProjectID = scene == .catalogueKit ? fixtures.herbier : fixtures.ruche
+      state.preferences.catalogModel = fixtures.catalogModel
+      state.preferences.readsEnvironment = true
+      state.catalogMarks = fixtures.catalogMarks
+      state.inventoryMatches = scene == .catalogueKit ? fixtures.inventory : ["ardoise-mcp": "serveur MCP"]
+      state.inventoryUnreadable = scene == .catalogueKit
+    case .catalogueNoProject, .catalogueInvite:
+      state.open(catalog: nil)
+      state.preferences.readsEnvironment = scene == .catalogueNoProject ? false : nil
+      state.catalogMarks = fixtures.catalogMarks
     }
     return state
+  }
+
+  /// Les fiches de la scène : la revue Lune à l’impression pour ses outils ; aucun playbook sans projet à conseiller.
+  private static func cards(_ scene: Scene) -> [ProjectCard] {
+    switch scene {
+    case .detailTools: ReviewFixtures.cardsAtPrint
+    case .catalogueNoProject: ReviewFixtures.cards.map { card in
+      var bare = card
+      bare.playbook = nil
+      bare.step = nil
+      return bare
+    }
+    default: ReviewFixtures.cards
+    }
   }
 }
 #endif

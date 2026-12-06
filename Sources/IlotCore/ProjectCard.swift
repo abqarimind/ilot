@@ -79,12 +79,16 @@ public struct ProjectCard: Codable, Equatable, Sendable, Identifiable {
   public var intent: String?
   /// Fichier d’où l’intention a été proposée ; `nil` une fois que l’utilisateur l’a réécrite.
   public var intentSource: String?
+  /// La dernière décision prise à une porte (voir `decide`).
+  public var lastDecision: GateDecision?
+  /// La voie suivie dans le playbook ; absente, la voie complète (voir `following`).
+  public var lane: PlaybookLane?
 
   public var id: String { root }
 
   public init(root: String, name: String, client: String?, clientIsProposed: Bool = true, nature: ProjectNature? = nil,
               playbook: String? = nil, step: String? = nil, stepIsProposed: Bool = true, cycle: Int = 1, audience: ProjectAudience? = nil, audienceIsProposed: Bool = true, milestones: [Milestone] = [], archived: Bool = false, intent: String? = nil,
-              intentSource: String? = nil) {
+              intentSource: String? = nil, lastDecision: GateDecision? = nil, lane: PlaybookLane? = nil) {
     self.root = root
     self.name = name
     self.client = client
@@ -100,6 +104,8 @@ public struct ProjectCard: Codable, Equatable, Sendable, Identifiable {
     self.archived = archived
     self.intent = intent
     self.intentSource = intentSource
+    self.lastDecision = lastDecision
+    self.lane = lane
   }
 
   /// Le client choisi par l’utilisateur (même identique à la proposition) : il n’est plus une proposition.
@@ -142,11 +148,15 @@ public struct ProjectCard: Codable, Equatable, Sendable, Identifiable {
     archived = (try? container.decodeIfPresent(Bool.self, forKey: .archived)) ?? false
     intent = try container.decodeIfPresent(String.self, forKey: .intent)
     intentSource = try container.decodeIfPresent(String.self, forKey: .intentSource)
+    // Fiche d’avant les verdicts, ou décision illisible : aucune décision gardée.
+    lastDecision = try? container.decodeIfPresent(GateDecision.self, forKey: .lastDecision)
+    // Fiche d’avant la voie courte, ou voie inconnue : la voie complète.
+    lane = try? container.decodeIfPresent(PlaybookLane.self, forKey: .lane)
   }
 }
 
 public extension ProjectCard {
-  /// « Porte franchie » : l’étape suivante ; après la dernière, un nouveau cycle repart de la première. Sans étape
+  /// « Porte franchie » (ou tout verdict qui avance, voir `decide`) : l’étape suivante ; après la dernière, un nouveau cycle repart de la première. Sans étape
   /// posée, la première. Le choix devient celui de l’utilisateur.
   mutating func pass(gateOf playbook: Playbook) {
     guard let first = playbook.stages.first else { return }

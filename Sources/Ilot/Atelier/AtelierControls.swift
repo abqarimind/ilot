@@ -127,3 +127,49 @@ struct StageStepper: View {
     return index < current ? Tone.work : Tone.track
   }
 }
+
+/// Une balise cliquable : capsule neutre, contour `.primary` quand elle est choisie. Un clic la bascule.
+struct TagChip: View {
+  let title: String
+  var selected = false
+  let action: () -> Void
+  @State private var hovering = false
+
+  var body: some View {
+    Button(action: action) {
+      Text(title)
+        .font(Typo.legend)
+        .foregroundStyle(Tone.primary)
+        .lineLimit(1)
+        .padding(.horizontal, Space.s)
+        .padding(.vertical, Space.xs)
+        // Au moins 20 pt de haut : la cible minimale d’une commande faite main (DESIGN_SPEC.md § 4).
+        .frame(minHeight: 20)
+        .background(Capsule().fill(hovering && !selected ? Tone.panel : Tone.track))
+        .overlay {
+          if selected { Capsule().strokeBorder(Tone.primary, lineWidth: 1) }
+        }
+        .contentShape(Capsule())
+    }
+    .buttonStyle(CardPressStyle())
+    .onHover { hovering = $0 }
+    .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+}
+
+/// Une puce comme `TagChip`, mais qui ne mène nulle part : un outil prévu par le playbook qui n’a pas de fiche au
+/// catalogue. Sans survol ni geste.
+struct StaticChip: View {
+  let title: String
+
+  var body: some View {
+    Text(title)
+      .font(Typo.legend)
+      .foregroundStyle(Tone.primary)
+      .lineLimit(1)
+      .padding(.horizontal, Space.s)
+      .padding(.vertical, Space.xs)
+      .frame(minHeight: 20)
+      .background(Capsule().fill(Tone.track))
+  }
+}

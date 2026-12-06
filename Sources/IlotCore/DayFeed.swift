@@ -11,6 +11,8 @@ public struct FeedEvent: Equatable, Sendable, Identifiable {
     case limit
     case seanceStart(until: Date?)
     case seanceEnd
+    /// Une décision à la porte d’une étape (le projet est dans `project`).
+    case gate(verdict: String, advanced: Bool)
   }
 
   public var at: Date
@@ -34,8 +36,9 @@ public struct FeedEvent: Equatable, Sendable, Identifiable {
     case .limit: "l"
     case .seanceStart: "s"
     case .seanceEnd: "e"
+    case .gate: "g"
     }
-    return ActivityRecord.timestamp(at) + tag + (session ?? "")
+    return ActivityRecord.timestamp(at) + tag + (session ?? project ?? "")
   }
 }
 
@@ -79,6 +82,12 @@ public enum DayFeed {
       case .seanceEnd:
         guard inPeriod(record.at) else { continue }
         events.append(FeedEvent(at: record.at, project: nil, session: nil, kind: .seanceEnd))
+        continue
+      case .gate:
+        // Le motif reste sur la fiche : le fil ne dit que le verdict et le projet.
+        guard inPeriod(record.at), let decision = GateRecord.decision(record) else { continue }
+        events.append(FeedEvent(at: record.at, project: record.cwd.map(projectKey), session: nil,
+                                kind: .gate(verdict: decision.verdict, advanced: decision.advanced)))
         continue
       case .front, .resume, .snooze, .look, .sleep, .wake:
         continue

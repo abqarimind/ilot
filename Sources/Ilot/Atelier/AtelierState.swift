@@ -14,6 +14,11 @@ protocol AtelierActions: AnyObject {
   func save(_ card: ProjectCard)
   /// Modifie la fiche enregistrée (la plus récente, pas une copie affichée) ; `change` dit si elle a changé.
   func edit(_ root: String, _ change: (inout ProjectCard) -> Bool)
+  /// Décide à la porte de l’étape en cours du projet : la fiche avance ou garde son étape, la décision est notée sur
+  /// la fiche et dans le journal. Le motif ne quitte pas le Mac.
+  func decide(root: String, verdict: Verdict, reason: String?)
+  /// Choisit la voie du projet dans son playbook (complète ou courte) ; l’étape est ramenée dans la voie.
+  func setLane(root: String, lane: PlaybookLane)
   func openDesktopSession(_ session: DesktopSession)
   func revealFolder(_ path: String)
   func savePreferences(_ preferences: Preferences)
@@ -35,38 +40,14 @@ protocol AtelierActions: AnyObject {
   func showGuide(_ id: GuideID?)
   /// Ouvre la fenêtre « Réglages » sur un volet.
   func showSettings(_ pane: SettingsPane)
-}
-
-/// Où l’on est dans la barre latérale : une page, ou les projets d’un client (sa clé, voir `ProjectPaths.clientKey`).
-enum AtelierPlace: Hashable {
-  case today
-  case projects
-  case client(String)
-  case week
-  case guides
-
-  var title: String {
-    switch self {
-    case .today: "Aujourd’hui"
-    case .projects: "Projets"
-    case .client: "Client"
-    case .week: "Semaine"
-    case .guides: "Guides"
-    }
-  }
-
-  var symbol: String {
-    switch self {
-    case .today: "sun.max"
-    case .projects: "square.grid.2x2"
-    case .client: "folder"
-    case .week: "chart.bar.xaxis"
-    case .guides: "text.book.closed"
-    }
-  }
-
-  /// Pages de la barre latérale, dans l’ordre des raccourcis ⌘1 à ⌘3.
-  static let pages: [AtelierPlace] = [.today, .projects, .week]
+  /// Ouvre un lien du catalogue (site d’un outil, source d’un avis) dans le navigateur, sur un clic seulement.
+  func openLink(_ url: URL)
+  /// Pose une marque sur une fiche du catalogue (« Je l’ai », « Pas pour moi »), ou l’efface avec `nil`.
+  func mark(entry id: String, as mark: CatalogMark?)
+  /// Le modèle à travers lequel regarder le catalogue ; `nil` : le modèle vu en dernier, sinon le plus récent.
+  func setCatalogModel(_ id: String?)
+  /// Accepte ou non qu’Îlot lise les noms de ce qui est installé pour Claude ; accepté, la lecture part aussitôt.
+  func allowEnvironment(_ allowed: Bool)
 }
 
 /// Liste ou anneaux des cycles, dans « Projets ».
@@ -198,7 +179,24 @@ enum LoginState: Equatable {
   var guidePath: [GuideID] = []
   /// Recherche de la barre d’outils sur la liste des projets.
   var projectQuery = ""
-  /// ⌘F : chaque demande place le curseur dans la recherche.
+  /// Le catalogue des outils, lu au démarrage et quand la fenêtre redevient active ; ses fichiers laissés de côté.
+  var catalog = Catalog(entries: [], models: [])
+  var catalogRejected: [String] = []
+  /// Texte et filtres de la liste complète du catalogue (le regard est le modèle choisi, dans les préférences).
+  var catalogQuery = CatalogQuery()
+  /// Fiches et modèles ouverts depuis le catalogue (pile de navigation), et les marques posées sur les fiches.
+  var catalogPath: [CatalogRoute] = []
+  var catalogMarks = CatalogMarks()
+  /// L’installation, en mémoire seulement et vide sans lecture acceptée : ce qu’Îlot a vu par fiche (le genre en mots),
+  /// des listes illisibles, le modèle vu en dernier (identifiant brut).
+  var inventoryMatches: [String: String] = [:]
+  var inventoryUnreadable = false
+  var detectedModel: String?
+  /// Le projet choisi dans la barre de contexte du catalogue (`nil` : la fiche ouverte, sinon le plus récemment actif),
+  /// et « Tout le catalogue » : la liste complète à la place des étagères.
+  var catalogProjectID: String?
+  var catalogShowsAll = false
+  /// ⌘F : chaque demande place le curseur dans la recherche de la page affichée (projets ou catalogue).
   var searchRequests = 0
   /// Barre latérale masquée (bouton de la barre latérale, ⌃⌘S).
   var sidebarCollapsed = false
@@ -270,10 +268,16 @@ enum LoginState: Equatable {
     return playbooks.first { $0.id == id }
   }
 
+  /// Ce que suit la fiche : son playbook réduit à sa voie, et son étape ramenée dans la voie. Le seul endroit où l’app
+  /// obtient « le playbook de cette fiche » : l’anneau, la porte, les décisions et le prompt partent de là.
+  func followed(_ card: ProjectCard) -> FollowedPlaybook? {
+    playbook(card.playbook).map(card.following)
+  }
+
   /// « Design », ou « Marque » sans étape posée ; `nil` sans playbook.
   func stepLabel(_ card: ProjectCard) -> String? {
-    guard let playbook = playbook(card.playbook) else { return nil }
-    return playbook.stage(card.step)?.title ?? playbook.title
+    guard let followed = followed(card) else { return nil }
+    return followed.stage?.title ?? followed.playbook.title
   }
 
   /// Le projet est-il du côté choisi (Agence ou Clients) ? Sans réponse encore, côté clients.

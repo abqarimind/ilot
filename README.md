@@ -100,6 +100,7 @@ L'app est signée localement (« ad hoc »), sans compte développeur Apple. mac
 | La liste des sessions de Claude Desktop | `~/Library/Application Support/Claude/` | Lecture seule, pour retrouver tes projets |
 | Les dossiers de tes projets | là où ils sont | Lecture seule : les noms de fichiers (étape du playbook) et le début de `intent.md`, `CLAUDE.md` ou `README.md` (intention proposée) |
 | L'app au premier plan | macOS | Son identifiant seulement, pour reconnaître la dérive. Rien de ce qu'elle affiche |
+| Ce qui est installé pour Claude | `~/.claude`, `~/.claude.json`, `.claude` de tes projets | Seulement si tu l'acceptes dans le Catalogue : les **noms** de tes skills, plugins et connecteurs, pour savoir ce que tu as déjà. Jamais leur contenu ni tes clés ; gardés en mémoire, rien ne quitte ton Mac |
 
 **Les résumés passent par ton Claude Code.** Pour écrire « Objectif, Fait, Ensuite », « Faire le point » et « Où on en est », Îlot lance la commande `claude` de ton Mac avec le modèle Haiku, et lui donne un extrait de la session : tes dernières demandes et la dernière réponse de l'agent. Cet extrait part donc chez Anthropic, par ton propre compte, comme tout ce que tu fais dans Claude Code. Sans la commande `claude`, Îlot affiche un résumé plus simple, fait sur place.
 

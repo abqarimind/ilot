@@ -115,11 +115,51 @@ nonisolated enum AtelierRefresh {
     return Scan(discovered: discovered, intents: intents, resolutions: resolver.resolutions, steps: steps)
   }
 
+  /// Le catalogue : les fiches fournies avec Îlot, puis les fiches personnelles. Lecture seule, jamais sur l’acteur
+  /// principal.
+  @concurrent
+  static func loadCatalog(bundled: URL?, personal: URL) async -> CatalogLoad {
+    CatalogLibrary(bundled: bundled, personal: personal).load()
+  }
+
+  /// Les marques posées sur les fiches ; un fichier illisible est mis de côté.
+  @concurrent
+  static func loadMarks(from url: URL) async -> CatalogMarks {
+    CatalogMarks.load(from: url)
+  }
+
+  /// Ce qui est installé pour Claude, rapproché des fiches : des noms seulement, gardés en mémoire, jamais écrits ni
+  /// envoyés. `apps` : les applications déjà trouvées sur l’acteur principal.
+  @concurrent
+  static func loadInventory(_ roots: EnvironmentRoots, targets: [ToolMatcher.MatchTarget],
+                            apps: Set<String>) async -> InventoryLoad {
+    let inventory = EnvironmentReader.read(roots)
+    let matches = ToolMatcher.match(inventory, targets: targets, appInstalled: apps.contains)
+    return InventoryLoad(installed: ToolMatcher.installedLabels(matches), unreadable: !inventory.unreadable.isEmpty,
+                         model: inventory.model?.id)
+  }
+
+  /// Où sont les fiches fournies : `ILOT_CATALOGUE` si la variable existe (`make run`, depuis le dépôt), sinon le
+  /// dossier `Catalogue` copié dans l’app.
+  static func bundledCatalog(environment: [String: String] = ProcessInfo.processInfo.environment) -> URL? {
+    if let path = environment["ILOT_CATALOGUE"], !path.isEmpty { return URL(fileURLWithPath: path, isDirectory: true) }
+    return Bundle.main.resourceURL?.appendingPathComponent("Catalogue", isDirectory: true)
+  }
+
   /// Réponses de l’IA de plus de 30 jours effacées ; renvoie leur nombre.
   @concurrent
   static func prune(_ cache: AICache) async -> Int {
     cache.prune(now: Date())
   }
+}
+
+/// Ce que la lecture de l’installation donne au catalogue.
+nonisolated struct InventoryLoad: Sendable {
+  /// Identifiant de fiche → genre en mots (« skill », « plugin »…).
+  var installed: [String: String]
+  var unreadable: Bool
+  /// Le modèle vu en dernier, identifiant brut.
+  var model: String?
 }
 
 nonisolated struct Scan: Sendable {

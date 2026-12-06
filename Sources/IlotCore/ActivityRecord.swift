@@ -43,12 +43,14 @@ public struct ActivityRecord: Equatable, Sendable {
     case sleep
     /// Fin de la veille (ou lancement de l’app : le Mac est éveillé).
     case wake
+    /// Une décision à la porte d’une étape (`cwd` : racine du projet ; `t` : motif ; `x` : voir `GateRecord`).
+    case gate
 
     /// Vient des hooks de Claude Code (sinon, de l’app).
     public var isHook: Bool {
       switch self {
       case .prompt, .stop, .permission, .question, .idle, .limit, .end, .work, .reset: true
-      case .front, .seanceStart, .seanceEnd, .resume, .snooze, .look, .sleep, .wake: false
+      case .front, .seanceStart, .seanceEnd, .resume, .snooze, .look, .sleep, .wake, .gate: false
       }
     }
   }

@@ -15,6 +15,9 @@ final class AtelierController: AtelierActions {
   private let journal: ActivityLog
   private let ai: AtelierAIRequests
   private let settings: SettingsActions
+  private lazy var catalogue = CatalogActions(
+    state: state, files: files, savePreferences: { [weak self] in self?.settings.save($0) },
+    projectFolders: { [weak self] in self?.store.cards.map { URL(fileURLWithPath: $0.root, isDirectory: true) } ?? [] })
   private var store: ProjectStore
   private var discovered: [DiscoveredProject] = []
   private let rules = ProjectDiscovery.live
@@ -73,6 +76,7 @@ final class AtelierController: AtelierActions {
     active = true
     refresh()
     discover()
+    catalogue.load()
     ticker = Timer.scheduledTimer(withTimeInterval: Self.refreshInterval, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated { self?.scheduleRefresh() }
     }
@@ -91,11 +95,12 @@ final class AtelierController: AtelierActions {
     journalCache = JournalCache()
   }
 
-  /// La fenêtre passe devant : l’état des hooks et de l’ouverture à la connexion est relu, et les dossiers des projets
-  /// relus (l’étape de chaque playbook suit les fichiers produits entre-temps).
+  /// La fenêtre passe devant : l’état des hooks et de l’ouverture à la connexion est relu, les dossiers des projets
+  /// relus (l’étape de chaque playbook suit les fichiers produits entre-temps), le catalogue et l’installation aussi.
   func windowDidActivate() {
     settings.readStatus()
     discover()
+    catalogue.load()
   }
 
   /// Client et agence ou client, proposés d’après le chemin et « Mes marques » pour chaque fiche que l’utilisateur n’a pas tranchée.
@@ -277,6 +282,21 @@ final class AtelierController: AtelierActions {
     save(card)
   }
 
+  func decide(root: String, verdict: Verdict, reason: String?) {
+    guard let stored = store.card(root), let followed = state.followed(stored) else { return }
+    // La décision part de l’étape telle que la voie la voit, et avance dans la voie.
+    var card = followed.card
+    let decision = card.decide(verdict, of: followed.playbook, reason: reason, at: Date())
+    model.recordGate(decision, root: root)
+    save(card)
+  }
+
+  func setLane(root: String, lane: PlaybookLane) {
+    guard var card = store.card(root), let playbook = state.playbook(card.playbook) else { return }
+    card.setLane(lane, of: playbook)
+    save(card)
+  }
+
   func openDesktopSession(_ session: DesktopSession) {
     guard let url = session.resumeURL else { return }
     NSWorkspace.shared.open(url)
@@ -329,6 +349,16 @@ final class AtelierController: AtelierActions {
     state.open(guide: id)
     presentAtelier?()
   }
+
+  func openLink(_ url: URL) {
+    // Les fiches ne gardent que des liens https ; rien d’autre ne s’ouvre d’ici.
+    guard url.scheme?.lowercased() == "https" else { return }
+    NSWorkspace.shared.open(url)
+  }
+
+  func mark(entry id: String, as mark: CatalogMark?) { catalogue.mark(entry: id, as: mark) }
+  func setCatalogModel(_ id: String?) { catalogue.setCatalogModel(id) }
+  func allowEnvironment(_ allowed: Bool) { catalogue.allowEnvironment(allowed) }
 
   func showSettings(_ pane: SettingsPane) {
     UserDefaults.standard.set(pane.rawValue, forKey: SettingsPage.paneKey)

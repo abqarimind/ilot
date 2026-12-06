@@ -15,7 +15,8 @@ private let provided = Playbook.defaults + Playbook.examples
     == ["Brief", "Concepts", "Production", "Contrôle qualité", "Lancement", "Data"])
   for playbook in provided + [Playbook.template(title: "Cybersécurité")] {
     for stage in playbook.stages {
-      #expect(!stage.artifacts.isEmpty && !stage.exit.isEmpty && !stage.prompt.isEmpty)
+      // Une étape sans porte (la dernière du modèle) n’a pas de décision de sortie.
+      #expect(!stage.artifacts.isEmpty && (!stage.exit.isEmpty || stage.gate == .none) && !stage.prompt.isEmpty)
       #expect(stage.id == Playbook.slug(stage.title))
     }
   }
@@ -133,11 +134,12 @@ private let provided = Playbook.defaults + Playbook.examples
   #expect(url.lastPathComponent == "cybersecurite.md")
   let created = try #require(library.load().first { $0.id == "cybersecurite" })
   #expect(created.title == "Cybersécurité")
-  #expect(created.stages.map(\.title) == ["Cadrer", "Concevoir", "Produire", "Vérifier", "Livrer", "Suivre"])
+  #expect(created.stages.map(\.title)
+    == ["Cadrer", "Réunir les preuves", "Produire", "Décider", "Contrôler", "Approuver", "Tirer les leçons"])
   // Ses fichiers portent son nom : l’étape d’un projet se devine sans confusion avec un autre playbook.
   #expect(created.stages.allSatisfy { $0.artifacts.allSatisfy { $0.hasPrefix("cybersecurite-") } })
   #expect(PlaybookDetector.guess(files: ["cybersecurite-cadrage.md"], playbooks: library.load())
-    == .init(playbook: "cybersecurite", stage: "concevoir"))
+    == .init(playbook: "cybersecurite", stage: "reunir-les-preuves"))
   // Même nom, ou nom vide : rien n’est écrit.
   #expect(library.create(title: "cybersécurité") == nil)
   #expect(library.create(title: "  ") == nil)

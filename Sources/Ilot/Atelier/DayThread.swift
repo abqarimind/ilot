@@ -100,6 +100,7 @@ private struct FeedRow: View {
     case .permission, .question: Signal.waiting
     case .limit: Tone.secondary
     case .seanceStart, .seanceEnd: Tone.secondary
+    case .gate: Tone.secondary
     }
   }
 }

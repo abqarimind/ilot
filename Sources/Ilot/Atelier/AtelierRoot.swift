@@ -6,8 +6,8 @@ import SwiftUI
 /// (geste fréquent, souvent au clavier) ; seule la sélection de la barre latérale suit, comme dans Notes.
 struct AtelierRoot: View {
   @Bindable var state: AtelierState
-  /// La page quittée pour les guides : y revenir retrouve la fiche qu’on lisait.
-  @State private var beforeGuides: AtelierPlace?
+  /// La page quittée pour un détour (catalogue, guides) : y revenir retrouve la fiche qu’on lisait.
+  @State private var beforeDetour: AtelierPlace?
   var body: some View {
     let columns = Binding<NavigationSplitViewVisibility>(
       get: { state.sidebarCollapsed ? .detailOnly : .all },
@@ -29,13 +29,14 @@ struct AtelierRoot: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
     // Changer de client ou de page referme la fiche ouverte. Un détour par les guides (lien « Qu’est-ce qu’un
-    // playbook ? » d’une fiche) la garde, si l’on revient là d’où l’on venait ; les guides gardent aussi le leur.
+    // playbook ? » d’une fiche) ou par le catalogue la garde, si l’on revient là d’où l’on venait ; chaque détour
+    // garde aussi sa propre pile.
     .onChange(of: state.place) { old, new in
-      if new == .guides {
-        if old != .guides { beforeGuides = old }
+      if new?.isDetour == true {
+        if old?.isDetour != true { beforeDetour = old }
         return
       }
-      if old == .guides, new == beforeGuides { return }
+      if old?.isDetour == true, new == beforeDetour { return }
       state.projectPath = []
     }
   }
@@ -49,6 +50,7 @@ struct AtelierRoot: View {
     case .projects: ProjectsStack(state: state, client: nil)
     case .client(let key): ProjectsStack(state: state, client: key)
     case .week: NavigationStack { WeekPage(state: state) }
+    case .catalogue: CatalogueStack(state: state)
     case .guides: GuidesStack(state: state)
     }
   }
@@ -85,9 +87,12 @@ struct AtelierSidebar: View {
           row(place)
         }
       }
-      // Les guides à part des pages du jour : on y vient pour apprendre, pas dix fois par jour (pas de ⌘4).
+      // Le catalogue et les guides à part des pages du jour : on y vient pour chercher ou apprendre, pas dix fois par
+      // jour (pas de ⌘4).
       Section {
-        Label(AtelierPlace.guides.title, systemImage: AtelierPlace.guides.symbol).tag(AtelierPlace.guides)
+        ForEach([AtelierPlace.catalogue, .guides], id: \.self) { place in
+          Label(place.title, systemImage: place.symbol).tag(place)
+        }
       }
       let clients = ProjectsPage.clients(state.projects, scope: state.scope)
       if !clients.isEmpty {

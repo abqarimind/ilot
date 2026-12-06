@@ -90,10 +90,11 @@ struct CycleCard: View {
   @State private var hovering = false
 
   var body: some View {
-    let playbook = state.playbook(item.card.playbook)
-    let stage = playbook?.stage(item.card.step)
+    let followed = state.followed(item.card)
+    let playbook = followed?.playbook
+    let stage = followed?.stage
     VStack(spacing: Space.m) {
-      CycleRing(playbook: playbook, step: item.card.step, cycle: item.card.cycle)
+      CycleRing(playbook: playbook, step: followed?.card.step, cycle: item.card.cycle)
         .padding(.top, Space.xs)
       VStack(spacing: Space.xs) {
         HStack(spacing: Space.s) {

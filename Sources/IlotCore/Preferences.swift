@@ -69,15 +69,21 @@ public struct Preferences: Codable, Equatable, Sendable {
   public var driftGrace: TimeInterval
   /// Les marques de l’agence : leurs projets sont rangés côté « Agence ».
   public var agencyBrands: [String]
+  /// Le slug du modèle à travers lequel regarder le catalogue ; `nil` : pas encore choisi.
+  public var catalogModel: String?
+  /// La personne accepte qu’Îlot lise ce qui est installé (skills, plugins, serveurs MCP) ; `nil` : pas encore demandé.
+  public var readsEnvironment: Bool?
 
   public init(workHours: WorkHours = .standard,
               workApps: [String] = IslandPolicy().workBundleIDs.sorted(),
               driftGrace: TimeInterval = IslandPolicy.defaultDriftGrace,
-              agencyBrands: [String] = []) {
+              agencyBrands: [String] = [], catalogModel: String? = nil, readsEnvironment: Bool? = nil) {
     self.workHours = workHours
     self.workApps = workApps
     self.driftGrace = driftGrace
     self.agencyBrands = agencyBrands
+    self.catalogModel = catalogModel
+    self.readsEnvironment = readsEnvironment
   }
 
   public init(from decoder: any Decoder) throws {
@@ -87,6 +93,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     workApps = (try? container.decodeIfPresent([String].self, forKey: .workApps)) ?? defaults.workApps
     driftGrace = (try? container.decodeIfPresent(TimeInterval.self, forKey: .driftGrace)) ?? defaults.driftGrace
     agencyBrands = (try? container.decodeIfPresent([String].self, forKey: .agencyBrands)) ?? defaults.agencyBrands
+    catalogModel = try? container.decodeIfPresent(String.self, forKey: .catalogModel)
+    readsEnvironment = try? container.decodeIfPresent(Bool.self, forKey: .readsEnvironment)
   }
 
   /// Politique de l’îlot qui découle de ces réglages.

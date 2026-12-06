@@ -1,5 +1,53 @@
 import Foundation
 
+/// La porte qui ferme une étape : une personne décide (`porte: humaine`, par défaut), ou l’étape n’a pas de décision
+/// (`porte: aucune`) et l’on passe simplement à la suivante.
+public enum GateKind: String, Equatable, Sendable {
+  case human
+  case none
+}
+
+/// Un verdict possible à la porte d’une étape (`verdicts:`). Le premier déclaré fait avancer l’étape ; un autre aussi
+/// s’il est marqué « (suite) » ; les autres laissent l’étape en place.
+public struct Verdict: Equatable, Sendable {
+  /// Le libellé, sans le marqueur « (suite) ».
+  public var label: String
+  public var advances: Bool
+
+  public init(label: String, advances: Bool) {
+    self.label = label
+    self.advances = advances
+  }
+
+  /// Le seul verdict d’une étape qui n’en déclare aucun.
+  public static let gatePassed = Verdict(label: PlaybookText.gatePassed, advances: true)
+
+  /// La règle des verdicts : le premier fait toujours avancer.
+  static func normalized(_ verdicts: [Verdict]) -> [Verdict] {
+    var verdicts = verdicts
+    if !verdicts.isEmpty { verdicts[0].advances = true }
+    return verdicts
+  }
+}
+
+/// Un outil prévu pour une étape (`outils:`) : son nom, tel qu’écrit, et ce qu’il a le droit de faire s’il est dit.
+/// Un nom qui, passé en slug, est l’identifiant d’une fiche du catalogue désigne cet outil (voir `StageTools`).
+public struct StageTool: Equatable, Sendable {
+  public var name: String
+  /// Lecture, écriture ou engage de l’argent ; `nil` si le playbook ne le dit pas (ou dit autre chose).
+  public var access: ToolAccess?
+
+  public init(name: String, access: ToolAccess? = nil) {
+    self.name = name
+    self.access = access
+  }
+
+  /// « context7 (lecture) », ou le nom seul : tel qu’il s’écrit dans le Markdown et dans le prompt.
+  public var written: String {
+    name + (access.map { " (" + PlaybookText.toolAccess($0) + ")" } ?? "")
+  }
+}
+
 /// Une étape d’un playbook : elle se termine par un fichier (l’artefact que l’étape suivante lit) et par une décision
 /// de sortie prise par une personne.
 public struct PlaybookStage: Equatable, Sendable, Identifiable {
@@ -11,13 +59,35 @@ public struct PlaybookStage: Equatable, Sendable, Identifiable {
   public var exit: String
   /// Prompt maître à donner à l’agent pour faire l’étape.
   public var prompt: String
+  /// Une personne décide à la sortie (par défaut), ou l’étape n’a pas de décision.
+  public var gate: GateKind
+  /// La personne ou le rôle qui prend la décision de sortie, s’il est nommé.
+  public var decider: String?
+  /// Les verdicts déclarés ; vide, l’app propose « Porte franchie ». Le premier fait toujours avancer.
+  public var verdicts: [Verdict]
+  /// L’étape est gardée dans la voie courte (`voie: courte`).
+  public var inShortLane: Bool
+  /// Les outils prévus pour l’étape (`outils:`), dans l’ordre écrit.
+  public var tools: [StageTool]
 
-  public init(id: String, title: String, artifacts: [String], exit: String, prompt: String) {
+  public init(id: String, title: String, artifacts: [String], exit: String, prompt: String, gate: GateKind = .human,
+              decider: String? = nil, verdicts: [Verdict] = [], inShortLane: Bool = false, tools: [StageTool] = []) {
     self.id = id
     self.title = title
     self.artifacts = artifacts
     self.exit = exit
     self.prompt = prompt
+    self.gate = gate
+    // Un décideur vide n’est pas un décideur : il ne s’écrit pas dans le Markdown.
+    self.decider = decider?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? decider : nil
+    self.verdicts = Verdict.normalized(verdicts)
+    self.inShortLane = inShortLane
+    self.tools = tools
+  }
+
+  /// Les choix à la porte : les verdicts déclarés, ou le seul « Porte franchie ».
+  public var choices: [Verdict] {
+    verdicts.isEmpty ? [.gatePassed] : verdicts
   }
 }
 
@@ -32,6 +102,8 @@ public struct PlaybookStage: Equatable, Sendable, Identifiable {
 /// Quelques lignes libres : ta façon de travailler, rappelée à l’agent à chaque étape.
 ///
 /// ## Plan
+/// décideur: Le responsable produit        (facultatif, juste sous le titre, comme `porte:`, `verdicts:`,
+///                                          `voie: courte` et `outils:`)
 /// fichiers: intent.md
 /// sortie: Le responsable produit a accepté l’intention.
 /// prompt: Pose-moi tes questions d’analyste…
@@ -69,126 +141,10 @@ public struct Playbook: Equatable, Sendable, Identifiable {
     return stages[index + 1]
   }
 
-  // MARK: Markdown
-
-  /// Lit un playbook ; `nil` sans titre ou sans étape.
-  public static func parse(markdown: String, id: String) -> Playbook? {
-    var title: String?
-    var source: String?
-    var method: [String] = []
-    var stages: [PlaybookStage] = []
-    var current: [String: String] = [:]
-    var currentTitle: String?
-    var lastKey: String?
-
-    func closeStage() {
-      guard let stageTitle = currentTitle else { return }
-      let files = (current["fichiers"] ?? "").split(separator: ",")
-        .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-      stages.append(PlaybookStage(id: slug(stageTitle), title: stageTitle, artifacts: files,
-                                  exit: current["sortie"] ?? "", prompt: current["prompt"] ?? ""))
-      current = [:]
-      currentTitle = nil
-      lastKey = nil
-    }
-
-    for raw in markdown.components(separatedBy: .newlines) {
-      let line = raw.trimmingCharacters(in: .whitespaces)
-      if line.hasPrefix("## ") {
-        closeStage()
-        currentTitle = String(line.dropFirst(3)).trimmingCharacters(in: .whitespaces)
-      } else if line.hasPrefix("# ") {
-        title = String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
-      } else if line.isEmpty {
-        continue
-      } else if let colon = line.firstIndex(of: ":"),
-                case let key = line[..<colon].lowercased().trimmingCharacters(in: .whitespaces),
-                ["fichiers", "sortie", "prompt", "source"].contains(key) {
-        let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-        if currentTitle == nil {
-          if key == "source" { source = value }
-        } else {
-          current[key] = value
-          lastKey = key
-        }
-      } else if currentTitle != nil, let lastKey {
-        current[lastKey, default: ""] += "\n" + line
-      } else if currentTitle == nil, title != nil {
-        // Texte libre entre le titre et la première étape : la façon de travailler.
-        method.append(line)
-      }
-    }
-    closeStage()
-    guard let title, !stages.isEmpty else { return nil }
-    return Playbook(id: id, title: title, source: source,
-                    method: method.isEmpty ? nil : method.joined(separator: "\n"), stages: stages)
-  }
-
-  public var markdown: String {
-    var lines = ["# " + title]
-    if let source { lines.append("source: " + source) }
-    if let method {
-      lines.append("")
-      lines.append(method)
-    }
-    for stage in stages {
-      lines.append("")
-      lines.append("## " + stage.title)
-      lines.append("fichiers: " + stage.artifacts.joined(separator: ", "))
-      lines.append("sortie: " + stage.exit)
-      lines.append("prompt: " + stage.prompt.replacingOccurrences(of: "\n", with: "\n  "))
-    }
-    return lines.joined(separator: "\n") + "\n"
-  }
-
   /// Identifiant stable d’un titre : minuscules, sans accents, tirets.
   public static func slug(_ title: String) -> String {
     let folded = title.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
     let parts = folded.lowercased().split { !$0.isLetter && !$0.isNumber }
     return parts.joined(separator: "-")
-  }
-}
-
-/// Le prompt à copier pour lancer une étape dans Claude Code.
-public enum PlaybookPrompt {
-  public static func text(project: String, playbook: Playbook, stage: PlaybookStage) -> String {
-    var lines = ["Projet : \(project). Playbook \(playbook.title), étape « \(stage.title) »."]
-    if let method = playbook.method { lines.append("Ma façon de travailler : " + method) }
-    if !stage.prompt.isEmpty { lines.append(stage.prompt) }
-    if let artifact = stage.artifacts.first {
-      lines.append("Termine en écrivant \(artifact) à la racine du projet.")
-    }
-    if !stage.exit.isEmpty { lines.append("Décision de sortie à préparer pour moi : \(stage.exit)") }
-    return lines.joined(separator: "\n")
-  }
-
-  /// Le prompt à donner à Claude Code pour écrire un nouveau playbook : l’agent interroge la personne sur son métier,
-  /// puis écrit le fichier au bon format dans le dossier des playbooks.
-  public static func authoring(directory: String, base: Playbook = .development) -> String {
-    """
-    Aide-moi à écrire mon playbook pour Îlot : ma façon de mener un type de projet avec des agents, étape par étape.
-
-    1. Pose-moi tes questions une à la fois : mon métier, le type de projet, ce que je livre, qui décide quoi, \
-    ce qui rate le plus souvent.
-    2. Propose 4 à 7 étapes dans l’ordre. Tu peux te calquer sur la base « \(base.title) » \
-    (\(base.stages.map(\.title).joined(separator: " → "))) et l’adapter à mon métier.
-    3. Pour chaque étape, trois choses : le fichier qu’elle produit (la suivante le lit), la décision de sortie \
-    qu’une personne nommée prend, et le prompt qui lance l’étape.
-    4. Quand je suis d’accord, écris le fichier dans « \(directory) », nommé d’après le titre \
-    (minuscules, sans accents, tirets, extension .md), exactement à ce format :
-
-    # Titre du playbook
-    source: qui a écrit cette méthode, ou un lien
-
-    Deux ou trois phrases : ma façon de travailler, rappelée à l’agent à chaque étape.
-
-    ## Titre de l’étape
-    fichiers: nom-du-fichier.md
-    sortie: La décision qui ferme l’étape, et qui la prend.
-    prompt: Ce que l’agent doit faire, lire et écrire pendant l’étape.
-
-    Les noms de fichier ne doivent pas être ceux d’un autre playbook du dossier : Îlot devine l’étape d’un projet \
-    d’après les fichiers présents dans son dossier.
-    """
   }
 }
