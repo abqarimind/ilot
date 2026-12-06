@@ -170,6 +170,18 @@ La frise doit rester visible sans défiler quand deux sessions attendent, à 118
 
 *Signature* : le schéma d’ensemble de la liste (tes sessions → l’îlot → l’Atelier), sans panneau, à grande échelle.
 
+**Catalogue.** *Avec ce projet, à cette étape, avec ce modèle et ce que j’ai déjà, qu’est-ce qui vaut le coup ?*
+- En tête, la barre de contexte en `.title3` : « Pour **La Ruche** · Développement › Design · avec **Modèle Texte X** (supposé) ». Le projet et le modèle sont des menus ; sans projet suivi avec playbook, elle commence au modèle et une `EmptyNote` dit quoi faire.
+- Puis les étagères, dans l’ordre de `CatalogShelves` : Pour ce projet, Ta trousse, une par playbook, Partout. Chacune : titre, une ligne d’explication, une grille adaptative de cartes (260 pt au moins), « Déjà chez toi : A et B » (chaque nom mène à sa fiche), puis « N autres, moins utiles ici », qui déplie en place.
+- **La règle des 7** : une étagère montre sept outils au plus. Le reste se replie ; ce qu’on a déjà n’entre pas dans le compte.
+- **La carte**, dans `.panel()`, de hauteur égale sur une rangée : le type en pastille et le nom ; pourquoi lui (deux lignes) ; « Pas si… » en `Tone.secondary` (deux lignes) ; au pied, sa place et la signature de l’avis. La puce de verdict (`StaticChip`) n’apparaît que si le verdict n’est pas celui attendu sur l’étagère (doublon, plus besoin, déjà chez toi hors de la trousse) : quatre « À considérer » à la suite ne disent rien. Toute la carte ouvre la fiche ; VoiceOver lit nom, verdict et pourquoi.
+- Ta trousse, tant que la personne n’a pas répondu, porte l’invitation à lire l’installation (une action prominente, « Plus tard » à côté) ; « Plus tard » se reprend d’un lien dans l’en-tête de l’étagère. Des listes illisibles : une ligne discrète, pas d’alerte.
+- La fiche s’ouvre sur « Pour toi, ici » : les raisons de l’outil dans le contexte courant, et deux bascules, « Je l’ai » et « Pas pour moi ».
+- « Tout le catalogue », en bas, et toute recherche ou filtre montrent la liste complète à la place des étagères, avec « Retour aux conseils » (et ⌘[).
+- **Pas d’ambre** : rien dans le Catalogue ne t’attend. Les verdicts, les effets et l’invitation restent neutres ; seul l’accent du système dessine ses contrôles. Aucune image distante.
+
+*Signature* : la barre de contexte, une phrase qu’on corrige d’un clic.
+
 **Chrome de l’app.**
 - Menu Îlot : ajout de « À propos d’Îlot ».
 - Menu Aide : « Guides d’Îlot » (⌘?), puis un article par guide. macOS y ajoute son champ de recherche.

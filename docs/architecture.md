@@ -40,7 +40,7 @@ Claude Code ──hook──▶ ilot-hook.sh ──▶ events.jsonl (le « spool
 | Projets | `ProjectPaths`, `ProjectDiscovery`, `ProjectCard`, `ProjectStore`, `IntentReader`, `DesktopSessions`, `DesktopSessionList` |
 | Playbooks | `Playbook` (modèle : étapes, porte, verdicts), `PlaybookMarkdown` (lecture et écriture du Markdown), `PlaybookPrompt` (prompt d'une étape, prompt d'écriture), `PlaybookText` (textes de la porte), `PlaybookDefaults` (base, exemples, modèle en sept cases), `PlaybookLane` (voie courte, ce que suit une fiche : `FollowedPlaybook`), `StageTools` (outils d'une étape rapprochés du catalogue), `PlaybookDetector` (étape devinée d'après les fichiers), `PlaybookLibrary` (dossier des playbooks), `GateDecision` (décider à la porte, la décision dans le journal), `GateOptions` (ce que la carte « Prochaine porte » propose) |
 | Guides | `Guide` (modèle, ordre, textes), `GuideContent` et `GuideContent+Projects` (le texte des cinq guides), `GuideSamples` (les données inventées des schémas, tirées du playbook fourni) |
-| Catalogue | `Catalog` (fiches, modèles, « à revoir », bilan d'un modèle), `CatalogModel`, `CatalogMarkdown` (lecture des fiches), `CatalogLibrary` (dossier fourni puis dossier personnel), `CatalogSearch` (recherche, filtres, tri), `CatalogBrowse` (groupes d'un modèle, balises proposées, symboles), `CatalogText` et `CatalogPageText` (les textes) ; format dans `docs/catalogue.md` |
+| Catalogue | `Catalog` (fiches, modèles, « à revoir », bilan d'un modèle), `CatalogModel`, `CatalogMarkdown` (lecture des fiches), `CatalogLibrary` (dossier fourni puis dossier personnel), `CatalogSearch` (recherche, filtres, tri), `CatalogBrowse` (groupes d'un modèle, balises proposées, symboles), `CatalogText` et `CatalogPageText` (les textes) ; `CatalogLinks` (étapes conseillées, traces de détection), `CatalogMarks` (« Je l’ai », « Pas pour moi »), `CatalogEffect` (effet hérité d’un modèle plus ancien), `CatalogContext` (ce qu’Îlot sait pour conseiller), `CatalogFocus` (projet et modèle regardés, fabrication du contexte, cibles du rapprochement), `CatalogRelevance` (place, verdict, raisons, classement), `CatalogShelves` (les étagères, la règle des 7), `CatalogShelfText` et `CatalogReasonText` (leurs textes) ; format et classement dans `docs/catalogue.md` |
 | Environnement de Claude Code | `EnvironmentRoots` (où lire, `CLAUDE_CONFIG_DIR`), `EnvironmentSources` et `EnvironmentSources+MCP` (une fonction par source, des noms seulement), `EnvironmentFiles`, `EnvironmentReader` (l’inventaire : outils, sources illisibles, modèle), `ToolMatcher` (clés normalisées, rapprochement avec les fiches), `ModelDetector` (modèle utilisé, rapproché du catalogue) |
 | Fichiers | `IlotFiles` (tous les chemins), `AtelierText`, `Notifier` |
 
@@ -53,9 +53,9 @@ Claude Code ──hook──▶ ilot-hook.sh ──▶ events.jsonl (le « spool
 | Résumés | `BriefCenter` |
 | Séances et annonces | `SeanceController`, `Announcements` |
 | Journal | `Journal`, `SpoolWatcher` |
-| L'Atelier | `AtelierWindow` (fenêtres et menus), `AtelierWindow+Help` (menu Aide), `AtelierController` (actions), `AtelierRefresh` (relecture hors de l'acteur principal), `AtelierAIRequests`, `SettingsActions`, `HookSetup` |
-| Les écrans | `Atelier/` : `AtelierRoot` (barre latérale, barre d'outils), `TodayPage` (avec `WaitingSection`, `SeanceStrip`, `EmptyDay`), `ProjectsPage`, `ProjectDetailPage`, `WeekPage`, `CataloguePage` (liste, avec `CatalogueFilters` et `CatalogueRow`), `CatalogueEntryPage` (une fiche) et `CatalogueModelPage` (ce qu'un modèle a changé), `GuidesPage` (liste des guides) et `GuidePage` (un guide, avec `GuideFigures`, `GuideProjectFigures` et `IslandMiniature` pour les schémas), `SettingsPage` (barre latérale des volets, puis un volet `Settings…Pane` par fichier), et une carte par fichier |
-| L'état des écrans | `Atelier/AtelierState` (observable) et le protocole `AtelierActions` ; `Atelier/AtelierPlace` (pages de la barre latérale, détours sans raccourci, routes du catalogue, ‹ et ⌘[) |
+| L'Atelier | `AtelierWindow` (fenêtres et menus), `AtelierWindow+Help` (menu Aide), `AtelierController` (actions), `AtelierRefresh` (relecture hors de l'acteur principal), `CatalogActions` (catalogue, marques et lecture de l'installation, en mémoire seulement), `AtelierAIRequests`, `SettingsActions`, `HookSetup` |
+| Les écrans | `Atelier/` : `AtelierRoot` (barre latérale, barre d'outils), `TodayPage` (avec `WaitingSection`, `SeanceStrip`, `EmptyDay`), `ProjectsPage`, `ProjectDetailPage`, `WeekPage`, `CataloguePage` (barre de contexte `CatalogueContextBar`, étagères `CatalogueShelf` de cartes `CatalogueCard`, invitation `CatalogueKitInvite`, puis la liste complète `CatalogueList` avec `CatalogueFilters` et `CatalogueRow`), `CatalogueEntryPage` (une fiche, ouverte par `CatalogueForYou`) et `CatalogueModelPage` (ce qu'un modèle a changé), `GuidesPage` (liste des guides) et `GuidePage` (un guide, avec `GuideFigures`, `GuideProjectFigures` et `IslandMiniature` pour les schémas), `SettingsPage` (barre latérale des volets, puis un volet `Settings…Pane` par fichier), et une carte par fichier |
+| L'état des écrans | `Atelier/AtelierState` (observable) et le protocole `AtelierActions`, `Atelier/AtelierState+Catalog` (contexte et étagères du catalogue) ; `Atelier/AtelierPlace` (pages de la barre latérale, détours sans raccourci, routes du catalogue, ‹ et ⌘[) |
 | Composants partagés | `Atelier/AtelierTheme`, `AtelierControls`, `DurationDial`, `CycleViews`, `StatBand` |
 | Captures de revue (debug) | `Review/ReviewSnapshots`, `ReviewFixtures` (projets, playbook inventé, journal), `ReviewFixtures+Catalog` (catalogue inventé) : `ILOT_SNAPSHOTS=<dossier>` (et `ILOT_SNAPSHOT_ONLY=scène,scène` pour n’en prendre que certaines), voir DESIGN_SPEC.md § 8 |
 
@@ -71,7 +71,8 @@ Tout est dans `~/Library/Application Support/Ilot/` (voir `IlotFiles`) :
 | `projects.json` | Les fiches projet |
 | `playbooks/*.md` | Les playbooks de l'utilisateur |
 | `catalogue/*.md` | Les fiches personnelles du catalogue, lues seulement ; une fiche de même nom remplace la fiche fournie |
-| `preferences.json` | Horaires, apps de travail, délai de dérive, marques de l'agence |
+| `catalogue-marks.json` | Les marques posées sur les fiches : « Je l’ai », « Pas pour moi » |
+| `preferences.json` | Horaires, apps de travail, délai de dérive, marques de l'agence, modèle choisi pour le catalogue, accord pour lire l’installation |
 | `ai-cache/` | Les réponses de l'IA du jour |
 
 ## Les playbooks dans le code
@@ -83,6 +84,10 @@ Tout est dans `~/Library/Application Support/Ilot/` (voir `IlotFiles`) :
 - La fiche garde aussi sa voie (`lane`). `AtelierState.followed` est le seul endroit où l'app obtient « le playbook de cette fiche » : `ProjectCard.following` le réduit à la voie et ramène l'étape dans la voie. L'anneau, la porte, `decide` et le prompt partent de là.
 - `StageTools` rapproche les `outils:` d'une étape du catalogue (nom passé en slug = identifiant d'une fiche) pour la carte « Prochaine porte ».
 - `PlaybookPrompt` fabrique le prompt d'une étape (voie courte et outils compris), et le prompt qui fait écrire un nouveau playbook par Claude.
+
+## Le catalogue et l'installation
+
+`CatalogActions` relit les fiches et les marques à l'activation de la fenêtre, hors de l'acteur principal. Si la personne l'a accepté (`Preferences.readsEnvironment`), elle lit ensuite l'installation de Claude : `EnvironmentRoots.standard` (avec les dossiers des projets suivis), `EnvironmentReader`, puis `ToolMatcher` contre les cibles des fiches. Les applications des traces `app:` sont cherchées avec `NSWorkspace` avant de quitter l'acteur principal. Le résultat (fiche → genre en mots, sources illisibles, modèle vu en dernier) reste en mémoire dans `AtelierState` : il n'est jamais écrit, ni envoyé à `ClaudeBridge`. Le mode de capture (`ILOT_SNAPSHOTS`) ne crée pas de contrôleur et ne lit jamais l'installation.
 
 ## Les résumés par l'IA
 

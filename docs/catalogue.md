@@ -6,7 +6,7 @@ C'est une **sélection courte**, pas un annuaire de plus. Les grands annuaires e
 
 - un avis daté et signé ;
 - l'effet de chaque nouveau modèle d'IA sur l'utilité de l'outil ;
-- plus tard, une recommandation selon l'étape du projet.
+- une recommandation selon le projet, son étape, le modèle choisi et ce que tu as déjà.
 
 ## Où sont les fiches
 
@@ -41,10 +41,15 @@ vérifié: 2026-12-01
 accès: écriture
 hébergement: distant
 compte: oui
+rôle: suivi-de-projet
+étapes conseillées: developpement/plan, campagne
+détection: mcp:ardoise, claude-ai:ardoise
 
 ## Pertinence
 date: 2026-12-01
 auteur: Le Rouage
+pourquoi: Partage l’avancement avec un client qui ne lit pas le dépôt.
+pas si: Tu travailles seul : un fichier de suivi suffit.
 avis: Utile dès qu’un projet a plus de trois personnes ; inutile en solo.
 
 ## Pertinence
@@ -73,6 +78,9 @@ avis: Le modèle tient le suivi dans un simple fichier.
 | `statut` | recommandé, à essayer, en perte de vitesse, dépassé | oui |
 | `sensibilité` | tous, modèles modestes : l'outil sert-il encore avec un modèle récent, ou surtout avec un modèle plus modeste ? | non |
 | `vérifié` | La date où tu as relu la fiche en entier | oui |
+| `rôle` | Ce que fait l'outil, en quelques mots passés en slug (`maquette`, `suivi-de-projet`) : deux fiches de même rôle font doublon | oui pour une fiche publique |
+| `étapes conseillées` | Où l'outil sert, séparé par des virgules : `developpement/design` (une étape), `marque` (tout un playbook), `*` (partout). Les morceaux sont les identifiants des playbooks fournis et de leurs étapes | oui pour une fiche publique |
+| `détection` | Les traces qui disent que l'outil est déjà installé : `skill:nom`, `plugin:nom`, `mcp:nom`, `claude-ai:nom` (connecteur branché sur claude.ai), `app:identifiant.de.paquet`. Sans trace, Îlot compare le nom de la fiche aux noms installés | non |
 
 Clés propres au type :
 
@@ -89,13 +97,16 @@ Clés propres au type :
 
 ### La pertinence
 
-Chaque fiche a au moins une section `## Pertinence`. C'est un avis, pas un fait : l'app l'affiche sous la forme « Selon Le Rouage, le 4 décembre 2026 ».
+Chaque fiche a au moins une section `## Pertinence`, et chaque section exige `avis:` (avec `date` et `auteur`) : `pourquoi` et `pas si` complètent un avis, ils ne le remplacent pas. C'est un avis, pas un fait : l'app l'affiche sous la forme « Selon Le Rouage, le 4 décembre 2026 ». Un avis signé « Claude (à valider) » est une proposition : la carte l'affiche tel quel.
 
 | Clé | Sens |
 |---|---|
 | `date` | Le jour de l'avis |
 | `auteur` | Un nom public : ton pseudonyme, le nom de ton agence. Jamais un e-mail. |
 | `avis` | Une ou deux phrases, tirées de ton usage réel |
+| `pourquoi` | Pourquoi prendre l'outil, en une phrase de 90 signes au plus : la ligne « pourquoi lui » des cartes. Une fiche publique en a au moins un |
+| `pas si` | Quand s'en passer, écrit pour suivre « Pas si » (« Tu travailles seul : … »). Une fiche publique en a au moins un |
+| `source` | Facultatif : la page en https sur laquelle l'avis s'appuie |
 | `modèle` | Facultatif : le modèle dont tu juges l'effet, par le nom de son fichier dans `Catalogue/modeles/` |
 | `effet` | Obligatoire avec `modèle` : renforcé, inchangé, transformé, moins utile, remplacé en partie, remplacé |
 
@@ -125,6 +136,31 @@ lien: https://exemple.example/annonce
 - **À revoir.** Un modèle concerne la fiche, il est arrivé après la date `vérifié`, et aucun avis ne le cite. La fiche affiche alors « Pas revu depuis l’arrivée de… ».
 - **Vu avec un modèle.** Dans le catalogue, le menu « Vu avec » montre pour chaque outil son effet avec ce modèle : jugé, pas encore jugé, ou non concerné.
 - **Ce que ce modèle a changé.** La page d'un modèle range les outils en quatre groupes : renforcés, transformés, en recul, à revoir.
+
+## Les étagères
+
+Quand la recherche est vide, le Catalogue répond à une question : avec ce projet, à cette étape, avec ce modèle et ce que j'ai déjà, qu'est-ce qui vaut le coup ? Tout part du **contexte** (`CatalogFocus`) :
+
+- **le projet** choisi dans la barre de contexte, sinon la fiche ouverte, sinon le projet suivi le plus récemment actif ; seulement un projet non archivé qui suit un playbook connu. Son étape est celle que suit la fiche, dans sa voie ;
+- **le modèle** choisi par la personne, sinon le modèle vu en dernier dans l'installation, sinon le plus récent modèle de texte, alors marqué « supposé » ;
+- **ce qui est déjà là** : ce qu'Îlot a vu installé (seulement si la personne l'a accepté), sinon ce qu'elle a marqué « Je l'ai ». « Pas pour moi » retire l'outil des conseils. Les marques sont dans `catalogue-marks.json`.
+
+**La place** d'un outil (`CatalogRelevance`), de la plus proche à la plus lointaine : prévu par le playbook à l'étape en cours (`outils:`), conseillé pour cette étape, pour tout le playbook, partout.
+
+**Le verdict** : pas pour moi, plus besoin (le modèle le remplace), déjà chez toi, fait doublon (un outil de même `rôle` est déjà là), à considérer.
+
+**Le classement**, à place égale : l'effet du modèle (renforcé d'abord, remplacé en dernier ; un effet jugé avec un modèle plus ancien du même genre est hérité), le statut, l'open source d'abord, puis le nom.
+
+**Les étagères** (`CatalogShelves`), dans cet ordre, chacune omise si elle est vide :
+
+| Étagère | Ce qu'elle montre |
+|---|---|
+| Pour ce projet | Ce qui est prévu ou conseillé à l'étape en cours, ou pour tout le playbook |
+| Ta trousse | Ce qui est déjà là, ce qui recule avec le modèle d'abord. Tant que la lecture de l'installation n'est pas acceptée, elle garde sa place pour l'invitation |
+| Un playbook | Ce qui est conseillé à l'une de ses étapes |
+| Partout | Ce qui est conseillé partout (`*`) |
+
+Chaque étagère montre **sept outils au plus** à considérer. Ce qui est déjà là passe dans une ligne « Déjà chez toi : … » ; les doublons, ce dont on n'a plus besoin et ce qui dépasse les sept sont repliés sous « N autres, moins utiles ici ».
 
 ## Contribuer
 
