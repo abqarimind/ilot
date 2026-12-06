@@ -35,38 +35,8 @@ protocol AtelierActions: AnyObject {
   func showGuide(_ id: GuideID?)
   /// Ouvre la fenêtre « Réglages » sur un volet.
   func showSettings(_ pane: SettingsPane)
-}
-
-/// Où l’on est dans la barre latérale : une page, ou les projets d’un client (sa clé, voir `ProjectPaths.clientKey`).
-enum AtelierPlace: Hashable {
-  case today
-  case projects
-  case client(String)
-  case week
-  case guides
-
-  var title: String {
-    switch self {
-    case .today: "Aujourd’hui"
-    case .projects: "Projets"
-    case .client: "Client"
-    case .week: "Semaine"
-    case .guides: "Guides"
-    }
-  }
-
-  var symbol: String {
-    switch self {
-    case .today: "sun.max"
-    case .projects: "square.grid.2x2"
-    case .client: "folder"
-    case .week: "chart.bar.xaxis"
-    case .guides: "text.book.closed"
-    }
-  }
-
-  /// Pages de la barre latérale, dans l’ordre des raccourcis ⌘1 à ⌘3.
-  static let pages: [AtelierPlace] = [.today, .projects, .week]
+  /// Ouvre un lien du catalogue (site d’un outil, source d’un avis) dans le navigateur, sur un clic seulement.
+  func openLink(_ url: URL)
 }
 
 /// Liste ou anneaux des cycles, dans « Projets ».
@@ -198,7 +168,15 @@ enum LoginState: Equatable {
   var guidePath: [GuideID] = []
   /// Recherche de la barre d’outils sur la liste des projets.
   var projectQuery = ""
-  /// ⌘F : chaque demande place le curseur dans la recherche.
+  /// Le catalogue des outils, lu au démarrage de l’Atelier et quand la fenêtre redevient active.
+  var catalog = Catalog(entries: [], models: [])
+  /// Fichiers du catalogue laissés de côté (illisibles ou incomplets).
+  var catalogRejected: [String] = []
+  /// Texte, filtres et modèle choisi comme regard dans le catalogue.
+  var catalogQuery = CatalogQuery()
+  /// Fiches et modèles ouverts depuis le catalogue (pile de navigation, comme les fiches de projet).
+  var catalogPath: [CatalogRoute] = []
+  /// ⌘F : chaque demande place le curseur dans la recherche de la page affichée (projets ou catalogue).
   var searchRequests = 0
   /// Barre latérale masquée (bouton de la barre latérale, ⌃⌘S).
   var sidebarCollapsed = false

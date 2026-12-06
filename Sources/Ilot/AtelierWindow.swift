@@ -236,7 +236,11 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     switch menuItem.action {
     case #selector(startSeance): return state.seance == nil
     case #selector(endSeance): return state.seance != nil
-    case #selector(goBack): return isOpen && (state.place == .guides ? !state.guidePath.isEmpty : !state.projectPath.isEmpty)
+    case #selector(goBack): return isOpen && state.canGoBack
+    case #selector(findProject):
+      // ⌘F cherche dans le catalogue quand on y est, sinon dans les projets.
+      menuItem.title = state.place == .catalogue ? CatalogText.searchPrompt : "Rechercher un projet"
+      return true
     case #selector(toggleInspector): return isOpen && state.openProject != nil
     case #selector(toggleSidebar): return isOpen && NSApp.keyWindow === window
     case #selector(showScope(_:)):
@@ -269,10 +273,14 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
 
   @objc private func findProject() {
     switch state.place {
-    case .projects, .client: break
-    default: state.go(to: .projects)
+    case .catalogue:
+      state.catalogPath = []
+    case .projects, .client:
+      state.projectPath = []
+    default:
+      state.go(to: .projects)
+      state.projectPath = []
     }
-    state.projectPath = []
     show()
     state.searchRequests += 1
   }
@@ -289,11 +297,7 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
   }
 
   @objc private func goBack() {
-    if state.place == .guides {
-      _ = state.guidePath.popLast()
-    } else {
-      _ = state.projectPath.popLast()
-    }
+    state.goBack()
   }
 
   @objc private func startSeance() {

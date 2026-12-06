@@ -115,6 +115,20 @@ nonisolated enum AtelierRefresh {
     return Scan(discovered: discovered, intents: intents, resolutions: resolver.resolutions, steps: steps)
   }
 
+  /// Le catalogue : les fiches fournies avec Îlot, puis les fiches personnelles. Lecture seule, jamais sur l’acteur
+  /// principal.
+  @concurrent
+  static func loadCatalog(bundled: URL?, personal: URL) async -> CatalogLoad {
+    CatalogLibrary(bundled: bundled, personal: personal).load()
+  }
+
+  /// Où sont les fiches fournies : `ILOT_CATALOGUE` si la variable existe (`make run`, depuis le dépôt), sinon le
+  /// dossier `Catalogue` copié dans l’app.
+  static func bundledCatalog(environment: [String: String] = ProcessInfo.processInfo.environment) -> URL? {
+    if let path = environment["ILOT_CATALOGUE"], !path.isEmpty { return URL(fileURLWithPath: path, isDirectory: true) }
+    return Bundle.main.resourceURL?.appendingPathComponent("Catalogue", isDirectory: true)
+  }
+
   /// Réponses de l’IA de plus de 30 jours effacées ; renvoie leur nombre.
   @concurrent
   static func prune(_ cache: AICache) async -> Int {

@@ -63,6 +63,14 @@ enum ReviewSnapshots {
     case guideProjects = "guide-projects"
     case guideWriting = "guide-writing"
     case guidePlaybooksCompact = "guide-playbooks-min"
+    case catalogue = "catalogue"
+    case catalogueCompact = "catalogue-min"
+    /// Un modèle choisi dans « Vu avec ».
+    case catalogueLens = "catalogue-vu-avec"
+    /// Un texte cherché sans résultat.
+    case catalogueSearch = "catalogue-recherche"
+    case catalogueEntry = "catalogue-fiche"
+    case catalogueModel = "catalogue-modele"
   }
 
   static func run(into folder: String) -> Never {
@@ -125,7 +133,7 @@ enum ReviewSnapshots {
     let hosting = NSHostingController(rootView: root)
     hosting.sizingOptions = []
     let size = scene == .settings ? AtelierWindow.settingsSize
-      : [.todayCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact].contains(scene)
+      : [.todayCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact, .catalogueCompact].contains(scene)
         ? NSSize(width: 900, height: 600)
       : NSSize(width: 1180, height: 760)
     // Comme `AtelierWindow` : fenêtre vide d’abord, contrôleur ensuite (voir CLAUDE.md, pièges).
@@ -192,6 +200,7 @@ enum ReviewSnapshots {
     state.appNames = fixtures.appNames
     state.hooks = .installed
     state.login = .enabled
+    state.catalog = fixtures.catalog
     switch scene {
     case .today:
       state.dayReview = .ready(fixtures.dayReview, at: fixtures.now.addingTimeInterval(-600))
@@ -224,6 +233,15 @@ enum ReviewSnapshots {
     case .guidePlaybooks, .guidePlaybooksCompact: state.open(guide: .playbooks)
     case .guideProjects: state.open(guide: .projects)
     case .guideWriting: state.open(guide: .writing)
+    case .catalogue, .catalogueCompact: state.open(catalog: nil)
+    case .catalogueLens:
+      state.open(catalog: nil)
+      state.catalogQuery.lens = "modele-texte-x"
+    case .catalogueSearch:
+      state.open(catalog: nil)
+      state.catalogQuery.text = "aquarelle"
+    case .catalogueEntry: state.open(catalog: .entry("ardoise-mcp"))
+    case .catalogueModel: state.open(catalog: .model("modele-texte-x"))
     }
     return state
   }

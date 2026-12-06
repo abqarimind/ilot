@@ -74,6 +74,8 @@ enum Tone {
 enum Typo {
   /// L’élément signature d’une page : 22 pt.
   static let signature = Font.title.weight(.semibold)
+  /// L’avis courant d’une fiche du catalogue, son moment signature : 15 pt.
+  static let opinion = Font.title3
   /// Titre de section : 13 pt gras.
   static let section = Font.headline
   /// Titre de ligne : 13 pt.

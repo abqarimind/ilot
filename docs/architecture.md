@@ -40,6 +40,7 @@ Claude Code ──hook──▶ ilot-hook.sh ──▶ events.jsonl (le « spool
 | Projets | `ProjectPaths`, `ProjectDiscovery`, `ProjectCard`, `ProjectStore`, `IntentReader`, `DesktopSessions`, `DesktopSessionList` |
 | Playbooks | `Playbook` (modèle, lecture du Markdown, prompts), `PlaybookDefaults` (base, exemples, modèle, détection de l'étape, dossier) |
 | Guides | `Guide` (modèle, ordre, textes), `GuideContent` et `GuideContent+Projects` (le texte des cinq guides), `GuideSamples` (les données inventées des schémas, tirées du playbook fourni) |
+| Catalogue | `Catalog` (fiches, modèles, « à revoir », bilan d'un modèle), `CatalogModel`, `CatalogMarkdown` (lecture des fiches), `CatalogLibrary` (dossier fourni puis dossier personnel), `CatalogSearch` (recherche, filtres, tri), `CatalogBrowse` (groupes d'un modèle, balises proposées, symboles), `CatalogText` et `CatalogPageText` (les textes) ; format dans `docs/catalogue.md` |
 | Fichiers | `IlotFiles` (tous les chemins), `AtelierText`, `Notifier` |
 
 ## L'app, par sujet
@@ -52,8 +53,8 @@ Claude Code ──hook──▶ ilot-hook.sh ──▶ events.jsonl (le « spool
 | Séances et annonces | `SeanceController`, `Announcements` |
 | Journal | `Journal`, `SpoolWatcher` |
 | L'Atelier | `AtelierWindow` (fenêtres et menus), `AtelierWindow+Help` (menu Aide), `AtelierController` (actions), `AtelierRefresh` (relecture hors de l'acteur principal), `AtelierAIRequests`, `SettingsActions`, `HookSetup` |
-| Les écrans | `Atelier/` : `AtelierRoot` (barre latérale, barre d'outils), `TodayPage` (avec `WaitingSection`, `SeanceStrip`, `EmptyDay`), `ProjectsPage`, `ProjectDetailPage`, `WeekPage`, `GuidesPage` (liste des guides) et `GuidePage` (un guide, avec `GuideFigures`, `GuideProjectFigures` et `IslandMiniature` pour les schémas), `SettingsPage` (barre latérale des volets, puis un volet `Settings…Pane` par fichier), et une carte par fichier |
-| L'état des écrans | `Atelier/AtelierState` (observable) et le protocole `AtelierActions` |
+| Les écrans | `Atelier/` : `AtelierRoot` (barre latérale, barre d'outils), `TodayPage` (avec `WaitingSection`, `SeanceStrip`, `EmptyDay`), `ProjectsPage`, `ProjectDetailPage`, `WeekPage`, `CataloguePage` (liste, avec `CatalogueFilters` et `CatalogueRow`), `CatalogueEntryPage` (une fiche) et `CatalogueModelPage` (ce qu'un modèle a changé), `GuidesPage` (liste des guides) et `GuidePage` (un guide, avec `GuideFigures`, `GuideProjectFigures` et `IslandMiniature` pour les schémas), `SettingsPage` (barre latérale des volets, puis un volet `Settings…Pane` par fichier), et une carte par fichier |
+| L'état des écrans | `Atelier/AtelierState` (observable) et le protocole `AtelierActions` ; `Atelier/AtelierPlace` (pages de la barre latérale, détours sans raccourci, routes du catalogue, ‹ et ⌘[) |
 | Composants partagés | `Atelier/AtelierTheme`, `AtelierControls`, `DurationDial`, `CycleViews`, `StatBand` |
 | Captures de revue (debug) | `Review/ReviewSnapshots`, `ReviewFixtures` : `ILOT_SNAPSHOTS=<dossier>` (et `ILOT_SNAPSHOT_ONLY=scène,scène` pour n’en prendre que certaines), voir DESIGN_SPEC.md § 8 |
 
@@ -68,6 +69,7 @@ Tout est dans `~/Library/Application Support/Ilot/` (voir `IlotFiles`) :
 | `seances.json` | L'historique des séances |
 | `projects.json` | Les fiches projet |
 | `playbooks/*.md` | Les playbooks de l'utilisateur |
+| `catalogue/*.md` | Les fiches personnelles du catalogue, lues seulement ; une fiche de même nom remplace la fiche fournie |
 | `preferences.json` | Horaires, apps de travail, délai de dérive, marques de l'agence |
 | `ai-cache/` | Les réponses de l'IA du jour |
 

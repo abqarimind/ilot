@@ -24,6 +24,7 @@ final class AtelierController: AtelierActions {
   private var ticker: Timer?
   private var active = false
   private var discoveryTask: Task<Void, Never>?
+  private var catalogTask: Task<Void, Never>?
   /// Numéro de la dernière relecture lancée : un résultat plus ancien est ignoré.
   private var generation = 0
   /// Numéro de la dernière observation du modèle : un rappel d’une observation plus ancienne est ignoré.
@@ -73,6 +74,7 @@ final class AtelierController: AtelierActions {
     active = true
     refresh()
     discover()
+    loadCatalog()
     ticker = Timer.scheduledTimer(withTimeInterval: Self.refreshInterval, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated { self?.scheduleRefresh() }
     }
@@ -96,6 +98,27 @@ final class AtelierController: AtelierActions {
   func windowDidActivate() {
     settings.readStatus()
     discover()
+    loadCatalog()
+  }
+
+  /// Le catalogue relu hors de l’acteur principal (une fiche personnelle a pu être écrite entre-temps) ; l’état ne
+  /// change que si le contenu a changé.
+  private func loadCatalog() {
+    guard catalogTask == nil else { return }
+    let bundled = AtelierRefresh.bundledCatalog()
+    let personal = files.catalogue
+    catalogTask = Task { [weak self] in
+      let load = await AtelierRefresh.loadCatalog(bundled: bundled, personal: personal)
+      guard let self else { return }
+      self.catalogTask = nil
+      if load.catalog != self.state.catalog { self.state.catalog = load.catalog }
+      if load.rejected != self.state.catalogRejected {
+        self.state.catalogRejected = load.rejected
+        if !load.rejected.isEmpty {
+          log.error("Fiches du catalogue laissées de côté : \(load.rejected.joined(separator: ", "), privacy: .private)")
+        }
+      }
+    }
   }
 
   /// Client et agence ou client, proposés d’après le chemin et « Mes marques » pour chaque fiche que l’utilisateur n’a pas tranchée.
@@ -328,6 +351,12 @@ final class AtelierController: AtelierActions {
   func showGuide(_ id: GuideID?) {
     state.open(guide: id)
     presentAtelier?()
+  }
+
+  func openLink(_ url: URL) {
+    // Les fiches ne gardent que des liens https ; rien d’autre ne s’ouvre d’ici.
+    guard url.scheme?.lowercased() == "https" else { return }
+    NSWorkspace.shared.open(url)
   }
 
   func showSettings(_ pane: SettingsPane) {

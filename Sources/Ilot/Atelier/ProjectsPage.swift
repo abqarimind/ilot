@@ -99,7 +99,8 @@ struct ProjectsPage: View {
   @ViewBuilder
   private var empty: some View {
     if !state.projectQuery.trimmingCharacters(in: .whitespaces).isEmpty {
-      ContentUnavailableView.search(text: state.projectQuery)
+      ContentUnavailableView("Aucun projet ne correspond à «\u{202F}\(state.projectQuery)\u{202F}»", systemImage: "magnifyingglass",
+                             description: Text("Vérifie l’orthographe ou essaie un autre mot."))
     } else if state.showArchived {
       ContentUnavailableView("Aucun projet archivé", systemImage: "archivebox")
     } else if state.discovering {

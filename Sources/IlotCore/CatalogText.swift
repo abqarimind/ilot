@@ -3,6 +3,8 @@ import Foundation
 /// Les textes du catalogue, en français soigné.
 public enum CatalogText {
   public static let title = "Catalogue"
+  /// Le titre signature de la page : la question à laquelle le catalogue répond.
+  public static let headline = "Ce qui vaut encore le coup"
   public static let lead = "Des outils jugés par quelqu’un qui s’en sert ; Îlot n’installe jamais rien."
   public static let models = "Modèles marquants"
   public static let searchPrompt = "Rechercher un outil"
@@ -13,6 +15,8 @@ public enum CatalogText {
   public static let sourceLabel = "Source"
 
   /// « Aucun outil ne correspond à « pinceau ». », ou aux filtres si rien n’est tapé.
+  public static let noResultHint = "Vérifie l’orthographe, essaie un autre mot ou retire un filtre."
+
   public static func noResult(query: String) -> String {
     let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !text.isEmpty else { return "Aucun outil ne correspond à ces filtres." }
