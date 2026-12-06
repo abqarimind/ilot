@@ -179,25 +179,22 @@ enum LoginState: Equatable {
   var guidePath: [GuideID] = []
   /// Recherche de la barre d’outils sur la liste des projets.
   var projectQuery = ""
-  /// Le catalogue des outils, lu au démarrage de l’Atelier et quand la fenêtre redevient active.
+  /// Le catalogue des outils, lu au démarrage et quand la fenêtre redevient active ; ses fichiers laissés de côté.
   var catalog = Catalog(entries: [], models: [])
-  /// Fichiers du catalogue laissés de côté (illisibles ou incomplets).
   var catalogRejected: [String] = []
-  /// Texte, filtres et modèle choisi comme regard dans le catalogue.
+  /// Texte et filtres de la liste complète du catalogue (le regard est le modèle choisi, dans les préférences).
   var catalogQuery = CatalogQuery()
-  /// Fiches et modèles ouverts depuis le catalogue (pile de navigation, comme les fiches de projet).
+  /// Fiches et modèles ouverts depuis le catalogue (pile de navigation), et les marques posées sur les fiches.
   var catalogPath: [CatalogRoute] = []
-  /// Marques posées sur les fiches (« Je l’ai », « Pas pour moi »), lues avec le catalogue.
   var catalogMarks = CatalogMarks()
-  /// Ce qu’Îlot a vu installé, par fiche (le genre en mots). En mémoire seulement, vide sans lecture acceptée.
+  /// L’installation, en mémoire seulement et vide sans lecture acceptée : ce qu’Îlot a vu par fiche (le genre en mots),
+  /// des listes illisibles, le modèle vu en dernier (identifiant brut).
   var inventoryMatches: [String: String] = [:]
-  /// Des listes de l’installation existent mais n’ont pas pu être lues.
   var inventoryUnreadable = false
-  /// Le modèle vu en dernier dans l’installation (identifiant brut), en mémoire seulement.
   var detectedModel: String?
-  /// Le projet choisi dans la barre de contexte du catalogue ; `nil` : la fiche ouverte, sinon le plus récemment actif.
+  /// Le projet choisi dans la barre de contexte du catalogue (`nil` : la fiche ouverte, sinon le plus récemment actif),
+  /// et « Tout le catalogue » : la liste complète à la place des étagères.
   var catalogProjectID: String?
-  /// « Tout le catalogue » : la liste complète à la place des étagères.
   var catalogShowsAll = false
   /// ⌘F : chaque demande place le curseur dans la recherche de la page affichée (projets ou catalogue).
   var searchRequests = 0
