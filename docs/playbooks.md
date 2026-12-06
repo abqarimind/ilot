@@ -36,6 +36,18 @@ prompt: Ce que l'agent doit faire, lire et écrire pendant l'étape.
 fichiers: conception.md, maquettes.json
 sortie: …
 prompt: …
+
+## Contrôle
+décideur: La directrice de création
+verdicts: Validé, Validé avec réserves (suite), À corriger, Refusé
+fichiers: controle.md
+sortie: Chaque pièce est prête à partir.
+prompt: …
+
+## Mise en ligne
+porte: aucune
+fichiers: mise-en-ligne.md
+prompt: …
 ```
 
 | Élément | Rôle | Obligatoire |
@@ -47,6 +59,21 @@ prompt: …
 | `fichiers:` | Les fichiers qui prouvent que l'étape est faite, séparés par des virgules. Le premier est celui à produire | recommandé |
 | `sortie:` | La décision de sortie | recommandé |
 | `prompt:` | Le prompt de l'étape | recommandé |
+| `décideur:` | La personne ou le rôle qui prend la décision de sortie | non |
+| `verdicts:` | Les verdicts possibles à la porte, séparés par des virgules | non |
+| `porte:` | `humaine` (par défaut) ou `aucune`, pour une étape sans décision | non |
+
+### La porte d'une étape
+
+Par défaut, une personne décide à la sortie de chaque étape, et la fiche du projet propose un seul bouton, « Porte franchie ». Trois clés facultatives précisent cette porte :
+
+- **`décideur:`** nomme qui tranche. Le prompt de l'étape demande alors de préparer la décision pour cette personne, et la fiche l'affiche sous la décision de sortie.
+- **`verdicts:`** remplace « Porte franchie » par tes propres verdicts. **Le premier fait avancer l'étape.** Un autre verdict suivi de `(suite)` la fait aussi avancer ; les autres la laissent en place, avec leur motif noté sur la fiche et dans le journal.
+- **`porte: aucune`** dit qu'une étape n'a pas de décision : la fiche propose simplement « Étape suivante ».
+
+**Place-les juste sous le titre de l'étape, avant `fichiers:`.** Une version plus ancienne d'Îlot les ignore alors sans rien casser ; placées plus bas, elles seraient collées à la valeur précédente.
+
+Le motif d'un verdict reste sur ton Mac : il n'est jamais envoyé dans un résumé par l'IA.
 
 Le nom du fichier sert d'identifiant : minuscules, sans accents, avec des tirets (`cybersecurite.md`).
 

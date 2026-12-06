@@ -311,6 +311,11 @@ private let log = Logger(subsystem: "fr.lerouage.ilot", category: "modèle")
     open(focus.id, animated: animated)
   }
 
+  /// Une décision prise à la porte d’une étape, depuis l’Atelier : le journal la garde.
+  func recordGate(_ decision: GateDecision, root: String) {
+    journal.record(gate: decision, root: root)
+  }
+
   /// « Reprendre » depuis l’Atelier : la conversation de cette session précise.
   func resume(sessionID: String) {
     guard board.sessions[sessionID] != nil else { return }

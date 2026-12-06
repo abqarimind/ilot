@@ -3,12 +3,13 @@ import IlotCore
 import SwiftUI
 
 /// « Prochaine porte » : le seul repère à suivre sur un projet. L’étape en cours de son playbook, le fichier qu’elle
-/// doit produire, la décision qui la ferme ; « Copier le prompt » pour la lancer dans Claude Code, « Porte franchie »
-/// pour passer à la suivante.
+/// doit produire, la décision qui la ferme ; « Copier le prompt » pour la lancer dans Claude Code, puis la décision :
+/// les verdicts déclarés par le playbook (avec un motif facultatif), ou le seul « Porte franchie ».
 struct NextGateCard: View {
   let state: AtelierState
   let item: ProjectItem
   @State private var copied = false
+  @State private var reason = ""
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.l) {
@@ -33,7 +34,9 @@ struct NextGateCard: View {
   }
 
   private func gate(playbook: Playbook, stage: PlaybookStage) -> some View {
-    GateSummary(playbook: playbook, stage: stage, cycle: item.card.cycle) {
+    let options = GateOptions(card: item.card, playbook: playbook, stage: stage, now: state.now,
+                              calendar: state.calendar)
+    return GateSummary(playbook: playbook, stage: stage, cycle: item.card.cycle) {
       Button {
         state.actions?.openPlaybook(playbook.id)
       } label: {
@@ -41,6 +44,8 @@ struct NextGateCard: View {
       }
       .buttonStyle(.borderless)
       .help("Ouvrir le playbook « \(playbook.title) » pour le modifier")
+    } decision: {
+      decision(options)
     } actions: {
       Button {
         copyPrompt(playbook: playbook, stage: stage)
@@ -48,16 +53,47 @@ struct NextGateCard: View {
         Label(copied ? "Prompt copié" : "Copier le prompt", systemImage: copied ? "checkmark" : "doc.on.doc")
           .contentTransition(.symbolEffect(.replace))
       }
-      .buttonStyle(.borderedProminent)
+      // Un seul geste principal par carte : les verdicts, quand l’étape en déclare.
+      .buttonStyle(ProminenceStyle(prominent: !options.asksVerdict))
       .help("Copie le prompt de l’étape, à coller dans une session Claude Code du projet")
-      if let next = playbook.stage(after: stage.id) {
-        Button("Porte franchie") { pass(playbook) }
+      if !options.asksVerdict, let choice = options.choices.first {
+        Button(choice.title) { decide(choice.verdict) }
           .buttonStyle(.bordered)
-          .help("Décision prise : passer à « \(next.title) »")
-      } else if let first = playbook.stages.first {
-        Button("Nouveau cycle") { pass(playbook) }
-          .buttonStyle(.bordered)
-          .help("Dernière porte franchie : le projet repart en « \(first.title) », cycle \(item.card.cycle + 1)")
+          .help(choice.help)
+      }
+    }
+  }
+
+  /// Sous la décision de sortie : qui décide, la dernière décision restée sans suite, puis le motif et les verdicts.
+  @ViewBuilder
+  private func decision(_ options: GateOptions) -> some View {
+    if options.decider != nil || options.lastDecision != nil || options.asksVerdict {
+      VStack(alignment: .leading, spacing: Space.s) {
+        if let decider = options.decider {
+          Text(decider)
+            .font(Typo.secondary)
+            .foregroundStyle(Tone.secondary)
+        }
+        if let last = options.lastDecision {
+          Text(last)
+            .font(Typo.secondary)
+            .foregroundStyle(Tone.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        if options.asksVerdict {
+          TextField(PlaybookText.reasonPlaceholder, text: $reason)
+            .textFieldStyle(.roundedBorder)
+            .lineLimit(1)
+            .frame(maxWidth: 420)
+            .padding(.top, Space.xs)
+          HStack(spacing: Space.s) {
+            ForEach(Array(options.choices.enumerated()), id: \.element.id) { index, choice in
+              Button(choice.title) { decide(choice.verdict) }
+                .buttonStyle(ProminenceStyle(prominent: index == 0))
+                .help(choice.help)
+            }
+          }
+        }
       }
     }
   }
@@ -76,11 +112,10 @@ struct NextGateCard: View {
     }
   }
 
-  private func pass(_ playbook: Playbook) {
-    state.actions?.edit(item.card.root) { card in
-      card.pass(gateOf: playbook)
-      return true
-    }
+  private func decide(_ verdict: Verdict) {
+    let typed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+    state.actions?.decide(root: item.card.root, verdict: verdict, reason: typed.isEmpty ? nil : typed)
+    reason = ""
   }
 
   private func advance(to step: String) {
@@ -103,13 +138,28 @@ struct NextGateCard: View {
   }
 }
 
+/// `.borderedProminent` ou `.bordered`, choisi par l’état (les deux styles n’ont pas le même type).
+private struct ProminenceStyle: PrimitiveButtonStyle {
+  let prominent: Bool
+
+  func makeBody(configuration: Configuration) -> some View {
+    if prominent {
+      Button(configuration).buttonStyle(.borderedProminent)
+    } else {
+      Button(configuration).buttonStyle(.bordered)
+    }
+  }
+}
+
 /// La porte d’une étape : où en est le playbook, l’anneau, l’étape, son fichier et sa décision de sortie, puis les
 /// gestes. Partagée par la fiche d’un projet et par le guide « Suivre un projet », qui la montre telle quelle.
-struct GateSummary<Accessory: View, Actions: View>: View {
+struct GateSummary<Accessory: View, Decision: View, Actions: View>: View {
   let playbook: Playbook
   let stage: PlaybookStage
   let cycle: Int
   @ViewBuilder var accessory: Accessory
+  /// Sous la décision de sortie : qui décide, les verdicts (la fiche d’un projet).
+  @ViewBuilder var decision: Decision
   @ViewBuilder var actions: Actions
 
   var body: some View {
@@ -131,20 +181,36 @@ struct GateSummary<Accessory: View, Actions: View>: View {
             .lineLimit(1)
         }
       }
-      VStack(alignment: .leading, spacing: Space.xs) {
-        Text("Décision de sortie")
-          .font(Typo.label)
+      if stage.gate == .human {
+        VStack(alignment: .leading, spacing: Space.xs) {
+          Text("Décision de sortie")
+            .font(Typo.label)
+            .foregroundStyle(Tone.secondary)
+          Text(stage.exit)
+            .font(Typo.body)
+            .foregroundStyle(Tone.primary)
+            .lineSpacing(2)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      } else {
+        Text(PlaybookText.noDecision)
+          .font(Typo.secondary)
           .foregroundStyle(Tone.secondary)
-        Text(stage.exit)
-          .font(Typo.body)
-          .foregroundStyle(Tone.primary)
-          .lineSpacing(2)
-          .fixedSize(horizontal: false, vertical: true)
       }
+      decision
       HStack(spacing: Space.s) {
         actions
         Spacer(minLength: 0)
       }
     }
+  }
+}
+
+extension GateSummary where Decision == EmptyView {
+  /// Sans verdicts ni décideur : le guide « Suivre un projet » montre la porte telle quelle.
+  init(playbook: Playbook, stage: PlaybookStage, cycle: Int, @ViewBuilder accessory: () -> Accessory,
+       @ViewBuilder actions: () -> Actions) {
+    self.init(playbook: playbook, stage: stage, cycle: cycle, accessory: accessory, decision: { EmptyView() },
+              actions: actions)
   }
 }

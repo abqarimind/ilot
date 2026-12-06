@@ -42,6 +42,8 @@ public enum AtelierText {
       return FeedLine(time: time, text: text, detail: nil)
     case .seanceEnd:
       return FeedLine(time: time, text: "séance terminée", detail: nil)
+    case .gate(let verdict, _):
+      return FeedLine(time: time, text: PlaybookText.feed(verdict: verdict), detail: nil)
     }
   }
 

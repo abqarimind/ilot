@@ -41,7 +41,10 @@ private let published: [(file: String, playbook: Playbook)] =
     #expect(Set(playbook.stages.map(\.id)).count == playbook.stages.count, "\(file) : deux étapes portent le même titre.")
     for stage in playbook.stages {
       #expect(!stage.artifacts.isEmpty, "\(file) · \(stage.title) : il manque « fichiers: ».")
-      #expect(!stage.exit.isEmpty, "\(file) · \(stage.title) : il manque « sortie: ».")
+      // Une étape sans porte (`porte: aucune`) n’a pas de décision de sortie à écrire.
+      if stage.gate == .human {
+        #expect(!stage.exit.isEmpty, "\(file) · \(stage.title) : il manque « sortie: ».")
+      }
       #expect(!stage.prompt.isEmpty, "\(file) · \(stage.title) : il manque « prompt: ».")
       // Deux playbooks qui produisent le même fichier rendraient l’étape d’un projet impossible à deviner.
       for artifact in stage.artifacts.map({ $0.lowercased() }) {

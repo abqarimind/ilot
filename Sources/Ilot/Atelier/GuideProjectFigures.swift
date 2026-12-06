@@ -28,7 +28,7 @@ struct GateFigure: View {
       }
       .buttonStyle(.borderedProminent)
       .focusable(false)
-      Button("Porte franchie") {}
+      Button(PlaybookText.gatePassed) {}
         .buttonStyle(.bordered)
         .focusable(false)
     }

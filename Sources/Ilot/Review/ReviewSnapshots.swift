@@ -46,6 +46,10 @@ enum ReviewSnapshots {
     case projectsArchived = "projets-archives"
     case detail = "fiche"
     case detailCompact = "fiche-min"
+    /// Une étape qui nomme son décideur et ses verdicts (playbook inventé).
+    case detailVerdicts = "fiche-verdicts"
+    /// Le même playbook, après un verdict « À corriger » d’hier.
+    case detailToFix = "fiche-a-corriger"
     /// La fiche, panneau fermé.
     case detailBare = "fiche-sans-panneau"
     /// Le panneau fermé après l’ouverture, comme d’un clic sur son bouton.
@@ -201,6 +205,7 @@ enum ReviewSnapshots {
     state.hooks = .installed
     state.login = .enabled
     state.catalog = fixtures.catalog
+    state.playbooks = Playbook.defaults + [fixtures.edition]
     switch scene {
     case .today:
       state.dayReview = .ready(fixtures.dayReview, at: fixtures.now.addingTimeInterval(-600))
@@ -221,6 +226,9 @@ enum ReviewSnapshots {
       state.place = .projects
       state.projectPath = [fixtures.ruche]
       state.projectReviews[fixtures.ruche] = .ready(fixtures.projectReview, at: fixtures.now.addingTimeInterval(-1200))
+    case .detailVerdicts, .detailToFix:
+      state.place = .projects
+      state.projectPath = [scene == .detailVerdicts ? fixtures.lune : fixtures.sel]
     case .week:
       state.place = .week
     case .weekPast:

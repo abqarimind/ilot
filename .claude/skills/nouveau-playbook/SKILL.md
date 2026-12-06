@@ -15,6 +15,7 @@ Un playbook décrit la façon de mener un type de projet : des étapes, le fichi
    - Le fichier porte un nom propre à ce playbook (vérifie dans `Playbooks/` qu'aucun autre ne le produit).
    - La sortie nomme la personne qui décide.
    - Le prompt dit quel fichier lire d'abord, et ce que l'agent ne doit pas faire seul.
+   - Si besoin, nomme le décideur (`décideur:`), les verdicts possibles (`verdicts:`, le premier fait avancer), ou marque une étape sans décision (`porte: aucune`, sans `sortie:`). Ces clés vont juste sous le titre de l'étape, avant `fichiers:`.
 4. **Écris le fichier** `Playbooks/<nom>.md` : nom en minuscules, sans accents, avec des tirets. Ajoute `source:` (l'auteur) et deux ou trois phrases de méthode sous le titre.
 5. **Valide** :
 

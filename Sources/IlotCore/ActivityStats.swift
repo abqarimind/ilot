@@ -280,7 +280,7 @@ struct SessionTimelines {
     case .limit, .end:
       closeWorking(&track, id, at: time)
       closeWaiting(&track, id, at: time)
-    case .front, .seanceStart, .seanceEnd, .resume, .snooze, .look, .sleep, .wake:
+    case .front, .seanceStart, .seanceEnd, .resume, .snooze, .look, .sleep, .wake, .gate:
       return
     }
     track.last = time

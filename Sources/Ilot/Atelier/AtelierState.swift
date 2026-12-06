@@ -14,6 +14,9 @@ protocol AtelierActions: AnyObject {
   func save(_ card: ProjectCard)
   /// Modifie la fiche enregistrée (la plus récente, pas une copie affichée) ; `change` dit si elle a changé.
   func edit(_ root: String, _ change: (inout ProjectCard) -> Bool)
+  /// Décide à la porte de l’étape en cours du projet : la fiche avance ou garde son étape, la décision est notée sur
+  /// la fiche et dans le journal. Le motif ne quitte pas le Mac.
+  func decide(root: String, verdict: Verdict, reason: String?)
   func openDesktopSession(_ session: DesktopSession)
   func revealFolder(_ path: String)
   func savePreferences(_ preferences: Preferences)

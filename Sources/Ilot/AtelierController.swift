@@ -300,6 +300,13 @@ final class AtelierController: AtelierActions {
     save(card)
   }
 
+  func decide(root: String, verdict: Verdict, reason: String?) {
+    guard var card = store.card(root), let playbook = state.playbook(card.playbook) else { return }
+    let decision = card.decide(verdict, of: playbook, reason: reason, at: Date())
+    model.recordGate(decision, root: root)
+    save(card)
+  }
+
   func openDesktopSession(_ session: DesktopSession) {
     guard let url = session.resumeURL else { return }
     NSWorkspace.shared.open(url)
