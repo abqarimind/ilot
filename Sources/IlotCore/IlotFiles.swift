@@ -28,6 +28,9 @@ public struct IlotFiles: Sendable {
   public var projects: URL { support.appendingPathComponent("projects.json") }
   /// Playbooks, un fichier Markdown chacun, écrits et modifiés par l’utilisateur.
   public var playbooks: URL { support.appendingPathComponent("playbooks", isDirectory: true) }
+  /// Fiches personnelles du catalogue, un fichier Markdown chacune, écrites par l’utilisateur. Îlot les lit
+  /// seulement : il n’y écrit jamais rien.
+  public var catalogue: URL { support.appendingPathComponent("catalogue", isDirectory: true) }
   /// Réponses de l’IA de l’Atelier, par jour et par projet.
   public var aiCache: URL { support.appendingPathComponent("ai-cache", isDirectory: true) }
 
