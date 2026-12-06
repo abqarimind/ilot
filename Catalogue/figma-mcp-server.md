@@ -12,6 +12,9 @@ balises: figma, design-system, code, conception
 open source: non
 statut: à essayer
 vérifié: 2026-12-06
+rôle: maquettes
+étapes conseillées: developpement/design, marque/direction-artistique
+détection: mcp:figma, claude-ai:figma, plugin:figma
 accès: écriture
 hébergement: distant
 compte: oui
@@ -20,6 +23,8 @@ quota: 20 appels par mois en Starter ; 200 par jour avec un siège Full ou Dev e
 ## Pertinence
 date: 2026-12-06
 auteur: Claude (à valider)
+pourquoi: L’agent code à partir de tes vraies maquettes, composants et variables.
+pas si: Tu ne travailles pas dans Figma : sans fichiers, il n’apporte rien.
 avis: Donne le contexte des fichiers Figma pour coder ; l’offre Starter et les sièges View ou Collab sont limités à 20 appels par mois.
 source: https://developers.figma.com/docs/figma-mcp-server/rate-limits-access/
 

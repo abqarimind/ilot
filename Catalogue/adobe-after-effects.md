@@ -12,11 +12,16 @@ balises: adobe, motion-design, vfx, video, production
 open source: non
 statut: à essayer
 vérifié: 2026-12-06
+rôle: motion-design
+étapes conseillées: campagne/production
+détection: app:com.adobe.AfterEffects
 offre gratuite: Essai de 7 jours
 
 ## Pertinence
 date: 2026-12-06
 auteur: Claude (à valider)
+pourquoi: La référence pour l’animation fine, image par image, et les effets visuels.
+pas si: Tu veux des vidéos répétables écrites par un agent : Remotion ou HyperFrames vont plus vite.
 avis: Aucun connecteur ne le pilote pour l’instant ; Adobe annonce une intégration MCP locale en bêta privée début 2027.
 source: https://news.adobe.com/news/2026/11/adobe-transforms-creative-cloud-tools
 

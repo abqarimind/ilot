@@ -12,12 +12,16 @@ balises: podcast, video, transcription, montage, production
 open source: non
 statut: à essayer
 vérifié: 2026-12-06
+rôle: montage-video
+étapes conseillées: campagne/production
 connecteur: Descript MCP
 offre gratuite: 60 min de média par mois
 
 ## Pertinence
 date: 2026-12-06
 auteur: Claude (à valider)
+pourquoi: Monter une vidéo ou un podcast en corrigeant le texte de la transcription.
+pas si: Tu fais de l’animation graphique : ce n’est pas son rôle.
 avis: Son connecteur MCP n’a pas de surcoût, mais les imports et les modifications consomment les minutes et crédits IA du forfait.
 source: https://help.descript.com/developers/mcp/overview
 

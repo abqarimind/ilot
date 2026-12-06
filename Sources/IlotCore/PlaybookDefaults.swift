@@ -18,27 +18,33 @@ public extension Playbook {
       PlaybookStage(
         id: "plan", title: "Plan", artifacts: ["intent.md"],
         exit: "Le responsable produit a relu et accepté intent.md : problème, résultat attendu, utilisateurs, contraintes, questions ouvertes.",
-        prompt: "Pose-moi tes questions d’analyste sur ce que je veux construire, une à la fois. Puis rédige intent.md : problème, résultat attendu, utilisateurs, contraintes, questions ouvertes."),
+        prompt: "Pose-moi tes questions d’analyste sur ce que je veux construire, une à la fois. Puis rédige intent.md : problème, résultat attendu, utilisateurs, contraintes, questions ouvertes.",
+        tools: [StageTool(name: "Exa MCP"), StageTool(name: "grill-me"), StageTool(name: "AI-Firstify")]),
       PlaybookStage(
         id: "design", title: "Design", artifacts: ["spec.md"],
         exit: "spec.md est validé et chaque point de vigilance (marque, sécurité, conformité, UX) est tranché.",
-        prompt: "Lis intent.md et les skills du projet. Rédige spec.md : exigences et conception dans un même document, avec les points de vigilance signalés à part."),
+        prompt: "Lis intent.md et les skills du projet. Rédige spec.md : exigences et conception dans un même document, avec les points de vigilance signalés à part.",
+        tools: [StageTool(name: "Figma MCP server"), StageTool(name: "Mobbin MCP"), StageTool(name: "frontend-design")]),
       PlaybookStage(
         id: "build", title: "Build", artifacts: ["plan.md"],
         exit: "plan.md est assez précis pour qu’un autre ingénieur l’exécute seul, et le code reste conforme au plan.",
-        prompt: "Passe en mode plan. Lis intent.md et spec.md, et propose plan.md sans modifier de fichier. Une fois le plan accepté, implémente-le ; si le code s’en écarte, mets plan.md à jour dans le même commit."),
+        prompt: "Passe en mode plan. Lis intent.md et spec.md, et propose plan.md sans modifier de fichier. Une fois le plan accepté, implémente-le ; si le code s’en écarte, mets plan.md à jour dans le même commit.",
+        tools: [StageTool(name: "Context7"), StageTool(name: "Superpowers"), StageTool(name: "Supabase MCP"), StageTool(name: "GitHub MCP Server")]),
       PlaybookStage(
         id: "test", title: "Test", artifacts: ["evals.md"],
         exit: "Les tests et les évaluations prouvent que spec.md est tenu, et tournent à chaque changement.",
-        prompt: "Écris les tests et les évaluations qui prouvent que spec.md est tenu. Lance-les, corrige ce qui échoue, et résume le résultat dans evals.md."),
+        prompt: "Écris les tests et les évaluations qui prouvent que spec.md est tenu. Lance-les, corrige ce qui échoue, et résume le résultat dans evals.md.",
+        tools: [StageTool(name: "Playwright MCP"), StageTool(name: "Code Review")]),
       PlaybookStage(
         id: "deploy", title: "Deploy", artifacts: ["release.md"],
         exit: "La revue par agents est faite, un humain a relu ce qui est critique, et une personne nommée autorise la mise en production.",
-        prompt: "Prépare la mise en production : résumé du changement, résultats des tests, points qu’un humain doit relire. Note dans release.md ce qui part et qui l’autorise."),
+        prompt: "Prépare la mise en production : résumé du changement, résultats des tests, points qu’un humain doit relire. Note dans release.md ce qui part et qui l’autorise.",
+        tools: [StageTool(name: "Vercel MCP"), StageTool(name: "GitHub MCP Server")]),
       PlaybookStage(
         id: "maintain", title: "Maintain", artifacts: ["incidents.md"],
         exit: "Les seuils de production sont suivis ; chaque dépassement devient un nouvel intent.md.",
-        prompt: "Analyse ce signal de production (erreur, lenteur, retour client). Diagnostique-le dans incidents.md, puis rédige le prochain intent.md qui le corrige."),
+        prompt: "Analyse ce signal de production (erreur, lenteur, retour client). Diagnostique-le dans incidents.md, puis rédige le prochain intent.md qui le corrige.",
+        tools: [StageTool(name: "Vercel MCP"), StageTool(name: "skill-creator")]),
     ])
 
   static let brand = Playbook(
@@ -47,7 +53,8 @@ public extension Playbook {
       PlaybookStage(
         id: "diagnostic", title: "Diagnostic", artifacts: ["discovery.md"],
         exit: "Le client a validé l’audience prioritaire, le moment où elle rencontre le problème, sa solution actuelle et le registre des preuves.",
-        prompt: "À partir de mes notes d’entretien, classe chaque observation dans discovery.md : situation, source, degré de certitude, question ouverte. Sépare les mots du client de nos interprétations."),
+        prompt: "À partir de mes notes d’entretien, classe chaque observation dans discovery.md : situation, source, degré de certitude, question ouverte. Sépare les mots du client de nos interprétations.",
+        tools: [StageTool(name: "Exa MCP"), StageTool(name: "grill-me")]),
       PlaybookStage(
         id: "plateforme", title: "Plateforme", artifacts: ["strategy.md"],
         exit: "Le client a choisi un territoire après avoir vu deux premiers écrans de positionnements différents.",
@@ -55,7 +62,8 @@ public extension Playbook {
       PlaybookStage(
         id: "direction-artistique", title: "Direction artistique", artifacts: ["VISUAL_DIR.md", "tokens.json"],
         exit: "Une même consigne tient en écran mobile, en affiche monochrome et en première image vidéo.",
-        prompt: "Lis strategy.md. Propose des références (source, principe observé, adaptation, ce qu’on écarte), puis rédige VISUAL_DIR.md et les décisions mesurables dans tokens.json au format DTCG."),
+        prompt: "Lis strategy.md. Propose des références (source, principe observé, adaptation, ce qu’on écarte), puis rédige VISUAL_DIR.md et les décisions mesurables dans tokens.json au format DTCG.",
+        tools: [StageTool(name: "Figma MCP server"), StageTool(name: "Mobbin MCP"), StageTool(name: "Adobe Photoshop")]),
       PlaybookStage(
         id: "identite-verbale", title: "Identité verbale", artifacts: ["VERBAL_ID.md"],
         exit: "Le client a validé une accroche, une consigne et un message d’incident ; une version refusée est gardée avec sa raison.",
@@ -67,7 +75,8 @@ public extension Playbook {
       PlaybookStage(
         id: "livraison", title: "Livraison", artifacts: ["BRAND_OS.md"],
         exit: "Un collaborateur absent du projet produit une pièce juste à partir du seul Brand OS.",
-        prompt: "Assemble BRAND_OS.md : version publiée, fichiers à lire d’abord, preuves, tokens, assets autorisés, évaluation, circuit d’exception et propriétaire des changements."),
+        prompt: "Assemble BRAND_OS.md : version publiée, fichiers à lire d’abord, preuves, tokens, assets autorisés, évaluation, circuit d’exception et propriétaire des changements.",
+        tools: [StageTool(name: "skill-creator")]),
     ])
 
   static let campaign = Playbook(
@@ -76,7 +85,8 @@ public extension Playbook {
       PlaybookStage(
         id: "brief", title: "Brief", artifacts: ["brief.md"],
         exit: "L’hypothèse, la variable testée, les constantes, le budget plafond et la règle d’arrêt sont décidés avant diffusion.",
-        prompt: "Pars des questions des prospects et des résultats du compte. Fais la veille (source, date, pays, première image, promesse, preuve, appel à l’action), puis rédige brief.md : audience, objectif, événement qualifié, hypothèse, variable, constantes, preuves, décideur."),
+        prompt: "Pars des questions des prospects et des résultats du compte. Fais la veille (source, date, pays, première image, promesse, preuve, appel à l’action), puis rédige brief.md : audience, objectif, événement qualifié, hypothèse, variable, constantes, preuves, décideur.",
+        tools: [StageTool(name: "Exa MCP"), StageTool(name: "grill-me")]),
       PlaybookStage(
         id: "concepts", title: "Concepts", artifacts: ["concept.md"],
         exit: "Le directeur de création a retenu une piste qui tient en une image et mène naturellement à la page d’arrivée.",
@@ -84,11 +94,13 @@ public extension Playbook {
       PlaybookStage(
         id: "production", title: "Production", artifacts: ["assets.json"],
         exit: "Le master, ses déclinaisons et la landing page partagent la même promesse et la même preuve.",
-        prompt: "Lis concept.md. Sépare ce qui reste identique de ce qui porte le test, produis le master puis les déclinaisons par placement, et la landing page. Recense chaque export dans assets.json (version, variante, canal, destination, sources, version de marque)."),
+        prompt: "Lis concept.md. Sépare ce qui reste identique de ce qui porte le test, produis le master puis les déclinaisons par placement, et la landing page. Recense chaque export dans assets.json (version, variante, canal, destination, sources, version de marque).",
+        tools: [StageTool(name: "Canva MCP"), StageTool(name: "Descript"), StageTool(name: "Remotion"), StageTool(name: "Adobe After Effects")]),
       PlaybookStage(
         id: "controle-qualite", title: "Contrôle qualité", artifacts: ["qa.md"],
         exit: "Chaque export est « prêt » : aucune allégation sans preuve, aucune destination cassée, aucune autorisation d’image manquante.",
-        prompt: "Contrôle chaque export (dimensions, durée, liens, logo, événement de test) et compare promesse, preuves et règles du canal. Donne à chacun un statut dans qa.md : prêt, à corriger ou arbitrage requis."),
+        prompt: "Contrôle chaque export (dimensions, durée, liens, logo, événement de test) et compare promesse, preuves et règles du canal. Donne à chacun un statut dans qa.md : prêt, à corriger ou arbitrage requis.",
+        tools: [StageTool(name: "Playwright MCP")]),
       PlaybookStage(
         id: "lancement", title: "Lancement", artifacts: ["launch.md"],
         exit: "Promesse, bon à diffuser et dépense sont accordés par les personnes nommées, et une publicité d’essai a été suivie jusqu’au CRM.",
@@ -96,7 +108,8 @@ public extension Playbook {
       PlaybookStage(
         id: "data", title: "Data", artifacts: ["learnings.md"],
         exit: "La conclusion respecte le volume prévu ; sinon « résultat indéterminé », et le brief suivant est prêt.",
-        prompt: "Rapproche les coûts du compte et les demandes qualifiées du CRM. Écris learnings.md (observation chiffrée, limites, variable à retester, décideur), puis le prochain brief.md en brouillon."),
+        prompt: "Rapproche les coûts du compte et les demandes qualifiées du CRM. Écris learnings.md (observation chiffrée, limites, variable à retester, décideur), puis le prochain brief.md en brouillon.",
+        tools: [StageTool(name: "skill-creator")]),
     ])
 }
 

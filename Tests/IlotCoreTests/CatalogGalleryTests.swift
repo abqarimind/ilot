@@ -108,3 +108,36 @@ private let today = CatalogDay(date: Date())
     #expect(model.arrival <= today, "modeles/\(file) : arrivée dans le futur.")
   }
 }
+
+/// Chaque fiche dit pourquoi elle est là et quand elle ne l’est pas, et vise des étapes qui existent.
+@Test func `every entry says why, when not, and where it helps`() throws {
+  let catalog = CatalogLibrary(bundled: catalogue, personal: nil).load().catalog
+  let shipped = Playbook.defaults + Playbook.examples
+  for entry in catalog.entries {
+    #expect(entry.latestWhy != nil, "\(entry.id) : il manque « pourquoi: » dans un avis.")
+    #expect(entry.latestNotIf != nil, "\(entry.id) : il manque « pas si: » dans un avis.")
+    if let why = entry.latestWhy?.why { #expect(why.count <= 90, "\(entry.id) : « pourquoi » dépasse 90 signes.") }
+    #expect(entry.role != nil, "\(entry.id) : il manque « rôle: ».")
+    #expect(!entry.stages.isEmpty, "\(entry.id) : il manque « étapes conseillées: ».")
+    for ref in entry.stages where !ref.isEverywhere {
+      let playbook = shipped.first { $0.id == ref.playbook }
+      #expect(playbook != nil, "\(entry.id) : le playbook « \(ref.text) » n’existe pas.")
+      if let stage = ref.stage, let playbook {
+        #expect(playbook.stages.contains { $0.id == stage }, "\(entry.id) : l’étape « \(ref.text) » n’existe pas.")
+      }
+    }
+  }
+}
+
+/// Chaque outil prévu par un playbook fourni a sa fiche au catalogue.
+@Test func `every tool planned by a shipped playbook has an entry`() throws {
+  let catalog = CatalogLibrary(bundled: catalogue, personal: nil).load().catalog
+  for playbook in Playbook.defaults + Playbook.examples {
+    for stage in playbook.stages {
+      for tool in stage.tools {
+        #expect(catalog.entry(Playbook.slug(tool.name)) != nil,
+                "\(playbook.id)/\(stage.id) : « \(tool.name) » n’a pas de fiche.")
+      }
+    }
+  }
+}

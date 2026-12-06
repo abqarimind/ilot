@@ -12,12 +12,17 @@ balises: adobe, photo, retouche, production
 open source: non
 statut: à essayer
 vérifié: 2026-12-06
+rôle: retouche-image
+étapes conseillées: marque/direction-artistique, campagne/production
+détection: app:com.adobe.Photoshop
 connecteur: Adobe for Claude
 offre gratuite: Essai gratuit
 
 ## Pertinence
 date: 2026-12-06
 auteur: Claude (à valider)
+pourquoi: La retouche précise d’une image existante, calque par calque.
+pas si: Tu pars de rien pour une illustration : un modèle d’image suffit souvent.
 avis: Une partie de ses fonctions se pilote depuis Claude par le connecteur Adobe for Claude ; une intégration MCP locale est annoncée pour début 2027.
 source: https://helpx.adobe.com/creative-cloud/apps/integration-with-other-apps/adobe-connectors/adobe-for-claude.html
 

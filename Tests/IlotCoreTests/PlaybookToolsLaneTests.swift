@@ -56,9 +56,13 @@ private let catalog: Catalog = {
   let send = try #require(lines.firstIndex(of: "## Envoi"))
   #expect(Array(lines[send...].prefix(5))
     == ["## Envoi", "porte: aucune", "voie: courte", "fichiers: atelier-envoi.md", "prompt: Envoie."])
-  // Les playbooks fournis n’ont ni outils ni voie : leurs fichiers de galerie ne changent pas.
+  // Les playbooks fournis n’ont pas de voie courte ; leurs outils, quand ils en ont, sont juste sous le titre.
   for playbook in Playbook.defaults + Playbook.examples {
-    for key in ["outils:", "voie:"] { #expect(!playbook.markdown.contains(key)) }
+    #expect(!playbook.markdown.contains("voie:"))
+    let lines = playbook.markdown.components(separatedBy: "\n")
+    for (index, line) in lines.enumerated() where line.hasPrefix("outils:") {
+      #expect(lines[index - 1].hasPrefix("## "))
+    }
   }
 }
 
