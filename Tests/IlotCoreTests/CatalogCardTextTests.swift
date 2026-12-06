@@ -28,20 +28,56 @@ struct CatalogCardTextTests {
     #expect(label("galet") == "Galet, À considérer")
   }
 
-  @Test func `le pied d’une carte dit sa place, sinon ce qui est déjà là`() {
+  @Test func `une carte ne redit pas le verdict attendu sur son étagère`() {
+    let catalog = Catalog(entries: [
+      fiche("pinceau", "Pinceau", stages: "developpement/design", extra: "rôle: maquette"),
+      fiche("calque", "Calque", stages: "developpement/design", extra: "rôle: maquette"),
+      fiche("plume", "Plume", stages: "developpement/design", extra: "rôle: maquette",
+            relevance: judgedWith("modele-texte-5-5", "remplacé", date: "2026-12-03")),
+    ], models: [texte55])
+    let context = designContext(installed: ["pinceau": "skill"])
+    func chip(_ id: String, on kind: CatalogShelf.Kind) -> String? {
+      let pick = CatalogRelevance.pick(catalog.entry(id)!, in: catalog, playbooks: fixturePlaybooks, context: context)
+      return CatalogShelfText.cardVerdict(pick, on: kind, model: texte55)
+    }
+    #expect(chip("pinceau", on: .kit) == nil)
+    #expect(chip("pinceau", on: .forProject) == "Déjà chez toi")
+    #expect(chip("calque", on: .forProject) == "Fait doublon")
+    #expect(chip("plume", on: .kit) == "Plus besoin avec Modèle Texte 5.5")
+    let fresh = CatalogRelevance.pick(fiche("galet", "Galet"), in: catalog, playbooks: fixturePlaybooks,
+                                      context: designContext())
+    for kind in [CatalogShelf.Kind.forProject, .playbook("marque"), .everywhere] {
+      #expect(CatalogShelfText.cardVerdict(fresh, on: kind, model: texte55) == nil)
+    }
+  }
+
+  @Test func `le pied d’une carte dit sa place, sinon ce qui est déjà là ; dans la trousse, l’effet du modèle puis ce qui est là`() {
     let catalog = Catalog(entries: [
       fiche("pinceau", "Pinceau", stages: "developpement/design",
             relevance: "## Pertinence\ndate: 2026-12-01\nauteur: Le Rouage\npourquoi: Garde la charte.\navis: Bien."),
       fiche("galet", "Galet", relevance: "## Pertinence\ndate: 2026-12-01\nauteur: Le Rouage\npourquoi: Solide.\navis: Bien."),
       fiche("sable", "Sable"),
+      fiche("ancre", "Ancre", relevance: judgedWith("modele-texte-5-5", "moins utile", date: "2026-12-02")),
+      fiche("plume", "Plume", relevance: judgedWith("modele-texte-5-5", "remplacé", date: "2026-12-02")),
     ], models: [texte55])
-    func footnote(_ id: String) -> CatalogReason? {
+    func footnote(_ id: String, on kind: CatalogShelf.Kind = .forProject) -> CatalogReason? {
       CatalogRelevance.pick(catalog.entry(id)!, in: catalog, playbooks: fixturePlaybooks,
-                            context: designContext(installed: ["galet": "plugin"])).footnote
+                            context: designContext(installed: ["galet": "plugin", "pinceau": "skill", "ancre": "skill",
+                                                                  "plume": "plugin"])).footnote(on: kind)
     }
     #expect(footnote("pinceau") == .fitsStage(stage: "Design"))
     #expect(footnote("galet") == .present(.installed(label: "plugin")))
     #expect(footnote("sable") == nil)
+    // Dans la trousse, ce qui est déjà là passe devant la place.
+    #expect(footnote("pinceau", on: .kit) == .present(.installed(label: "skill")))
+    #expect(footnote("sable", on: .kit) == nil)
+    // L’effet du modèle regardé passe devant, sauf quand la puce « Plus besoin » le dit déjà.
+    guard case .effect(let effect, _)? = footnote("ancre", on: .kit) else {
+      Issue.record("l’effet attendu au pied de la carte")
+      return
+    }
+    #expect(effect.effect == .lessUseful)
+    #expect(footnote("plume", on: .kit) == .present(.installed(label: "plugin")))
   }
 
   @Test func `les noms déjà chez toi se lisent comme la phrase, chacun menant à sa fiche`() {
@@ -67,6 +103,8 @@ struct CatalogCardTextTests {
     #expect(CatalogShelfText.projectLead + " " + (bar.projectName ?? "") == bar.project)
     #expect(CatalogShelfText.modelLead + " " + (bar.modelName ?? "") == bar.model)
     #expect(bar.assumptionNote == "(supposé)")
+    #expect(bar.modelLead == "avec")
+    #expect(CatalogShelfText.contextBar(CatalogContext(model: texte55), playbooks: fixturePlaybooks).modelLead == "Avec")
     context.modelIsAssumed = false
     #expect(CatalogShelfText.contextBar(context, playbooks: fixturePlaybooks).assumptionNote == nil)
   }
@@ -82,6 +120,9 @@ struct CatalogCardTextTests {
     #expect(CatalogShelfText.notForMe == "Pas pour moi")
     #expect(CatalogShelfText.allCatalog == "Tout le catalogue")
     #expect(CatalogShelfText.collapse == "Replier")
+    #expect(CatalogShelfText.forProjectEmpty == "Rien de conseillé pour cette étape pour l’instant.")
+    #expect(CatalogShelfText.modelAutomatic == "Laisser Îlot choisir")
+    #expect(CatalogShelfText.backToShelves == "Retour aux conseils")
     for text in [CatalogShelfText.kitInvite, CatalogShelfText.unreadable, CatalogShelfText.haveIt,
                  CatalogShelfText.kitEmpty, CatalogShelfText.noProjectDetail] {
       #expect(!text.contains("'"), "apostrophe typographique attendue : \(text)")

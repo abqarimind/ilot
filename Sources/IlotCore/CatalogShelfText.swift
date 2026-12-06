@@ -15,6 +15,11 @@ public struct CatalogContextBar: Equatable, Sendable {
   /// Le nom du modèle seul, à choisir dans un menu après `CatalogShelfText.modelLead`.
   public var modelName: String?
 
+  /// « avec » après un projet ; « Avec » quand la barre commence par le modèle (aucun projet).
+  public var modelLead: String {
+    projectName == nil ? CatalogShelfText.modelLead.capitalized : CatalogShelfText.modelLead
+  }
+
   /// « (supposé) », posé après le nom du modèle.
   public var assumptionNote: String? {
     assumption.map { "(\($0))" }
@@ -36,17 +41,21 @@ public enum CatalogTextPiece: Equatable, Sendable {
 public enum CatalogShelfText {
   public static let noProject = "Ouvre un projet pour des conseils à son étape"
   public static let noProjectDetail = "Un projet suivi avec un playbook reçoit ici les outils de son étape en cours."
-  /// Le menu de projet quand aucun projet n’a de playbook.
-  public static let noProjectChoice = "Aucun projet"
   /// Les mots qui amorcent les menus de la barre de contexte : « Pour La Ruche », « avec Modèle Texte 5.5 ».
   public static let projectLead = "Pour"
   public static let modelLead = "avec"
   public static let projectMenu = "Projet regardé"
   public static let modelMenu = "Modèle regardé"
+  /// Rendre le choix du modèle à Îlot : le modèle vu en dernier, sinon le plus récent.
+  public static let modelAutomatic = "Laisser Îlot choisir"
 
+  /// « Pour ce projet » sans aucun outil pour l’étape.
+  public static let forProjectEmpty = "Rien de conseillé pour cette étape pour l’instant."
   public static let allCatalog = "Tout le catalogue"
   /// Le bouton qui replie les outils dépliés d’une étagère.
   public static let collapse = "Replier"
+  /// Depuis la liste complète, retour aux étagères.
+  public static let backToShelves = "Retour aux conseils"
 
   // MARK: Ta trousse
 
@@ -106,6 +115,13 @@ public enum CatalogShelfText {
     guard let last = names.last else { return nil }
     let list = names.count == 1 ? last : names.dropLast().joined(separator: ", ") + " et " + last
     return "Déjà chez toi\u{202F}: " + list
+  }
+
+  /// La puce d’une carte, seulement quand le verdict n’est pas celui qu’on attend sur cette étagère : « à considérer »
+  /// sur les étagères de conseils, « déjà chez toi » dans la trousse.
+  public static func cardVerdict(_ pick: CatalogPick, on kind: CatalogShelf.Kind, model: CatalogModel?) -> String? {
+    let expected: PickVerdict = kind == .kit ? .alreadyHave : .consider
+    return pick.verdict == expected ? nil : CatalogReasonText.verdict(pick.verdict, model: model)
   }
 
   /// La même phrase que `alreadyHave`, en morceaux : chaque nom mène à sa fiche.

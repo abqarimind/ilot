@@ -66,14 +66,19 @@ public struct CatalogPick: Identifiable, Equatable, Sendable {
 
   public var id: String { entry.id }
 
-  /// La raison au pied d’une carte : sa place si elle en a une, sinon ce qui est déjà là.
-  public var footnote: CatalogReason? {
-    reasons.first { reason in
+  /// La raison au pied d’une carte : sa place si elle en a une, sinon ce qui est déjà là. Dans la trousse, regardée à
+  /// travers un modèle : l’effet de ce modèle d’abord (sauf s’il est déjà dit par « Plus besoin »), puis ce qui est là.
+  public func footnote(on kind: CatalogShelf.Kind) -> CatalogReason? {
+    let place = reasons.first { reason in
       switch reason {
       case .planned, .fitsStage, .fitsPlaybook, .everywhere: true
       default: false
       }
-    } ?? reasons.first { if case .present = $0 { true } else { false } }
+    }
+    let presence = reasons.first { if case .present = $0 { true } else { false } }
+    guard kind == .kit else { return place ?? presence }
+    let effect = verdict == .noLongerNeeded ? nil : reasons.first { if case .effect = $0 { true } else { false } }
+    return effect ?? presence ?? place
   }
 }
 
