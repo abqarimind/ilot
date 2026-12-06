@@ -293,3 +293,71 @@ private func entry(_ markdown: String, id: String = "outil") -> CatalogEntry? {
   #expect(card.currentRelevance.map(CatalogText.signature) == "Selon Le Rouage, le 5 décembre 2026")
   #expect(CatalogText.signature(card.relevance[0]) == "Selon Claude, à valider, le 4 décembre 2026")
 }
+
+// MARK: Rôle, étapes conseillées, détection, pourquoi et « pas si »
+
+@Test func `le rôle, les étapes conseillées et la détection se lisent en tête de fiche`() throws {
+  let card = try #require(entry("""
+  # Pinceau
+  type: skill
+  rôle: Maquette d’écran
+  étapes conseillées: Développement/Design, marque, *, /, , marque
+  détection: skill:pinceau, mcp:pinceau-mcp, figma, extension:pinceau
+  """))
+  #expect(card.role == "maquette-d-ecran")
+  #expect(card.stages == [StageRef(playbook: "developpement", stage: "design"), StageRef(playbook: "marque"), .everywhere])
+  #expect(card.detection == [ToolSignature(kind: .skill, name: "pinceau"), ToolSignature(kind: .mcp, name: "pinceau-mcp")])
+  #expect(card.unknownKeys.isEmpty)
+}
+
+@Test func `sans ces clés, une fiche n’a ni rôle, ni étape conseillée, ni trace`() throws {
+  let card = try #require(entry("# Pinceau\ntype: skill\nrôle:\nétapes conseillées: /"))
+  #expect(card.role == nil)
+  #expect(card.stages.isEmpty)
+  #expect(card.detection.isEmpty)
+  #expect(card.unknownKeys.isEmpty)
+}
+
+@Test func `la clé étapes d’un playbook reste son nombre d’étapes, à côté des étapes conseillées`() throws {
+  let card = try #require(entry("# Rituel\ntype: playbook\nplaybook: rituel\nétapes: 5\nétapes conseillées: marque"))
+  #expect(card.details == .playbook(playbook: "rituel", steps: 5))
+  #expect(card.stages == [StageRef(playbook: "marque")])
+  #expect(card.unknownKeys.isEmpty)
+  let skill = try #require(entry("# Pinceau\ntype: skill\nétapes: 5\nétapes conseillées: marque"))
+  #expect(skill.unknownKeys == ["étapes"])
+}
+
+@Test func `chaque pertinence peut dire pourquoi et pas si, et la fiche retient les plus récents`() throws {
+  let card = try #require(entry("""
+  # Pinceau
+  type: skill
+
+  ## Pertinence
+  date: 2026-12-01
+  auteur: Le Rouage
+  avis: Ancien.
+  pourquoi: Une ancienne raison.
+
+  ## Pertinence
+  date: 2026-12-04
+  auteur: Claude, à valider
+  avis: Récent.
+  pourquoi: Tient les maquettes à jour.
+  pas si: tu travailles seul.
+
+  ## Pertinence
+  date: 2026-12-05
+  auteur: Le Rouage
+  avis: Le plus récent, sans pourquoi.
+  """))
+  #expect(card.unknownKeys.isEmpty)
+  #expect(card.relevance.map(\.why) == ["Une ancienne raison.", "Tient les maquettes à jour.", nil])
+  #expect(card.relevance.map(\.notIf) == [nil, "tu travailles seul.", nil])
+  #expect(card.currentRelevance?.text == "Le plus récent, sans pourquoi.")
+  #expect(card.latestWhy?.text == "Récent.")
+  #expect(card.latestWhy?.why == "Tient les maquettes à jour.")
+  #expect(card.latestNotIf?.notIf == "tu travailles seul.")
+  let bare = try #require(entry("# Pinceau\ntype: skill"))
+  #expect(bare.latestWhy == nil)
+  #expect(bare.latestNotIf == nil)
+}

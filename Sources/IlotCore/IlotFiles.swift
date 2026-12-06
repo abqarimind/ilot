@@ -31,6 +31,8 @@ public struct IlotFiles: Sendable {
   /// Fiches personnelles du catalogue, un fichier Markdown chacune, écrites par l’utilisateur. Îlot les lit
   /// seulement : il n’y écrit jamais rien.
   public var catalogue: URL { support.appendingPathComponent("catalogue", isDirectory: true) }
+  /// Marques posées sur les fiches du catalogue (« déjà chez moi », « pas pour moi »).
+  public var catalogueMarks: URL { support.appendingPathComponent("catalogue-marks.json") }
   /// Réponses de l’IA de l’Atelier, par jour et par projet.
   public var aiCache: URL { support.appendingPathComponent("ai-cache", isDirectory: true) }
 

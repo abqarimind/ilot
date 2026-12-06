@@ -38,15 +38,21 @@ public struct RelevanceLine: Equatable, Sendable {
   public var text: String
   /// D’où vient l’avis : toujours en https.
   public var source: URL?
+  /// Pourquoi prendre l’outil (`pourquoi:`), en une phrase.
+  public var why: String?
+  /// Quand s’en passer (`pas si:`), écrit pour suivre « Pas si ».
+  public var notIf: String?
 
   public init(date: CatalogDay, author: String, model: String? = nil, effect: RelevanceEffect? = nil, text: String,
-              source: URL? = nil) {
+              source: URL? = nil, why: String? = nil, notIf: String? = nil) {
     self.date = date
     self.author = author
     self.model = model
     self.effect = effect
     self.text = text
     self.source = source
+    self.why = why
+    self.notIf = notIf
   }
 
   /// La plus récente ; à date égale, la dernière de la liste.

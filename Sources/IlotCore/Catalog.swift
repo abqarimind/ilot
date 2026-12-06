@@ -161,6 +161,12 @@ public struct CatalogEntry: Identifiable, Equatable, Sendable {
   /// Le dernier jour où la fiche a été vérifiée en entier.
   public var verified: CatalogDay?
   public var details: CatalogDetails
+  /// Le rôle de l’outil en slug (`rôle:`) : deux fiches de même rôle font doublon.
+  public var role: String?
+  /// Les étapes de playbook où l’outil est conseillé (`étapes conseillées:`), sans doublon.
+  public var stages: [StageRef]
+  /// Les traces qui disent que l’outil est déjà installé (`détection:`).
+  public var detection: [ToolSignature]
   /// Dans l’ordre du fichier.
   public var relevance: [RelevanceLine]
   public var origin: Origin
@@ -172,6 +178,7 @@ public struct CatalogEntry: Identifiable, Equatable, Sendable {
               tags: [String] = [], publisher: CatalogPublisher? = nil, publisherName: String? = nil,
               openSource: Bool? = nil, license: String? = nil, status: CatalogStatus = .toTry,
               sensitivity: ModelSensitivity? = nil, verified: CatalogDay? = nil, details: CatalogDetails,
+              role: String? = nil, stages: [StageRef] = [], detection: [ToolSignature] = [],
               relevance: [RelevanceLine] = [], origin: Origin = .bundled, unknownKeys: [String] = []) {
     self.id = id
     self.name = name
@@ -191,6 +198,9 @@ public struct CatalogEntry: Identifiable, Equatable, Sendable {
     self.sensitivity = sensitivity
     self.verified = verified
     self.details = details
+    self.role = role
+    self.stages = stages
+    self.detection = detection
     self.relevance = relevance
     self.origin = origin
     self.unknownKeys = unknownKeys
@@ -199,5 +209,15 @@ public struct CatalogEntry: Identifiable, Equatable, Sendable {
   /// L’avis le plus récent ; à date égale, le dernier écrit dans le fichier.
   public var currentRelevance: RelevanceLine? {
     RelevanceLine.latest(relevance)
+  }
+
+  /// L’avis le plus récent qui dit pourquoi prendre l’outil.
+  public var latestWhy: RelevanceLine? {
+    RelevanceLine.latest(relevance.filter { $0.why != nil })
+  }
+
+  /// L’avis le plus récent qui dit quand s’en passer.
+  public var latestNotIf: RelevanceLine? {
+    RelevanceLine.latest(relevance.filter { $0.notIf != nil })
   }
 }

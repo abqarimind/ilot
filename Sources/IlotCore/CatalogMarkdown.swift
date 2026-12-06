@@ -19,7 +19,7 @@ public extension CatalogEntry {
   /// Les clés communes à toutes les fiches, en slug.
   private static let commonKeys: Set<String> = [
     "type", "categorie", "resume", "lien", "prix", "montant", "releve", "balises", "editeur", "editeur-nom",
-    "open-source", "licence", "statut", "sensibilite", "verifie",
+    "open-source", "licence", "statut", "sensibilite", "verifie", "role", "etapes-conseillees", "detection",
   ]
 
   /// Les clés propres à chaque type, en slug.
@@ -33,7 +33,9 @@ public extension CatalogEntry {
     }
   }
 
-  private static let relevanceKeys: Set<String> = ["date", "auteur", "modele", "effet", "avis", "source"]
+  private static let relevanceKeys: Set<String> = [
+    "date", "auteur", "modele", "effet", "avis", "source", "pourquoi", "pas-si",
+  ]
 
   /// Lit une fiche ; `nil` sans titre ou sans type connu.
   static func parse(markdown: String, id: String, origin: Origin) -> CatalogEntry? {
@@ -51,7 +53,8 @@ public extension CatalogEntry {
       let model = values["modele"].map(Playbook.slug).flatMap { $0.isEmpty ? nil : $0 }
       relevance.append(RelevanceLine(date: date, author: author, model: model,
                                      effect: values["effet"].flatMap(RelevanceEffect.init(text:)), text: text,
-                                     source: values["source"].flatMap(secureLink)))
+                                     source: values["source"].flatMap(secureLink), why: values["pourquoi"],
+                                     notIf: values["pas-si"]))
     }
 
     let value = record.value
@@ -71,6 +74,9 @@ public extension CatalogEntry {
       sensitivity: value("sensibilite").flatMap(ModelSensitivity.init(text:)),
       verified: value("verifie").flatMap(CatalogDay.init(iso:)),
       details: details(kind, value),
+      role: value("role").map(Playbook.slug).flatMap { $0.isEmpty ? nil : $0 },
+      stages: distinct(list(value("etapes-conseillees")).compactMap(StageRef.init(text:))),
+      detection: distinct(list(value("detection")).compactMap(ToolSignature.init(text:))),
       relevance: relevance, origin: origin, unknownKeys: distinct(unknown))
   }
 
