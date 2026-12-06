@@ -20,12 +20,19 @@ public struct FeedEvent: Equatable, Sendable, Identifiable {
   public var project: String?
   public var session: String?
   public var kind: Kind
+  /// Pour une demande : le début de la dernière réponse de l’agent (brut, souvent en Markdown ; voir `FeedOutcome`).
+  public var outcome: String?
+  /// L’heure de cette réponse.
+  public var answeredAt: Date?
 
-  public init(at: Date, project: String?, session: String?, kind: Kind) {
+  public init(at: Date, project: String?, session: String?, kind: Kind, outcome: String? = nil,
+              answeredAt: Date? = nil) {
     self.at = at
     self.project = project
     self.session = session
     self.kind = kind
+    self.outcome = outcome
+    self.answeredAt = answeredAt
   }
 
   public var id: String {
@@ -114,7 +121,13 @@ public enum DayFeed {
         track.workingSince = record.at
       case .work:
         if track.workingSince == nil { track.workingSince = record.at }
-      case .stop, .idle, .reset:
+      case .stop:
+        stopWorking(&track, at: record.at)
+        if let request = track.request, let text = record.text {
+          events[request].outcome = text
+          events[request].answeredAt = record.at
+        }
+      case .idle, .reset:
         stopWorking(&track, at: record.at)
       case .permission:
         stopWorking(&track, at: record.at)
@@ -142,6 +155,11 @@ public enum DayFeed {
       let silent = end.timeIntervalSince(track.last) > ActivityStats.staleAfter
       stopWorking(&track, at: silent ? track.last.addingTimeInterval(ActivityStats.staleAfter) : end)
       if let request, !silent { ongoing.insert(request) }
+    }
+    // Un évènement compte pour le projet où sa session finit, comme son couloir (`DayTimeline`).
+    for index in events.indices {
+      guard let id = events[index].session, let cwd = tracks[id]?.cwd else { continue }
+      events[index].project = projectKey(cwd)
     }
     for index in events.indices {
       guard case .prompt(let text, let first, _, _) = events[index].kind else { continue }

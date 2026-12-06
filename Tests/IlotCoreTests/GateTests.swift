@@ -220,6 +220,7 @@ func olderStages(_ markdown: String) -> [(title: String, files: String, exit: St
   #expect(events.first?.kind == .gate(verdict: "À corriger", advanced: false))
   let line = AtelierText.feedLine(events[0], calendar: paris)
   #expect(line.text == "Porte : À corriger" && line.detail == nil)
+  #expect(PlaybookText.feed(verdict: PlaybookText.gatePassed) == "Porte franchie")
   // Rien ne compte comme du temps d’agents ni comme une session.
   let stats = ActivityStats.compute(records: records, period: day, seances: [], workApps: [], now: paris(12))
   #expect(stats.projects.isEmpty)

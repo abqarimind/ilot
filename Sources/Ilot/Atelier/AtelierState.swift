@@ -108,25 +108,6 @@ nonisolated struct WeekData: Equatable {
   }
 }
 
-enum HookState: Equatable {
-  case installed
-  case partial
-  case absent
-  case unreadable
-
-  /// Tout sauf « installés » demande un regard : Îlot ne voit pas, ou mal, tes agents.
-  var needsAttention: Bool { self != .installed }
-}
-
-enum LoginState: Equatable {
-  case disabled
-  case enabled
-  /// Inscrite, mais macOS attend ton accord dans Réglages Système.
-  case requiresApproval
-  /// L’inscription a échoué : la raison, telle quelle.
-  case unavailable(String)
-}
-
 /// Tout ce que l’Atelier affiche. Les vues ne lisent que cet état et passent par `actions`.
 @Observable final class AtelierState {
   /// Sélection de la barre latérale ; `nil` le temps d’un changement (la liste peut la vider).
@@ -152,6 +133,11 @@ enum LoginState: Equatable {
   var timeline: DayTimeline?
   /// Dans l’ordre chronologique.
   var feed: [FeedEvent] = []
+  /// La liste du fil et l’axe de sa frise ; l’instant survolé et les séquences dépliées (posés aussi par les captures).
+  var episodes: [DayEpisode] = []
+  var threadScale: ThreadScale?
+  var threadProbe: Date?
+  var openEpisodes: Set<String> = []
   var waiting: [WaitingItem] = []
   /// Sessions au travail en ce moment (îlot).
   var workingCount = 0
