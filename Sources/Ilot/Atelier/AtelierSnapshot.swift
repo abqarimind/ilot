@@ -34,6 +34,8 @@ nonisolated struct AtelierSnapshot: Sendable {
   var stats: ActivityStats?
   var timeline: DayTimeline?
   var feed: [FeedEvent]
+  var episodes: [DayEpisode]
+  var threadScale: ThreadScale?
   var waiting: [WaitingItem]
   var workingCount: Int
   var projects: [ProjectItem]
@@ -65,7 +67,14 @@ nonisolated struct AtelierSnapshot: Sendable {
                                   projectKey: key)
     timeline = DayTimeline.compute(records: inputs.dayRecords, period: day, seances: todaysSeances,
                                    workApps: workApps, driftGrace: grace, now: now, projectKey: key)
-    feed = DayFeed.events(records: inputs.dayRecords, period: day, now: now, projectKey: key)
+    let feed = DayFeed.events(records: inputs.dayRecords, period: day, now: now, projectKey: key)
+    self.feed = feed
+    episodes = DayEpisodes.group(feed, now: now)
+    let plannedEnd = seance?.plannedEnd
+    threadScale = timeline.map { timeline in
+      ThreadScale.day(working: timeline.lanes.flatMap(\.working), seances: timeline.seances, moments: feed.map(\.at),
+                      plannedEnd: plannedEnd, now: now, calendar: calendar)
+    }
 
     // En direct.
     let cardNames = Dictionary(inputs.cards.map { ($0.root, $0.name) }, uniquingKeysWith: { first, _ in first })
@@ -154,6 +163,8 @@ extension AtelierState {
     set(\.stats, snapshot.stats)
     set(\.timeline, snapshot.timeline)
     set(\.feed, snapshot.feed)
+    set(\.episodes, snapshot.episodes)
+    set(\.threadScale, snapshot.threadScale)
     set(\.waiting, snapshot.waiting)
     set(\.workingCount, snapshot.workingCount)
     set(\.projects, snapshot.projects)

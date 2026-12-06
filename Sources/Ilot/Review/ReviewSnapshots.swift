@@ -39,6 +39,14 @@ enum ReviewSnapshots {
     case todayHidden = "aujourdhui-masquee"
     /// Barre latérale rouverte après l’ouverture.
     case todayShown = "aujourdhui-rouverte"
+    /// Une journée chargée sans séance : la nuit, un matin creux, un après-midi d’allers-retours.
+    case todayCrowded = "aujourdhui-chargee"
+    /// La même, la frise survolée à 14 h 25.
+    case todayProbe = "aujourdhui-chargee-survol"
+    /// La même, la séquence du site dépliée.
+    case todayUnfolded = "aujourdhui-chargee-deplie"
+    /// La même à la taille minimale de la fenêtre.
+    case todayCrowdedCompact = "aujourdhui-chargee-min"
     case projects = "projets"
     case cycles = "projets-cycles"
     case projectsCompact = "projets-min"
@@ -118,22 +126,6 @@ enum ReviewSnapshots {
     exit(0)
   }
 
-  /// Lancée depuis un terminal, l’app n’obtient pas le premier plan (`activate()` est refusé) : Stage Manager range alors
-  /// ses fenêtres sur le côté, inclinées. System Events la passe devant.
-  private static func bringToFront() {
-    let pid = ProcessInfo.processInfo.processIdentifier
-    run("/usr/bin/osascript",
-        ["-e", "tell application \"System Events\" to set frontmost of (first process whose unix id is \(pid)) to true"])
-  }
-
-  private static func run(_ tool: String, _ arguments: [String]) {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: tool)
-    process.arguments = arguments
-    try? process.run()
-    process.waitUntilExit()
-  }
-
   private static func capture(_ scene: Scene, _ variant: Variant, pane: SettingsPane?, into folder: URL) async {
     guard let defaults = UserDefaults(suiteName: suite) else { return }
     defaults.removePersistentDomain(forName: suite)
@@ -149,7 +141,7 @@ enum ReviewSnapshots {
     let hosting = NSHostingController(rootView: root)
     hosting.sizingOptions = []
     let size = scene == .settings ? AtelierWindow.settingsSize
-      : [.todayCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact, .catalogueCompact,
+      : [.todayCompact, .todayCrowdedCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact, .catalogueCompact,
          .catalogueNoProject].contains(scene)
         ? NSSize(width: 900, height: 600)
       : NSSize(width: 1180, height: 760)
@@ -201,19 +193,12 @@ enum ReviewSnapshots {
     window.close()
   }
 
-  /// La zone de défilement de la page (la plus grande de la fenêtre).
-  private static func largestScrollView(in view: NSView?) -> NSScrollView? {
-    guard let view else { return nil }
-    var found = (view as? NSScrollView).map { [$0] } ?? []
-    for child in view.subviews { if let inner = largestScrollView(in: child) { found.append(inner) } }
-    return found.max { $0.frame.height * $0.frame.width < $1.frame.height * $1.frame.width }
-  }
-
   private static func makeState(_ scene: Scene, defaults: UserDefaults) -> AtelierState {
     let fixtures = ReviewFixtures.self
     let state = AtelierState(now: fixtures.now, plannedEnd: fixtures.now.addingTimeInterval(3600), defaults: defaults)
     state.apply(fixtures.inputs(busy: scene != .todayEmpty, running: scene != .todayWaiting,
-                                waiting: scene != .todayCalm, cards: cards(scene)))
+                                waiting: scene != .todayCalm, crowded: [.todayCrowded, .todayProbe, .todayUnfolded, .todayCrowdedCompact].contains(scene),
+                                cards: cards(scene)))
     state.appNames = fixtures.appNames
     state.hooks = .installed
     state.login = .enabled
@@ -222,7 +207,11 @@ enum ReviewSnapshots {
     switch scene {
     case .today:
       state.dayReview = .ready(fixtures.dayReview, at: fixtures.now.addingTimeInterval(-600))
-    case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact, .settings:
+    case .todayProbe:
+      state.threadProbe = fixtures.at(fixtures.today, 14, 25)
+    case .todayUnfolded:
+      state.openEpisodes = Set(state.episodes.filter { $0.project == fixtures.site && $0.events.count > 1 }.prefix(1).map(\.id))
+    case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact, .todayCrowded, .todayCrowdedCompact, .settings:
       break
     case .todayCollapsed, .todayShown:
       state.sidebarCollapsed = true

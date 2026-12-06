@@ -37,13 +37,14 @@ enum ReviewFixtures {
   /// La journée pleine, ou vide (`busy == false` : ni séance, ni journal, ni session).
   /// `running` : la séance de l’après-midi est en cours ; `waiting` : deux sessions attendent (sinon, elles travaillent).
   /// `cards` : les fiches à montrer (par défaut, celles de `cards`).
-  static func inputs(busy: Bool = true, running: Bool = true, waiting: Bool = true,
+  /// `crowded` : la journée chargée, sans séance (`crowdedRecords`).
+  static func inputs(busy: Bool = true, running: Bool = true, waiting: Bool = true, crowded: Bool = false,
                      cards: [ProjectCard] = ReviewFixtures.cards) -> AtelierInputs {
     let monday = calendar.date(byAdding: .day, value: -1, to: today)!
-    let todays = busy ? tuesdayRecords(today) : []
-    var allSeances = busy ? seances(monday: monday) : []
-    if !running { allSeances.removeLast() }
-    var sessions = busy ? live : []
+    let todays = crowded ? crowdedRecords(today) : busy ? tuesdayRecords(today) : []
+    var allSeances = crowded ? [] : busy ? seances(monday: monday) : []
+    if !running && !crowded { allSeances.removeLast() }
+    var sessions = crowded ? crowdedLive : busy ? live : []
     if !waiting {
       for index in sessions.indices { sessions[index].phase = .working(since: at(today, 15, 10)) }
     }
@@ -179,7 +180,7 @@ enum ReviewFixtures {
 
   // MARK: Journal
 
-  private static func record(_ day: Date, _ hour: Int, _ minute: Int, _ kind: ActivityRecord.Kind,
+  static func record(_ day: Date, _ hour: Int, _ minute: Int, _ kind: ActivityRecord.Kind,
                              _ session: String? = nil, _ cwd: String? = nil, _ text: String? = nil,
                              app: String? = nil, extra: String? = nil) -> ActivityRecord {
     ActivityRecord(at: at(day, hour, minute), kind: kind, session: session, cwd: cwd, text: text, app: app, extra: extra)
