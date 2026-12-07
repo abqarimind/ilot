@@ -1,0 +1,77 @@
+#if DEBUG
+extension ReviewSnapshots {
+  enum Scene: String, CaseIterable {
+    case today = "aujourdhui"
+    case todayEmpty = "aujourdhui-vide"
+    /// En séance, personne n’attend.
+    case todayCalm = "aujourdhui-seance"
+    /// Deux sessions attendent, hors séance.
+    case todayWaiting = "aujourdhui-attente"
+    /// La taille minimale de la fenêtre.
+    case todayCompact = "aujourdhui-min"
+    /// Barre latérale masquée.
+    case todayCollapsed = "aujourdhui-replie"
+    /// Barre latérale masquée après l’ouverture, comme d’un clic sur son bouton.
+    case todayHidden = "aujourdhui-masquee"
+    /// Barre latérale rouverte après l’ouverture.
+    case todayShown = "aujourdhui-rouverte"
+    case projects = "projets"
+    case cycles = "projets-cycles"
+    case projectsCompact = "projets-min"
+    /// Les projets archivés.
+    case projectsArchived = "projets-archives"
+    case detail = "fiche"
+    case detailCompact = "fiche-min"
+    /// Une étape qui nomme son décideur et ses verdicts (playbook inventé).
+    case detailVerdicts = "fiche-verdicts"
+    /// Le même playbook, après un verdict « À corriger » d’hier.
+    case detailToFix = "fiche-a-corriger"
+    /// Le même playbook en voie courte, à une étape qui prévoit ses outils.
+    case detailTools = "fiche-outils"
+    /// La fiche, panneau fermé.
+    case detailBare = "fiche-sans-panneau"
+    /// Le panneau fermé après l’ouverture, comme d’un clic sur son bouton.
+    case detailClosing = "fiche-panneau-ferme"
+    case week = "semaine"
+    /// Une semaine passée : « Cette semaine » apparaît.
+    case weekPast = "semaine-passee"
+    case settings = "reglages"
+    case guides = "guides"
+    case guidesCompact = "guides-min"
+    /// Un guide par scène : `guide-playbooks`, `guide-projects`…
+    case guideStart = "guide-start"
+    case guideIsland = "guide-island"
+    case guidePlaybooks = "guide-playbooks"
+    case guideProjects = "guide-projects"
+    case guideWriting = "guide-writing"
+    case guidePlaybooksCompact = "guide-playbooks-min"
+    case catalogue = "catalogue"
+    case catalogueCompact = "catalogue-min"
+    /// Un modèle choisi dans « Vu avec ».
+    case catalogueLens = "catalogue-vu-avec"
+    /// Un texte cherché sans résultat.
+    case catalogueSearch = "catalogue-recherche"
+    case catalogueEntry = "catalogue-fiche"
+    case catalogueModel = "catalogue-modele"
+    /// La Ruche à l’étape Build, un modèle choisi, une marque « Je l’ai », un doublon et des outils repliés.
+    case catalogueShelf = "catalogue-etagere"
+    /// Aucun projet suivi n’a de playbook ; la lecture de l’installation remise à plus tard.
+    case catalogueNoProject = "catalogue-sans-projet"
+    /// Une fiche et son bloc « Pour toi, ici », marquée « Je l’ai ».
+    case catalogueCard = "catalogue-carte"
+    /// Ta trousse d’après un inventaire inventé : une fiche dont le modèle n’a plus besoin, des listes illisibles.
+    case catalogueKit = "catalogue-trousse"
+    /// La lecture de l’installation pas encore demandée.
+    case catalogueInvite = "catalogue-invitation"
+    /// L’écran d’installation d’un paquet qui déclenche chaque signal ; un connecteur présent, un manquant, un facultatif.
+    case package = "paquet-installation"
+    /// Un paquet sans rien à signaler.
+    case packageCalm = "paquet-installation-sobre"
+    /// Une archive refusée.
+    case packageError = "paquet-erreur"
+
+    /// La scène se regarde dans la feuille posée sur l’Atelier.
+    var isSheet: Bool { [.package, .packageCalm, .packageError].contains(self) }
+  }
+}
+#endif

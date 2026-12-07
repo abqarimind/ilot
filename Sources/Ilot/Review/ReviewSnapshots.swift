@@ -24,71 +24,6 @@ enum ReviewSnapshots {
     }
   }
 
-  enum Scene: String, CaseIterable {
-    case today = "aujourdhui"
-    case todayEmpty = "aujourdhui-vide"
-    /// En séance, personne n’attend.
-    case todayCalm = "aujourdhui-seance"
-    /// Deux sessions attendent, hors séance.
-    case todayWaiting = "aujourdhui-attente"
-    /// La taille minimale de la fenêtre.
-    case todayCompact = "aujourdhui-min"
-    /// Barre latérale masquée.
-    case todayCollapsed = "aujourdhui-replie"
-    /// Barre latérale masquée après l’ouverture, comme d’un clic sur son bouton.
-    case todayHidden = "aujourdhui-masquee"
-    /// Barre latérale rouverte après l’ouverture.
-    case todayShown = "aujourdhui-rouverte"
-    case projects = "projets"
-    case cycles = "projets-cycles"
-    case projectsCompact = "projets-min"
-    /// Les projets archivés.
-    case projectsArchived = "projets-archives"
-    case detail = "fiche"
-    case detailCompact = "fiche-min"
-    /// Une étape qui nomme son décideur et ses verdicts (playbook inventé).
-    case detailVerdicts = "fiche-verdicts"
-    /// Le même playbook, après un verdict « À corriger » d’hier.
-    case detailToFix = "fiche-a-corriger"
-    /// Le même playbook en voie courte, à une étape qui prévoit ses outils.
-    case detailTools = "fiche-outils"
-    /// La fiche, panneau fermé.
-    case detailBare = "fiche-sans-panneau"
-    /// Le panneau fermé après l’ouverture, comme d’un clic sur son bouton.
-    case detailClosing = "fiche-panneau-ferme"
-    case week = "semaine"
-    /// Une semaine passée : « Cette semaine » apparaît.
-    case weekPast = "semaine-passee"
-    case settings = "reglages"
-    case guides = "guides"
-    case guidesCompact = "guides-min"
-    /// Un guide par scène : `guide-playbooks`, `guide-projects`…
-    case guideStart = "guide-start"
-    case guideIsland = "guide-island"
-    case guidePlaybooks = "guide-playbooks"
-    case guideProjects = "guide-projects"
-    case guideWriting = "guide-writing"
-    case guidePlaybooksCompact = "guide-playbooks-min"
-    case catalogue = "catalogue"
-    case catalogueCompact = "catalogue-min"
-    /// Un modèle choisi dans « Vu avec ».
-    case catalogueLens = "catalogue-vu-avec"
-    /// Un texte cherché sans résultat.
-    case catalogueSearch = "catalogue-recherche"
-    case catalogueEntry = "catalogue-fiche"
-    case catalogueModel = "catalogue-modele"
-    /// La Ruche à l’étape Build, un modèle choisi, une marque « Je l’ai », un doublon et des outils repliés.
-    case catalogueShelf = "catalogue-etagere"
-    /// Aucun projet suivi n’a de playbook ; la lecture de l’installation remise à plus tard.
-    case catalogueNoProject = "catalogue-sans-projet"
-    /// Une fiche et son bloc « Pour toi, ici », marquée « Je l’ai ».
-    case catalogueCard = "catalogue-carte"
-    /// Ta trousse d’après un inventaire inventé : une fiche dont le modèle n’a plus besoin, des listes illisibles.
-    case catalogueKit = "catalogue-trousse"
-    /// La lecture de l’installation pas encore demandée.
-    case catalogueInvite = "catalogue-invitation"
-  }
-
   static func run(into folder: String) -> Never {
     let output = URL(fileURLWithPath: folder, isDirectory: true)
     try? FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
@@ -126,7 +61,7 @@ enum ReviewSnapshots {
         ["-e", "tell application \"System Events\" to set frontmost of (first process whose unix id is \(pid)) to true"])
   }
 
-  private static func run(_ tool: String, _ arguments: [String]) {
+  static func run(_ tool: String, _ arguments: [String]) {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: tool)
     process.arguments = arguments
@@ -181,6 +116,11 @@ enum ReviewSnapshots {
       try? await Task.sleep(for: .milliseconds(900))
     }
     let name = scene.rawValue + (pane.map { "-" + $0.rawValue } ?? "") + "-\(variant.rawValue)"
+    if scene.isSheet {
+      await captureSheet(of: window, name: name, into: folder)
+      window.close()
+      return
+    }
     run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window.windowNumber), folder.appendingPathComponent(name + ".png").path])
     // `ILOT_SNAPSHOT_SCROLL=1` : la suite d’une page longue (un guide), une capture par hauteur de fenêtre.
     if ProcessInfo.processInfo.environment["ILOT_SNAPSHOT_SCROLL"] != nil, let scroll = largestScrollView(in: window.contentView) {
@@ -273,6 +213,8 @@ enum ReviewSnapshots {
       state.catalogMarks = fixtures.catalogMarks
       state.inventoryMatches = scene == .catalogueKit ? fixtures.inventory : ["ardoise-mcp": "serveur MCP"]
       state.inventoryUnreadable = scene == .catalogueKit
+    case .package, .packageCalm, .packageError:
+      preparePackage(scene, state: state)
     case .catalogueNoProject, .catalogueInvite:
       state.open(catalog: nil)
       state.preferences.readsEnvironment = scene == .catalogueNoProject ? false : nil
