@@ -132,3 +132,14 @@ private let brandPackage = gallery.appendingPathComponent("paquets/marque", isDi
     #expect(!text.contains("'"), "\(path) : apostrophe droite.")
   }
 }
+
+@Test func `the example package travels as a .plbk archive and installs as a folder that reads back the same`() throws {
+  let archive = temporaryFolder().appendingPathComponent("marque.plbk")
+  try PackageArchive.create(from: brandPackage, at: archive)
+  let opened = try PackageArchive.load(archive, into: temporaryFolder())
+  #expect(opened.package == (try PlaybookPackage.read(directory: brandPackage)))
+  let library = PlaybookLibrary(directory: temporaryFolder("ilot-playbooks"))
+  let installed = try library.install(opened.package, from: opened.root, approvedCodeSkills: [])
+  #expect(library.load().first { $0.id == "marque" } == opened.package.playbook)
+  #expect(PackageInstallRecord.read(from: installed)?.codeLeftOut == [])
+}
