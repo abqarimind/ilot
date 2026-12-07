@@ -32,8 +32,10 @@ private let published: [(file: String, playbook: Playbook)] =
 
 /// Un playbook proposé par la communauté doit être complet pour être utile : c’est le contrôle à passer avant une PR.
 @Test func `every playbook of the gallery is complete`() throws {
-  let files = try FileManager.default.contentsOfDirectory(atPath: gallery.path)
-    .filter { $0.hasSuffix(".md") && $0 != "README.md" }
+  let entries = try FileManager.default.contentsOfDirectory(atPath: gallery.path)
+  // Seuls les fichiers `.md` à la racine sont des playbooks : les paquets de `paquets/` ont leur propre test.
+  let files = entries.filter { $0.hasSuffix(".md") && $0 != "README.md" }
+  #expect(entries.contains("paquets") && !files.contains("paquets"))
   #expect(files.count >= published.count)
   var owners: [String: String] = [:]
   for file in files.sorted() {
@@ -86,4 +88,47 @@ private let published: [(file: String, playbook: Playbook)] =
   }
   #expect(missing == ["outil-absent"])
   #expect(stage.tools[2].access == .spendsMoney)
+}
+
+// MARK: Le paquet d’exemple
+
+/// `Playbooks/paquets/marque/` : le playbook « Marque » en paquet, avec un poste et une skill.
+private let brandPackage = gallery.appendingPathComponent("paquets/marque", isDirectory: true)
+
+@Test func `the example package is the brand playbook, written in English, with a role and a skill`() throws {
+  let package = try PlaybookPackage.read(directory: brandPackage)
+  let playbook = package.playbook
+  #expect(playbook.id == "marque" && playbook.title == Playbook.brand.title && playbook.source == Playbook.brand.source)
+  // Mêmes étapes, mêmes fichiers, mêmes prompts : seul le poste de la direction artistique s’ajoute.
+  var stages = Playbook.brand.stages
+  stages[2].role = "directrice-artistique"
+  #expect(playbook.stages == stages)
+  #expect(playbook.formatVersion == "playbook/1" && playbook.version == "1.0.0")
+  #expect(playbook.description?.isEmpty == false)
+  #expect(playbook.authors == ["Le Rouage"] && playbook.license == "MIT")
+  #expect(playbook.connectors.map(\.name) == ["Exa MCP", "Figma MCP server", "Mobbin MCP"])
+  // Chaque connecteur a sa fiche, et l’étiquette du paquet est celle de la fiche.
+  for connector in playbook.connectors {
+    let url = catalogue.appendingPathComponent(Playbook.slug(connector.name) + ".md")
+    let text = try String(contentsOf: url, encoding: .utf8)
+    let entry = try #require(CatalogEntry.parse(markdown: text, id: Playbook.slug(connector.name), origin: .bundled))
+    if case .connector(let access, _, _, _) = entry.details { #expect(access == connector.access, "\(connector.name)") }
+  }
+  // Le fichier est écrit comme Îlot l’écrirait en anglais, au caractère près.
+  let text = try String(contentsOf: brandPackage.appendingPathComponent("PLAYBOOK.md"), encoding: .utf8)
+  #expect(text == playbook.markdown(language: .english))
+
+  #expect(package.roles.map(\.slug) == ["directrice-artistique"])
+  #expect(package.roles.first?.skills == ["revue-de-marque"])
+  #expect(package.roles.first?.instructions.isEmpty == false)
+  // Format Agent Skills : le nom de la skill est celui de son dossier.
+  #expect(package.skills.map(\.slug) == ["revue-de-marque"] && package.skills.map(\.name) == ["revue-de-marque"])
+  #expect(package.skills.first?.description?.isEmpty == false && package.skills.first?.hasCode == false)
+  #expect(package.licenseFile == "LICENCE")
+  #expect(package.rejected.isEmpty && package.brokenReferences.isEmpty)
+  // Le seul signal attendu : la recherche par Exa est payante.
+  #expect(PackageAudit.audit(package, installed: []).signals == [.spendsMoney("Exa MCP")])
+  for (path, text) in package.documents where path.hasSuffix(".md") {
+    #expect(!text.contains("'"), "\(path) : apostrophe droite.")
+  }
 }
