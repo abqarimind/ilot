@@ -17,7 +17,7 @@ Le playbook « Développement » fourni avec Îlot suit ce principe sur six éta
 
 ## Le format
 
-Un playbook est un fichier Markdown, dans `~/Library/Application Support/Ilot/playbooks/`.
+Un playbook est un fichier Markdown, dans `~/Library/Application Support/Ilot/playbooks/`. Un paquet installé y est un dossier qui contient un `PLAYBOOK.md` (voir plus bas).
 
 ```markdown
 # Titre du playbook
@@ -184,7 +184,29 @@ Avant d'installer, Îlot montre ce que le paquet apporte, ce qu'il demande, et c
 
 Un exemple complet : [`Playbooks/paquets/marque/`](../Playbooks/paquets/marque/).
 
-À venir : l'archive `.plbk` qui s'ouvre d'un double-clic sur l'écran d'installation, et le bouton « Exporter ».
+### L'archive `.plbk` et l'installation
+
+Un dossier voyage mal par e-mail ou par message : on partage donc une archive, un zip ordinaire à l'extension `.plbk`. Pour la fabriquer à la main : `ditto -c -k --keepParent marque marque.plbk`.
+
+Deux façons de l'ouvrir :
+
+- **un double-clic** dans le Finder : l'Atelier vient devant, sur l'écran d'installation ;
+- **Réglages → Playbooks → « Installer un paquet… »**, puis choisis l'archive.
+
+Avant d'ouvrir l'archive, Îlot lit sa liste : il la refuse si un chemin sort de son dossier (absolu, ou avec `..`), si elle contient un lien symbolique, plus de 500 éléments ou plus de 20 Mo une fois ouverte. Il l'ouvre ensuite dans un dossier temporaire, puis lit le paquet avec les mêmes contrôles qu'un dossier. Le paquet est à la racine de l'archive, ou dans son unique dossier. Une archive refusée montre sa raison, et un seul bouton : « Fermer ».
+
+L'écran dit d'où vient le fichier quand macOS l'a noté au téléchargement (« reçu par Safari depuis exemple.fr ») : le nom de l'app et le site, jamais l'adresse complète.
+
+Ce qu'« Installer » fait :
+
+- le paquet devient un dossier dans le dossier des playbooks, sous son identifiant : `playbooks/marque/`, avec `PLAYBOOK.md`, `postes/`, `skills/`, `modeles/` et la licence. Seuls les fichiers retenus à la lecture sont copiés ; ce qui a été écarté reste dehors ;
+- **le code d'une skill est laissé de côté**, sauf si tu coches « Copier aussi le code » pour elle : la skill arrive avec son `SKILL.md` et ses textes, sans son dossier `scripts/`, ses scripts ni ses exécutables. Même copié, rien n'est lancé ;
+- un petit fichier `.ilot-install.json` note la version, d'où vient le paquet, le jour, et les skills dont le code a été laissé de côté ;
+- si un playbook du même nom existe déjà (un fichier `marque.md`, un dossier `marque/`, ou la base « Développement »), rien n'est écrasé : l'écran le dit et « Installer » reste grisé.
+
+La copie se fait dans un dossier caché voisin, renommé à la fin : un paquet est installé en entier, ou pas du tout. Le playbook installé apparaît ensuite partout où apparaissent les autres : l'Atelier, la fiche d'un projet, les Réglages, la détection d'étape. Tu peux le modifier comme n'importe quel fichier.
+
+À venir : les mises à jour d'un paquet installé, et le bouton « Exporter ».
 
 ## Partager le tien
 

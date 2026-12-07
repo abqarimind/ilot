@@ -56,6 +56,7 @@ Trois façons d'en créer un, dans **Réglages → Playbooks** :
 1. **Créer** : donne un nom, Îlot écrit un modèle à compléter.
 2. **L'écrire avec Claude** : Îlot copie un prompt ; Claude Code te pose ses questions, puis écrit le fichier.
 3. **Ajouter un exemple** : *Marque* et *Campagne* sont fournis.
+4. **Installer un paquet** : une archive `.plbk` reçue s'ouvre d'un double-clic. Îlot montre ce qu'elle apporte et ce qu'elle demande avant de copier quoi que ce soit.
 
 Îlot devine ensuite l'étape de chaque projet d'après les fichiers présents dans son dossier. Le format complet est dans [docs/playbooks.md](docs/playbooks.md), et la galerie dans [Playbooks/](Playbooks/). Partage le tien : voir [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -100,6 +101,7 @@ L'app est signée localement (« ad hoc »), sans compte développeur Apple. mac
 | La liste des sessions de Claude Desktop | `~/Library/Application Support/Claude/` | Lecture seule, pour retrouver tes projets |
 | Les dossiers de tes projets | là où ils sont | Lecture seule : les noms de fichiers (étape du playbook) et le début de `intent.md`, `CLAUDE.md` ou `README.md` (intention proposée) |
 | L'app au premier plan | macOS | Son identifiant seulement, pour reconnaître la dérive. Rien de ce qu'elle affiche |
+| Un paquet `.plbk` que tu ouvres | là où il est, puis un dossier temporaire | Contrôlé, puis ouvert pour te le montrer. « Installer » copie son texte dans `playbooks/<nom>/` avec `.ilot-install.json` (version, d'où il vient, code laissé de côté). La provenance vient de ce que macOS note au téléchargement : l'app et le site, jamais l'adresse complète |
 | Ce qui est installé pour Claude | `~/.claude`, `~/.claude.json`, `.claude` de tes projets | Seulement si tu l'acceptes dans le Catalogue : les **noms** de tes skills, plugins et connecteurs, pour savoir ce que tu as déjà. Jamais leur contenu ni tes clés ; gardés en mémoire, rien ne quitte ton Mac |
 
 **Les résumés passent par ton Claude Code.** Pour écrire « Objectif, Fait, Ensuite », « Faire le point » et « Où on en est », Îlot lance la commande `claude` de ton Mac avec le modèle Haiku, et lui donne un extrait de la session : tes dernières demandes et la dernière réponse de l'agent. Cet extrait part donc chez Anthropic, par ton propre compte, comme tout ce que tu fais dans Claude Code. Sans la commande `claude`, Îlot affiche un résumé plus simple, fait sur place.
