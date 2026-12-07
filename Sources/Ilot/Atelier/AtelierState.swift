@@ -48,6 +48,12 @@ protocol AtelierActions: AnyObject {
   func setCatalogModel(_ id: String?)
   /// Accepte ou non qu’Îlot lise les noms de ce qui est installé pour Claude ; accepté, la lecture part aussitôt.
   func allowEnvironment(_ allowed: Bool)
+  /// « Installer un paquet… » : choisir une archive `.plbk`, puis l’écran d’installation dans l’Atelier.
+  func choosePackage()
+  /// Installe le paquet montré ; les skills à code de `approvedCodeSkills` (noms de dossier) gardent leur code.
+  func installPackage(approvedCodeSkills: Set<String>)
+  /// Ferme l’écran d’installation sans rien installer.
+  func cancelPackage()
 }
 
 /// Liste ou anneaux des cycles, dans « Projets ».
@@ -106,25 +112,6 @@ nonisolated struct WeekData: Equatable {
     a.start == b.start && a.days == b.days && a.planned == b.planned
       && a.byClient.map(\.client) == b.byClient.map(\.client) && a.byClient.map(\.agentTime) == b.byClient.map(\.agentTime)
   }
-}
-
-enum HookState: Equatable {
-  case installed
-  case partial
-  case absent
-  case unreadable
-
-  /// Tout sauf « installés » demande un regard : Îlot ne voit pas, ou mal, tes agents.
-  var needsAttention: Bool { self != .installed }
-}
-
-enum LoginState: Equatable {
-  case disabled
-  case enabled
-  /// Inscrite, mais macOS attend ton accord dans Réglages Système.
-  case requiresApproval
-  /// L’inscription a échoué : la raison, telle quelle.
-  case unavailable(String)
 }
 
 /// Tout ce que l’Atelier affiche. Les vues ne lisent que cet état et passent par `actions`.
@@ -190,6 +177,8 @@ enum LoginState: Equatable {
   /// L’installation, en mémoire seulement et vide sans lecture acceptée : ce qu’Îlot a vu par fiche (le genre en mots),
   /// des listes illisibles, le modèle vu en dernier (identifiant brut).
   var inventoryMatches: [String: String] = [:]
+  /// Les clés `ToolMatcher.normalize` des outils lus, pour dire si un connecteur demandé par un paquet est déjà là.
+  var inventoryKeys: Set<String> = []
   var inventoryUnreadable = false
   var detectedModel: String?
   /// Le projet choisi dans la barre de contexte du catalogue (`nil` : la fiche ouverte, sinon le plus récemment actif),
@@ -207,6 +196,10 @@ enum LoginState: Equatable {
   var playbooks: [Playbook] = Playbook.defaults
   /// La découverte n’a pas encore tourné.
   var discovering = false
+
+  /// Le paquet montré par l’écran d’installation (double-clic sur une archive, ou Réglages), puis la confirmation.
+  var packageInstall: PackageRequest?
+  var packageNotice: String?
 
   // Semaine.
   var weekOffset = 0

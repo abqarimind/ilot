@@ -109,7 +109,9 @@ struct PackageTextTests {
          .tooLarge(limit: 2), .noPackage, .extractionFailed, .destinationExists, .creationFailed,
          .package(.notADirectory)].map(PackageText.archiveError)
       + [PackageInstallError.alreadyExists(title: "Marque"), .invalidName, .copyFailed].map(PackageText.installError)
-      + [PackageText.read, PackageText.copyCode(of: "Export"), PackageText.close, PackageText.openFailed,
+      + [PackageText.read, PackageText.hide, PackageText.openPrompt, PackageText.choosePackageHelp,
+         PackageText.receivedPackage, PackageText.receivedPackageDetail,
+         PackageText.installNoteWithCode, PackageText.copyCode(of: "Export"), PackageText.close, PackageText.openFailed,
          PackageText.choosePackage, PackageText.noDecision, PackageText.installed("Marque"),
          PackageText.stagesAndDecisions(stages: 2, decisions: 1), PackageText.rolesLine(["A"]),
          PackageText.skillsLine(count: 2, withCode: 1), PackageText.origin(PackageOrigin(agent: "Safari", host: "a.fr"))]

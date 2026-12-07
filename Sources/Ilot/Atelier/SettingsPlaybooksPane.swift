@@ -20,6 +20,14 @@ struct PlaybooksPane: View {
         ForEach(state.playbooks) { playbook in
           row(playbook, action: "Modifier") { state.actions?.openPlaybook(playbook.id) }
         }
+        // Le même chemin qu’un double-clic sur l’archive : l’écran d’installation, dans l’Atelier.
+        LabeledContent {
+          Button(PackageText.choosePackage) { state.actions?.choosePackage() }
+            .help(PackageText.choosePackageHelp)
+        } label: {
+          Text(PackageText.receivedPackage)
+          Text(PackageText.receivedPackageDetail)
+        }
       } header: {
         Text("Installés")
       } footer: {

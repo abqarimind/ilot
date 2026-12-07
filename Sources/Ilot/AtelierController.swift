@@ -18,6 +18,12 @@ final class AtelierController: AtelierActions {
   private lazy var catalogue = CatalogActions(
     state: state, files: files, savePreferences: { [weak self] in self?.settings.save($0) },
     projectFolders: { [weak self] in self?.store.cards.map { URL(fileURLWithPath: $0.root, isDirectory: true) } ?? [] })
+  private lazy var packages = PackageActions(
+    state: state, files: files, present: { [weak self] in self?.presentAtelier?() },
+    reload: { [weak self] in
+      self?.loadPlaybooks()
+      self?.discover()
+    }, window: { [weak self] in self?.window })
   private var store: ProjectStore
   private var discovered: [DiscoveredProject] = []
   private let rules = ProjectDiscovery.live
@@ -212,7 +218,8 @@ final class AtelierController: AtelierActions {
     loadPlaybooks()
     let folder = files.playbooks
     if let id {
-      NSWorkspace.shared.open(folder.appendingPathComponent(id + ".md"))
+      // Un paquet installé s’ouvre par son PLAYBOOK.md.
+      NSWorkspace.shared.open(PlaybookLibrary(directory: folder).location(of: id) ?? folder.appendingPathComponent(id + ".md"))
     } else {
       NSWorkspace.shared.activateFileViewerSelecting([folder])
     }
@@ -359,6 +366,12 @@ final class AtelierController: AtelierActions {
   func mark(entry id: String, as mark: CatalogMark?) { catalogue.mark(entry: id, as: mark) }
   func setCatalogModel(_ id: String?) { catalogue.setCatalogModel(id) }
   func allowEnvironment(_ allowed: Bool) { catalogue.allowEnvironment(allowed) }
+
+  /// Double-clic sur une archive `.plbk`, ou « Installer un paquet… » : la même ouverture.
+  func openPackage(_ url: URL) { packages.open(url) }
+  func choosePackage() { packages.choose() }
+  func installPackage(approvedCodeSkills: Set<String>) { packages.install(approvedCodeSkills: approvedCodeSkills) }
+  func cancelPackage() { packages.cancel() }
 
   func showSettings(_ pane: SettingsPane) {
     UserDefaults.standard.set(pane.rawValue, forKey: SettingsPage.paneKey)

@@ -27,6 +27,18 @@ struct AtelierRoot: View {
     } detail: {
       detail
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          if let notice = state.packageNotice {
+            PackageNotice(text: notice) { state.packageNotice = nil }
+          }
+        }
+    }
+    // L’écran d’installation d’un paquet (double-clic sur une archive, ou Réglages) : le fermer jette ce qui a été ouvert.
+    .sheet(item: Binding(get: { state.packageInstall }, set: { request in
+      guard request == nil else { return }
+      if let actions = state.actions { actions.cancelPackage() } else { state.packageInstall = nil }
+    })) { request in
+      PackageInstallSheet(state: state, request: request)
     }
     // Changer de client ou de page referme la fiche ouverte. Un détour par les guides (lien « Qu’est-ce qu’un
     // playbook ? » d’une fiche) ou par le catalogue la garde, si l’on revient là d’où l’on venait ; chaque détour

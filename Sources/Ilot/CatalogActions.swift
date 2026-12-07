@@ -73,6 +73,7 @@ final class CatalogActions {
       // Refusée entre-temps : rien n’est gardé.
       guard self.state.preferences.readsEnvironment != false else { return }
       if load.installed != self.state.inventoryMatches { self.state.inventoryMatches = load.installed }
+      if load.keys != self.state.inventoryKeys { self.state.inventoryKeys = load.keys }
       if load.unreadable != self.state.inventoryUnreadable { self.state.inventoryUnreadable = load.unreadable }
       if load.model != self.state.detectedModel { self.state.detectedModel = load.model }
     }
@@ -115,6 +116,7 @@ final class CatalogActions {
       loadInventory()
     } else {
       state.inventoryMatches = [:]
+      state.inventoryKeys = []
       state.inventoryUnreadable = false
       state.detectedModel = nil
     }

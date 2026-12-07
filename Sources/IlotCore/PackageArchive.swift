@@ -31,6 +31,11 @@ public enum PackageArchive {
   public struct Opened: Sendable {
     public var root: URL
     public var package: PlaybookPackage
+
+    public init(root: URL, package: PlaybookPackage) {
+      self.root = root
+      self.package = package
+    }
   }
 
   /// Les ressources du Finder dans un zip : jamais du contenu.

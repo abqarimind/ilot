@@ -135,8 +135,9 @@ nonisolated enum AtelierRefresh {
                             apps: Set<String>) async -> InventoryLoad {
     let inventory = EnvironmentReader.read(roots)
     let matches = ToolMatcher.match(inventory, targets: targets, appInstalled: apps.contains)
-    return InventoryLoad(installed: ToolMatcher.installedLabels(matches), unreadable: !inventory.unreadable.isEmpty,
-                         model: inventory.model?.id)
+    return InventoryLoad(installed: ToolMatcher.installedLabels(matches),
+                         keys: Set(inventory.tools.filter { $0.enabled != false }.map(\.key)),
+                         unreadable: !inventory.unreadable.isEmpty, model: inventory.model?.id)
   }
 
   /// Où sont les fiches fournies : `ILOT_CATALOGUE` si la variable existe (`make run`, depuis le dépôt), sinon le
@@ -157,6 +158,8 @@ nonisolated enum AtelierRefresh {
 nonisolated struct InventoryLoad: Sendable {
   /// Identifiant de fiche → genre en mots (« skill », « plugin »…).
   var installed: [String: String]
+  /// Les clés des outils allumés, pour les connecteurs d’un paquet.
+  var keys: Set<String>
   var unreadable: Bool
   /// Le modèle vu en dernier, identifiant brut.
   var model: String?

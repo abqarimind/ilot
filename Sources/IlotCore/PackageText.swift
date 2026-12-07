@@ -30,11 +30,17 @@ public enum PackageText {
   public static let installNoteWithCode =
     "Installer copie du texte et le code que tu as accepté. Rien n’est branché ni lancé."
   public static let read = "Lire"
+  public static let hide = "Masquer"
+  /// Le bouton du choix d’une archive.
+  public static let openPrompt = "Ouvrir"
   public static let close = "Fermer"
   /// Le titre de l’écran quand l’archive ou le paquet est refusé.
   public static let openFailed = "Ce paquet ne s’ouvre pas"
   /// Réglages › Playbooks : ouvre le choix d’une archive.
   public static let choosePackage = "Installer un paquet…"
+  /// La ligne des Réglages › Playbooks qui mène au choix d’une archive.
+  public static let receivedPackage = "Un paquet reçu"
+  public static let receivedPackageDetail = "Une archive .plbk\u{202F}: un playbook, ses postes et ses skills"
   public static let choosePackageHelp = "Choisis une archive .plbk\u{202F}: Îlot montre ce qu’elle contient avant d’installer"
   /// Une étape sans décision, dans le détail des étapes.
   public static let noDecision = "Sans décision à la sortie."
