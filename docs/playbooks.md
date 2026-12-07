@@ -82,6 +82,33 @@ Le motif d'un verdict reste sur ton Mac : il n'est jamais envoyé dans un résum
 
 Le nom du fichier sert d'identifiant : minuscules, sans accents, avec des tirets (`cybersecurite.md`).
 
+### Les clés en anglais
+
+Îlot lit les clés en français **et** en anglais, valeurs comprises, même mélangées dans un fichier. Il écrit en français les playbooks de toujours (la galerie, ceux créés dans les Réglages) et en anglais les paquets.
+
+| Français | Anglais | Où |
+| --- | --- | --- |
+| `fichiers:` | `files:` | étape |
+| `sortie:` | `exit:` | étape |
+| `prompt:` | `prompt:` | étape |
+| `décideur:` | `decider:` | étape |
+| `verdicts:` | `verdicts:` | étape |
+| `porte: aucune` (ou `humaine`) | `gate: none` (ou `human`) | étape |
+| `voie: courte` | `lane: short` | étape |
+| `outils:` | `tools:` | étape |
+| `poste:` | `role:` | étape |
+| `source:` | `source:` | en-tête |
+| `format:` | `format:` | en-tête |
+| `description:` | `description:` | en-tête |
+| `version:` | `version:` | en-tête |
+| `auteurs:` | `authors:` | en-tête |
+| `licence:` | `license:` | en-tête |
+| `connecteurs:` | `connectors:` | en-tête |
+
+Les étiquettes entre parenthèses suivent la même règle : `(lecture)` et `(read)`, `(écriture)` et `(write)`, `(engage de l’argent)` et `(spends money)`, `(facultatif)` et `(optional)`, à combiner : `Régie publicitaire (engage de l’argent, facultatif)`. Un verdict qui fait avancer s’écrit `(suite)` ou `(advances)`.
+
+Les clés d’en-tête se placent sous `source:`, avant la première étape ; `poste:` se place juste sous le titre de l’étape, avec les autres clés facultatives. `format: playbook/1` dit la version du format. Une ancienne version d’Îlot ignore `poste:` ; elle lit les nouvelles clés d’en-tête comme du texte libre.
+
 ## Comment Îlot devine l'étape
 
 Îlot regarde les noms de fichiers à la racine du projet, et dans les sous-dossiers `docs`, `doc`, `brand`, `marque`, `campaign`, `campagne` et `playbook`. L'étape en cours est celle qui suit la dernière étape dont un fichier existe.
@@ -124,6 +151,40 @@ Dans **Réglages → Playbooks** :
 - **Un prompt qui dit quoi lire.** « Lis cadrage.md, puis… » : c'est ce qui relie les étapes entre elles.
 - **Des mots de ton métier.** Un playbook de comptabilité ne parle pas de « build ».
 - **Ce que l'agent ne doit pas faire seul.** Publier, payer, envoyer : dis-le dans le prompt.
+
+## Le paquet `.plbk`
+
+Un playbook simple reste un fichier `.md`. Le paquet sert quand le playbook transporte autre chose que lui-même : les postes qui font les étapes, leurs skills, les connecteurs demandés. C'est un dossier :
+
+```text
+marque/
+├── PLAYBOOK.md                  le playbook, clés en anglais (format: playbook/1)
+├── postes/                      ou roles/
+│   └── directrice-artistique/
+│       └── AGENTS.md            un poste, au format Agent Companies
+├── skills/
+│   └── revue-de-marque/
+│       └── SKILL.md             une skill, au format Agent Skills, telle quelle
+├── modeles/                     ou templates/ : des squelettes .md (facultatif)
+└── LICENCE                      ou LICENSE
+```
+
+Ce qu'Îlot lit :
+
+- `PLAYBOOK.md`, obligatoire. L'identifiant du playbook est le nom du dossier, sans l'extension `.plbk`.
+- Dans `AGENTS.md`, l'en-tête `name`, `title`, `description` et `skills`, puis les consignes du poste. Une étape le cite par son nom de dossier : `role: directrice-artistique`.
+- Dans `SKILL.md`, `name` et `description`. Une skill qui contient un dossier `scripts/`, un fichier exécutable ou un script (`.sh`, `.py`, `.js`, `.ts`, `.rb`, `.swift`, `.command`) est signalée : elle « contient du code ».
+- `connectors:` : les connecteurs demandés, écrits comme `tools:`. Le paquet les **nomme**, il ne les installe pas. Îlot dit si tu les as déjà.
+
+Ce qu'Îlot écarte : tout le reste. Un `.mcp.json`, un dossier `hooks/`, un `settings.json`, un binaire, un fichier caché ou un fichier imprévu est listé à l'écran et n'est jamais lu. Un lien symbolique n'est jamais suivi. Au-delà de 500 fichiers ou de 20 Mo, le paquet est refusé.
+
+Avant d'installer, Îlot montre ce que le paquet apporte, ce qu'il demande, et ce qui mérite ton attention : une skill avec du code, un connecteur qui engage de l'argent, des caractères invisibles dans un texte, des fichiers écartés, un poste ou une skill cités mais absents. Ce sont des faits constatés, pas un jugement.
+
+**Installer copie du texte. Rien n'est branché ni lancé.**
+
+Un exemple complet : [`Playbooks/paquets/marque/`](../Playbooks/paquets/marque/).
+
+À venir : l'archive `.plbk` qui s'ouvre d'un double-clic sur l'écran d'installation, et le bouton « Exporter ».
 
 ## Partager le tien
 
