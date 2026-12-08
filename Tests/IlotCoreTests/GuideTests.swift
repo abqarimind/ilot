@@ -138,6 +138,18 @@ import Testing
   }
 }
 
+@Test func `the sharing guide explains the three exports, with the real menu, in under five minutes`() {
+  let guide = Guide.guide(.sharing)
+  let texts = guide.texts.joined(separator: " ")
+  #expect(texts.contains("« \(ExportText.menu) »"))
+  for format in PlaybookExportFormat.allCases {
+    let choice = ExportText.choice(format).replacingOccurrences(of: "…", with: "")
+    #expect(texts.contains(choice), "le guide ne cite pas « \(choice) »")
+  }
+  #expect(texts.contains("claude --plugin-dir"))
+  #expect(guide.readingMinutes <= 5)
+}
+
 @Test func `the base guide shows a real decisions file and names the real buttons of the Base pane`() throws {
   let guide = Guide.guide(.base)
   let example = try #require(guide.blocks.compactMap { block -> (String, String)? in
