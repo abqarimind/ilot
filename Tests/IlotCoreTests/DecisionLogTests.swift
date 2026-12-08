@@ -102,4 +102,19 @@ struct DecisionLogTests {
     #expect(DecisionLog.record(entry(), in: base, git: git, calendar: paris) == .writtenWithoutHistory(.unavailable))
     #expect(FileManager.default.fileExists(atPath: base.decisions.appendingPathComponent("2026-12.md").path))
   }
+
+  @Test func `l’entrée prend les titres de l’étape et du playbook suivis`() throws {
+    let playbook = Playbook.development
+    let stage = try #require(playbook.stages.dropFirst().first)
+    let decision = GateDecision(playbook: playbook.id, stage: stage.id, cycle: 3, verdict: "Validé", advanced: true,
+                                reason: nil, date: date(2026, 12, 8, 10, 42))
+    let entry = DecisionEntry(decision, project: "DELTA", in: playbook)
+    #expect(entry.stage == stage.title)
+    #expect(entry.playbook == playbook.title)
+    #expect(entry.project == "DELTA")
+    let lost = GateDecision(playbook: playbook.id, stage: "disparue", cycle: 1, verdict: "Validé", advanced: true,
+                            reason: nil, date: date(2026, 12, 8, 10, 42))
+    #expect(DecisionEntry(lost, project: "DELTA", in: playbook).stage == "disparue")
+  }
 }
+

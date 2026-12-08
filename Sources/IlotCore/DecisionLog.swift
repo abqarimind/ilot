@@ -14,6 +14,12 @@ public struct DecisionEntry: Equatable, Sendable {
     self.stage = stage
     self.playbook = playbook
   }
+
+  /// D’après le playbook suivi : le titre de l’étape décidée (son identifiant si elle a disparu) et celui du playbook.
+  public init(_ decision: GateDecision, project: String, in playbook: Playbook) {
+    self.init(decision: decision, project: project,
+              stage: playbook.stage(decision.stage)?.title ?? decision.stage, playbook: playbook.title)
+  }
 }
 
 /// Les décisions dans la base : une section Markdown par décision, ajoutée au fichier du mois

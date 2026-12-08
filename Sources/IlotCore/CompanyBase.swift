@@ -31,6 +31,14 @@ public struct CompanyBase: Equatable, Sendable {
   public var readme: URL { root.appendingPathComponent(Self.readmeName) }
   public var gitignore: URL { root.appendingPathComponent(Self.gitignoreName) }
 
+  /// Le chemin d’un fichier de la base, relatif à sa racine (« playbooks/marque ») ; `nil` hors de la base.
+  public func relativePath(of url: URL) -> String? {
+    let rootPath = root.standardizedFileURL.path
+    let path = url.standardizedFileURL.path
+    guard path.hasPrefix(rootPath + "/") else { return nil }
+    return String(path.dropFirst(rootPath.count + 1))
+  }
+
   private func folder(_ name: String) -> URL { root.appendingPathComponent(name, isDirectory: true) }
 
   /// « Mon entreprise » dans le dossier Documents donné.

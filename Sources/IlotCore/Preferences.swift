@@ -73,17 +73,27 @@ public struct Preferences: Codable, Equatable, Sendable {
   public var catalogModel: String?
   /// La personne accepte qu’Îlot lise ce qui est installé (skills, plugins, serveurs MCP) ; `nil` : pas encore demandé.
   public var readsEnvironment: Bool?
+  /// Le dossier de la base de l’entreprise ; `nil` : pas de base, Îlot garde tout dans son coin.
+  public var basePath: String?
+  /// Après ce délai, une porte qui attend ta décision rend sa boucle « bloquée » (lot des boucles).
+  public var blockedDelay: TimeInterval
+
+  /// Deux jours.
+  public static let defaultBlockedDelay: TimeInterval = 2 * 86_400
 
   public init(workHours: WorkHours = .standard,
               workApps: [String] = IslandPolicy().workBundleIDs.sorted(),
               driftGrace: TimeInterval = IslandPolicy.defaultDriftGrace,
-              agencyBrands: [String] = [], catalogModel: String? = nil, readsEnvironment: Bool? = nil) {
+              agencyBrands: [String] = [], catalogModel: String? = nil, readsEnvironment: Bool? = nil,
+              basePath: String? = nil, blockedDelay: TimeInterval = Preferences.defaultBlockedDelay) {
     self.workHours = workHours
     self.workApps = workApps
     self.driftGrace = driftGrace
     self.agencyBrands = agencyBrands
     self.catalogModel = catalogModel
     self.readsEnvironment = readsEnvironment
+    self.basePath = basePath
+    self.blockedDelay = blockedDelay
   }
 
   public init(from decoder: any Decoder) throws {
@@ -95,6 +105,10 @@ public struct Preferences: Codable, Equatable, Sendable {
     agencyBrands = (try? container.decodeIfPresent([String].self, forKey: .agencyBrands)) ?? defaults.agencyBrands
     catalogModel = try? container.decodeIfPresent(String.self, forKey: .catalogModel)
     readsEnvironment = try? container.decodeIfPresent(Bool.self, forKey: .readsEnvironment)
+    let path = (try? container.decodeIfPresent(String.self, forKey: .basePath))?.trimmingCharacters(in: .whitespaces)
+    basePath = path?.isEmpty == false ? path : nil
+    let delay = try? container.decodeIfPresent(TimeInterval.self, forKey: .blockedDelay)
+    blockedDelay = delay.flatMap { $0 > 0 ? $0 : nil } ?? defaults.blockedDelay
   }
 
   /// Politique de l’îlot qui découle de ces réglages.
