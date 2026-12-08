@@ -87,7 +87,8 @@ public struct MorningReport: Equatable, Sendable {
     case .blocked, .lessonMissing:
       return health.text
     case .late:
-      return "Termine le cycle \(project.card.cycle) : " + health.text.prefix(1).lowercased() + health.text.dropFirst()
+      let day = LoopText.ofDay(health.due, now: now, calendar: calendar)
+      return "Finis le cycle \(project.card.cycle) pour lancer celui " + day
     case .silent:
       return ReportText.relaunch
     case .fine:

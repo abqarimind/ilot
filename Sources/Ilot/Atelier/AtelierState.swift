@@ -65,7 +65,10 @@ nonisolated struct WeekData: Equatable {
 /// Tout ce que l’Atelier affiche. Les vues ne lisent que cet état et passent par `actions`.
 @Observable final class AtelierState {
   /// Sélection de la barre latérale ; `nil` le temps d’un changement (la liste peut la vider).
-  var place: AtelierPlace? = .today
+  var place: AtelierPlace? = .today {
+    // Aujourd’hui quitté pour une autre page : le rapport du matin compte comme lu.
+    didSet { if oldValue == .today, let place, place != .today { markReportRead() } }
+  }
   var now: Date
   var calendar: Calendar = .autoupdatingCurrent
 

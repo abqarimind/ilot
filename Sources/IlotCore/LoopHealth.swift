@@ -150,12 +150,16 @@ public enum LoopText {
 
   /// « Le cycle de jeudi n’a pas commencé », « … d’hier… », « … du 26 novembre… ».
   public static func late(_ due: Date, now: Date, calendar: Calendar) -> String {
-    let when = switch dayDistance(due, now, calendar) {
+    "Le cycle \(ofDay(due, now: now, calendar: calendar)) n’a pas commencé"
+  }
+
+  /// « d’hier », « de jeudi », « du 26 novembre » : le jour d’une échéance passée.
+  static func ofDay(_ due: Date, now: Date, calendar: Calendar) -> String {
+    switch dayDistance(due, now, calendar) {
     case 1: "d’hier"
     case 2...6: "de " + AtelierText.weekday(due, calendar: calendar)
     default: "du " + dayMonth(due, calendar)
     }
-    return "Le cycle \(when) n’a pas commencé"
   }
 
   /// « Rien depuis 9 jours » ; « Aucune session récente dans son dossier » si le journal n’en garde aucune.

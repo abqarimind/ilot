@@ -2,8 +2,8 @@ import IlotCore
 import SwiftUI
 
 /// « Le rapport du matin », en haut d’« Aujourd’hui » : la météo de ce qui doit tourner, trois lignes par boucle.
-/// Déplié à la première ouverture de la journée, il se replie de lui-même une fois lu (la page quittée) ; un clic sur
-/// l’en-tête le déplie ou le replie. Sans boucle, la carte n’existe pas.
+/// Déplié à la première ouverture de la journée, il se replie de lui-même une fois lu (Aujourd’hui quitté pour une
+/// autre page, ou l’Atelier fermé) ; un clic sur l’en-tête le déplie ou le replie. Sans boucle, la carte n’existe pas.
 struct MorningReportCard: View {
   let state: AtelierState
   let report: MorningReport
@@ -38,7 +38,7 @@ struct MorningReportCard: View {
       .accessibilityAddTraits(.isHeader)
       .accessibilityValue(expanded ? "Déplié" : "Replié")
       if expanded {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: Space.m) {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: Space.s) {
           ForEach(report.loops) { loop in
             ReportLoop(loop: loop) { state.open(project: loop.root) }
           }
@@ -50,7 +50,6 @@ struct MorningReportCard: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .panel(padding: expanded ? Space.l : Space.m)
     .motion(AtelierMotion.spring, value: expanded)
-    .onDisappear { state.markReportRead() }
   }
 }
 

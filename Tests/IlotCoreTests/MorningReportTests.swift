@@ -85,7 +85,7 @@ struct MorningReportTests {
     ])
     let late = lettre { $0.setRhythm(.weekly(weekday: 2), at: loopDate(11, 30)) }
     #expect(lines(late)[0] == "Lettre du jeudi · en retard")
-    #expect(lines(late)[3] == "Termine le cycle 12 : le cycle d’hier n’a pas commencé")
+    #expect(lines(late)[3] == "Finis le cycle 12 pour lancer celui d’hier")
     #expect(lines(lettre(), lastActivity: loopDate(11, 29)) == [
       "Lettre du jeudi · muette",
       "Cycle 12, étape Rédaction (1 sur 2)",

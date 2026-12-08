@@ -91,6 +91,7 @@ final class AtelierController: AtelierActions {
 
   func deactivate() {
     active = false
+    state.markReportRead()
     ticker?.invalidate()
     ticker = nil
     // Les rappels des observations en cours ne relanceront plus rien.

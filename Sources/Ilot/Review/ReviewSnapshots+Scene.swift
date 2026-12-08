@@ -15,6 +15,10 @@ extension ReviewSnapshots {
     case todayHidden = "aujourdhui-masquee"
     /// Barre latérale rouverte après l’ouverture.
     case todayShown = "aujourdhui-rouverte"
+    /// Le rapport du matin déplié, puis « Ce qui t’attend » : sessions, portes et une boucle en retard.
+    case todayReport = "aujourdhui-rapport"
+    /// Sans boucle : le registre seul (deux sessions, une porte), sans carte de rapport.
+    case todayNoLoop = "aujourdhui-sans-boucle"
     case projects = "projets"
     case cycles = "projets-cycles"
     case projectsCompact = "projets-min"

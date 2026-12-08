@@ -155,7 +155,9 @@ enum ReviewSnapshots {
   private static func makeState(_ scene: Scene, defaults: UserDefaults) -> AtelierState {
     let fixtures = ReviewFixtures.self
     let state = AtelierState(now: fixtures.now, plannedEnd: fixtures.now.addingTimeInterval(3600), defaults: defaults)
-    state.apply(scene.showsLoops ? fixtures.loopInputs()
+    state.apply(scene == .todayReport ? fixtures.attentionLoopInputs()
+      : scene == .todayNoLoop ? fixtures.attentionInputs()
+      : scene.showsLoops ? fixtures.loopInputs()
       : fixtures.inputs(busy: scene != .todayEmpty, running: scene != .todayWaiting, waiting: scene != .todayCalm,
                         cards: cards(scene)))
     state.appNames = fixtures.appNames
@@ -176,8 +178,10 @@ enum ReviewSnapshots {
       break
     case .settingsBasePaused:
       state.base.summary = fixtures.basePaused
-    case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact:
+    case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact, .todayNoLoop:
       break
+    case .todayReport:
+      state.morningReport = fixtures.morningReport(state)
     case .todayCollapsed, .todayShown:
       state.sidebarCollapsed = true
     case .todayHidden:
