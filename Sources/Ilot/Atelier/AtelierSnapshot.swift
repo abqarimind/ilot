@@ -40,6 +40,8 @@ nonisolated struct AtelierSnapshot: Sendable {
   var workingCount: Int
   var projects: [ProjectItem]
   var week: WeekData
+  /// Le rapport du matin : calculé à part (il lit le journal depuis le dernier rapport), `nil` sans boucle.
+  var morningReport: MorningReport?
 
   init(_ inputs: AtelierInputs) {
     let now = inputs.now
@@ -160,6 +162,7 @@ extension AtelierState {
     set(\.workingCount, snapshot.workingCount)
     set(\.projects, snapshot.projects)
     set(\.week, snapshot.week)
+    set(\.morningReport, snapshot.morningReport)
   }
 
   private func set<Value: Equatable>(_ keyPath: ReferenceWritableKeyPath<AtelierState, Value>, _ value: Value) {

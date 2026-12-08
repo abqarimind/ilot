@@ -1,5 +1,6 @@
 import AppKit
 import IlotCore
+import os
 
 /// Les Réglages, les guides, les liens et le catalogue : des gestes qui passent à `SettingsActions` et à
 /// `CatalogActions`, ou ouvrent ailleurs (une session Claude Desktop, un dossier, une page).
@@ -49,5 +50,17 @@ extension AtelierController {
 
   func revealFolder(_ path: String) {
     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+  }
+
+  /// Les réponses de l’IA de plus de 30 jours, effacées hors de l’acteur principal.
+  func pruneAICache() {
+    let cache = AICache(directory: files.aiCache)
+    Task {
+      let removed = await AtelierRefresh.prune(cache)
+      if removed > 0 {
+        Logger(subsystem: "fr.lerouage.ilot", category: "atelier")
+          .info("Réponses de l’IA effacées (plus de 30 jours) : \(removed)")
+      }
+    }
   }
 }

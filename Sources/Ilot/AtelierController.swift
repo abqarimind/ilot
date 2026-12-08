@@ -163,7 +163,7 @@ final class AtelierController: AtelierActions {
       now: now, weekOffset: state.weekOffset, preferencesURL: files.preferences,
       seances: model.seances.history.seances, cards: store.cards, playbooks: state.playbooks, discovered: discovered, live: model.sessions,
       resolutions: resolutions, discovery: rules, journal: journal, cache: journalCache,
-      reviews: ai.reviewsToLoad(now: now, calendar: .autoupdatingCurrent, roots: roots))
+      reviews: ai.reviewsToLoad(now: now, calendar: .autoupdatingCurrent, roots: roots), base: base.current)
     Task { [weak self] in
       let result = await AtelierRefresh.run(job)
       guard let self, token == self.generation else { return }
@@ -174,6 +174,8 @@ final class AtelierController: AtelierActions {
       self.state.apply(result.snapshot)
       self.settings.readAppNames(result.snapshot.preferences.workApps)
       if let reviews = result.reviews { self.ai.apply(reviews, roots: roots) }
+      // Le rapport du jour, une fois les projets découverts : leur dernière activité est alors connue.
+      if let report = result.reportToWrite, !self.state.discovering { self.base.write(report) }
     }
   }
 
@@ -212,14 +214,6 @@ final class AtelierController: AtelierActions {
       try store.save(to: files.projects)
     } catch {
       log.error("Écriture de projects.json impossible : \(error.localizedDescription, privacy: .public)")
-    }
-  }
-
-  func pruneAICache() {
-    let cache = AICache(directory: files.aiCache)
-    Task {
-      let removed = await AtelierRefresh.prune(cache)
-      if removed > 0 { log.info("Réponses de l’IA effacées (plus de 30 jours) : \(removed)") }
     }
   }
 

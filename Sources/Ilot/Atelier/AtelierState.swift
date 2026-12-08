@@ -91,6 +91,16 @@ nonisolated struct WeekData: Equatable {
   /// Sessions au travail en ce moment (îlot).
   var workingCount = 0
   var dayReview: AIState<DayReview> = .idle
+  /// Le rapport du matin, recalculé à chaque relecture ; `nil` sans boucle (aucune carte n’est montrée).
+  var morningReport: MorningReport?
+  /// Le jour (« 2026-12-08 ») où le rapport a été lu : il s’ouvre replié jusqu’au lendemain.
+  var reportReadDay: String? {
+    didSet { defaults.set(reportReadDay, forKey: "atelier.reportRead") }
+  }
+  /// Déplié ou replié à la main, tant qu’on reste sur la page.
+  var reportExpandedByHand: Bool?
+  /// Une fiche ouverte depuis « Ce qui t’attend » : posée après le changement de page, qui vide la pile.
+  var pendingProject: String?
 
   // Projets.
   var projects: [ProjectItem] = []
@@ -184,6 +194,7 @@ nonisolated struct WeekData: Equatable {
     scope = ProjectAudience(rawValue: defaults.string(forKey: "atelier.scope") ?? "") ?? .client
     clientsExpanded = defaults.object(forKey: "atelier.clientsExpanded") as? Bool ?? true
     projectsLayout = ProjectsLayout(rawValue: defaults.string(forKey: "atelier.layout") ?? "") ?? .list
+    reportReadDay = defaults.string(forKey: "atelier.reportRead")
   }
 
   /// Nom affiché d’un projet à partir de sa clé (sa racine) : le nom choisi sur la fiche, sinon le dossier.

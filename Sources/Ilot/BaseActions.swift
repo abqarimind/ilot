@@ -28,6 +28,10 @@ actor BaseWorker {
     LessonLog.record(entry, in: CompanyBase(root: root), git: BaseGit(root: root))
   }
 
+  func write(_ report: MorningReport, root: URL) -> BaseWriteOutcome {
+    MorningReport.write(report, to: CompanyBase(root: root), git: BaseGit(root: root))
+  }
+
   func commit(_ paths: [String], message: String, root: URL) -> BaseWriteOutcome {
     CompanyBase(root: root).commit(paths, message: message, git: BaseGit(root: root))
   }
@@ -54,6 +58,8 @@ final class BaseActions {
   private let savePath: (String) -> Void
   /// Le dossier des playbooks a changé, ou s’est rempli : l’Atelier les relit.
   private let reload: () -> Void
+  /// La base et le jour du dernier rapport demandé : un seul par jour.
+  private var reportAsked: String?
 
   init(state: AtelierState, files: IlotFiles, savePath: @escaping (String) -> Void, reload: @escaping () -> Void) {
     self.state = state
@@ -181,6 +187,19 @@ final class BaseActions {
     guard let base = current else { return }
     Task {
       note(await worker.record(entry, root: base.root), "leçon")
+      refresh()
+    }
+  }
+
+  /// Le rapport du matin, écrit dans `rapports/` au premier calcul de la journée puis commité. Un rapport du jour déjà
+  /// là n’est jamais réécrit ; demandé une seule fois par jour et par base.
+  func write(_ report: MorningReport) {
+    guard let base = current else { return }
+    let key = base.root.path + "#" + MorningReport.dayKey(report.date)
+    guard reportAsked != key else { return }
+    reportAsked = key
+    Task {
+      note(await worker.write(report, root: base.root), "rapport du matin")
       refresh()
     }
   }

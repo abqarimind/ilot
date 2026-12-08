@@ -49,7 +49,9 @@ struct AtelierRoot: View {
         return
       }
       if old?.isDetour == true, new == beforeDetour { return }
-      state.projectPath = []
+      // Une fiche ouverte depuis « Ce qui t’attend » : la pile repart d’elle.
+      state.projectPath = state.pendingProject.map { [$0] } ?? []
+      state.pendingProject = nil
     }
   }
 
@@ -140,8 +142,8 @@ struct AtelierSidebar: View {
   @ViewBuilder
   private func row(_ place: AtelierPlace) -> some View {
     // Ce qui t’attend se voit depuis n’importe quelle page : un compte sur « Aujourd’hui », comme dans Mail.
-    if place == .today, !state.waiting.isEmpty {
-      Label(place.title, systemImage: place.symbol).badge(state.waiting.count).tag(place)
+    if place == .today, case let count = state.attention.entries.count, count > 0 {
+      Label(place.title, systemImage: place.symbol).badge(count).tag(place)
     } else {
       Label(place.title, systemImage: place.symbol).tag(place)
     }

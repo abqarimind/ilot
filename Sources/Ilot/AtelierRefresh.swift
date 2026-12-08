@@ -19,6 +19,8 @@ nonisolated struct RefreshJob: Sendable {
   var cache: JournalCache
   /// Réponses de l’IA gardées à relire (premier passage du jour), sinon `nil`.
   var reviews: ReviewLoad?
+  /// La base, si elle existe : le rapport du matin raconte depuis son dernier fichier de `rapports/`.
+  var base: CompanyBase?
 }
 
 nonisolated struct ReviewLoad: Sendable {
@@ -38,6 +40,8 @@ nonisolated struct RefreshResult: Sendable {
   /// Dossiers résolus pendant ce calcul (y compris ceux qui étaient déjà connus).
   var resolutions: [String: String?]
   var reviews: CachedReviews?
+  /// Le rapport du jour à écrire dans la base : elle existe et ne l’a pas encore.
+  var reportToWrite: MorningReport?
 }
 
 /// Dossier → clé de projet le temps d’un calcul : les résolutions connues d’abord, le disque pour les autres.
@@ -76,14 +80,29 @@ nonisolated enum AtelierRefresh {
       shownWeek = (start, cache.records(in: interval, from: job.journal, now: now))
       earliest = start
     }
-    // Seules la semaine en cours et la semaine affichée restent en mémoire.
+    // Le rapport du matin raconte depuis le dernier rapport (une semaine au plus).
+    let since = job.base.map { MorningReport.since(in: $0, now: now, calendar: calendar) }
+      ?? MorningReport.since(reports: [:], now: now, calendar: calendar)
+    let reportRecords = cache.records(in: DateInterval(start: since.addingTimeInterval(-margin), end: now),
+                                      from: job.journal, now: now)
+    earliest = min(earliest, since)
+    // Seules la semaine en cours, la semaine affichée et les jours du rapport restent en mémoire.
     cache.forget(before: calendar.startOfDay(for: earliest.addingTimeInterval(-margin)))
     let keys = KeyResolver(discovery: job.discovery, resolutions: job.resolutions)
     let inputs = AtelierInputs(
       now: now, calendar: calendar, dayRecords: dayRecords, weekRecords: weekRecords, shownWeek: shownWeek,
       seances: job.seances, preferences: preferences, cards: job.cards, discovered: job.discovered, live: job.live,
       projectKey: keys.key, stageFiles: stageFiles(job.cards, playbooks: job.playbooks))
-    let snapshot = AtelierSnapshot(inputs)
+    var snapshot = AtelierSnapshot(inputs)
+    let playbooks = Dictionary(job.playbooks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    snapshot.morningReport = MorningReport.make(
+      projects: snapshot.projects.map {
+        ProjectSignals(card: $0.card, playbook: $0.card.playbook.flatMap { playbooks[$0] },
+                       lastActivity: $0.lastActivity, stageFile: $0.stageFile)
+      },
+      records: reportRecords, since: since, now: now, calendar: calendar, blockedDelay: preferences.blockedDelay,
+      projectKey: keys.key)
+    let unwritten = job.base.map { !MorningReport.exists(for: now, in: $0, calendar: calendar) } ?? false
     let reviews = job.reviews.map { load in
       CachedReviews(
         day: dayStart,
@@ -92,7 +111,8 @@ nonisolated enum AtelierRefresh {
           load.cache.load(ProjectReview.self, from: load.cache.projectURL(root: root, day: now)).map { (root, $0) }
         }, uniquingKeysWith: { first, _ in first }))
     }
-    return RefreshResult(snapshot: snapshot, cache: cache, resolutions: keys.resolver.resolutions, reviews: reviews)
+    return RefreshResult(snapshot: snapshot, cache: cache, resolutions: keys.resolver.resolutions, reviews: reviews,
+                         reportToWrite: unwritten ? snapshot.morningReport : nil)
   }
 
   /// Le fichier de l’étape en cours de chaque fiche suivie (sans les archives), avec sa date : quelques lectures de
