@@ -136,6 +136,18 @@ struct LoopHealthTests {
     #expect(LoopHealth.State.allCases.filter(\.needsYou) == [.blocked, .late])
   }
 
+  @Test func `le délai « bloquée » se choisit en jours, deux par défaut`() {
+    #expect(LoopText.delayChoices == [1, 2, 3, 5, 7])
+    #expect(LoopText.delayChoices.contains(Int(Preferences.defaultBlockedDelay / 86_400)))
+    #expect(LoopText.delayChoice(1) == "1 jour")
+    #expect(LoopText.delayChoice(2) == "2 jours")
+    #expect(LoopText.delayDays(Preferences.defaultBlockedDelay) == 2)
+    #expect(LoopText.delayDays(3600) == 1)
+    #expect(LoopText.delayLabel == "Une porte est bloquée après")
+    #expect(LoopText.delaySection == "Tes boucles")
+    #expect(!LoopText.delayNote.contains("'"))
+  }
+
   @Test func `les textes du choix du rythme`() {
     #expect(LoopText.rhythmLabel == "Rythme")
     #expect(LoopText.noRhythm == "Aucun")

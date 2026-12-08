@@ -50,6 +50,7 @@ extension ReviewSnapshots {
     case guideWriting = "guide-writing"
     case guideSharing = "guide-sharing"
     case guideBase = "guide-base"
+    case guideLoops = "guide-loops"
     case guidePlaybooksCompact = "guide-playbooks-min"
     case catalogue = "catalogue"
     case catalogueCompact = "catalogue-min"
@@ -79,12 +80,31 @@ extension ReviewSnapshots {
     case packageUpdate = "paquet-mise-a-jour"
     /// Le même paquet, déjà à jour.
     case packageUpToDate = "paquet-a-jour"
+    /// Une boucle par état de santé, sur sa fiche.
+    case loopBlocked = "fiche-boucle-bloquee"
+    case loopLate = "fiche-boucle-en-retard"
+    case loopSilent = "fiche-boucle-muette"
+    case loopNoLesson = "fiche-boucle-sans-lecon"
+    case loopFine = "fiche-boucle-en-forme"
+    /// « Ce que tu retiens de ce cycle ? », posée par « Nouveau cycle ».
+    case loopLesson = "fiche-lecon"
+    /// Les boucles dans Projets, en liste et en cycles.
+    case loopProjects = "projets-boucles"
+    case loopCycles = "projets-cycles-boucles"
+
+    /// La scène montre les boucles inventées en plus des projets ordinaires.
+    var showsLoops: Bool {
+      [.loopBlocked, .loopLate, .loopSilent, .loopNoLesson, .loopFine, .loopLesson, .loopProjects, .loopCycles]
+        .contains(self)
+    }
 
     /// La scène se regarde dans la fenêtre des Réglages ; les scènes de la base, sur leur seul volet.
     var isSettings: Bool { [.settings, .settingsNoBase, .settingsBasePaused].contains(self) }
 
     /// La scène se regarde dans la feuille posée sur l’Atelier.
-    var isSheet: Bool { [.package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate].contains(self) }
+    var isSheet: Bool {
+      [.package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate, .loopLesson].contains(self)
+    }
   }
 }
 #endif

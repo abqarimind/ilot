@@ -28,3 +28,22 @@ public extension LoopText {
     return "Une boucle : un nouveau cycle commence \(rhythm.written(in: .french)), et Îlot te dit comment elle tourne."
   }
 }
+
+/// Réglages › Base : le délai après lequel une porte qui attend ta décision rend sa boucle « Bloquée ».
+public extension LoopText {
+  static let delaySection = "Tes boucles"
+  static let delayLabel = "Une porte est bloquée après"
+  static let delayNote = "Quand le fichier d’une étape attend ta décision plus longtemps, sa boucle passe « Bloquée ». Choisis d’après ton rythme de relecture."
+  /// Les choix, en jours.
+  static let delayChoices = [1, 2, 3, 5, 7]
+
+  /// « 1 jour », « 2 jours ».
+  static func delayChoice(_ days: Int) -> String {
+    days == 1 ? "1 jour" : "\(days) jours"
+  }
+
+  /// Le délai réglé, en jours entiers (au moins un).
+  static func delayDays(_ delay: TimeInterval) -> Int {
+    max(1, Int((delay / 86_400).rounded()))
+  }
+}

@@ -34,6 +34,7 @@ struct BasePane: View {
           SettingsFootnote(BaseText.emptyNote)
         }
       }
+      delaySection
       if let notice = state.base.notice {
         Section {
           Text(notice)
@@ -104,6 +105,28 @@ struct BasePane: View {
     } footer: {
       SettingsFootnote(BaseText.moveNote)
     }
+  }
+
+  /// Le délai « bloquée » des boucles : il vaut avec ou sans base.
+  private var delaySection: some View {
+    Section {
+      Picker(LoopText.delayLabel, selection: Binding(get: { LoopText.delayDays(state.preferences.blockedDelay) },
+                                                     set: { days in saveDelay(days) })) {
+        ForEach(LoopText.delayChoices, id: \.self) { days in
+          Text(LoopText.delayChoice(days)).tag(days)
+        }
+      }
+    } header: {
+      Text(LoopText.delaySection)
+    } footer: {
+      SettingsFootnote(LoopText.delayNote)
+    }
+  }
+
+  private func saveDelay(_ days: Int) {
+    var preferences = state.preferences
+    preferences.blockedDelay = TimeInterval(days) * 86_400
+    state.actions?.savePreferences(preferences)
   }
 
   private func color(_ tone: BaseScreen.Tone) -> Color {

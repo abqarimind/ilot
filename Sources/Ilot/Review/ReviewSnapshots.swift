@@ -155,13 +155,14 @@ enum ReviewSnapshots {
   private static func makeState(_ scene: Scene, defaults: UserDefaults) -> AtelierState {
     let fixtures = ReviewFixtures.self
     let state = AtelierState(now: fixtures.now, plannedEnd: fixtures.now.addingTimeInterval(3600), defaults: defaults)
-    state.apply(fixtures.inputs(busy: scene != .todayEmpty, running: scene != .todayWaiting,
-                                waiting: scene != .todayCalm, cards: cards(scene)))
+    state.apply(scene.showsLoops ? fixtures.loopInputs()
+      : fixtures.inputs(busy: scene != .todayEmpty, running: scene != .todayWaiting, waiting: scene != .todayCalm,
+                        cards: cards(scene)))
     state.appNames = fixtures.appNames
     state.hooks = .installed
     state.login = .enabled
     state.catalog = fixtures.catalog
-    state.playbooks = Playbook.defaults + [fixtures.edition]
+    state.playbooks = Playbook.defaults + [fixtures.edition, fixtures.letter, fixtures.routine]
     switch scene {
     case .today:
       state.dayReview = .ready(fixtures.dayReview, at: fixtures.now.addingTimeInterval(-600))
@@ -209,6 +210,7 @@ enum ReviewSnapshots {
     case .guideWriting: state.open(guide: .writing)
     case .guideSharing: state.open(guide: .sharing)
     case .guideBase: state.open(guide: .base)
+    case .guideLoops: state.open(guide: .loops)
     case .catalogue, .catalogueCompact: state.open(catalog: nil)
     case .catalogueLens:
       state.open(catalog: nil)
@@ -230,6 +232,8 @@ enum ReviewSnapshots {
       state.inventoryUnreadable = scene == .catalogueKit
     case .package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate:
       preparePackage(scene, state: state)
+    case .loopBlocked, .loopLate, .loopSilent, .loopNoLesson, .loopFine, .loopLesson, .loopProjects, .loopCycles:
+      prepareLoops(scene, state: state)
     case .catalogueNoProject, .catalogueInvite:
       state.open(catalog: nil)
       state.preferences.readsEnvironment = scene == .catalogueNoProject ? false : nil

@@ -131,11 +131,12 @@ struct LessonSheet: View {
         .font(Typo.legend)
         .foregroundStyle(Tone.secondary)
         .fixedSize(horizontal: false, vertical: true)
+      // Comme « Ne pas enregistrer » : l’autre réponse au bord, Annuler contre le bouton principal.
       HStack(spacing: Space.s) {
+        Button(LessonText.nothing) { finish(.nothing) }
+        Spacer(minLength: Space.m)
         Button(LessonText.cancel) { state.lessonRequest = nil }
           .keyboardShortcut(.cancelAction)
-        Spacer(minLength: Space.m)
-        Button(LessonText.nothing) { finish(.nothing) }
         Button(LessonText.record) { finish(.lesson(text)) }
           .buttonStyle(.borderedProminent)
           .keyboardShortcut(.defaultAction)
