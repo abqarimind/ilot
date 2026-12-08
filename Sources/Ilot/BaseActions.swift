@@ -104,7 +104,7 @@ final class BaseActions {
     }
   }
 
-  /// « Créer “Mon entreprise” dans Documents » : un dossier qui existe déjà devient la base tel quel, complété.
+  /// « Créer « Mon entreprise » dans Documents » : un dossier qui existe déjà devient la base tel quel, complété.
   func createInDocuments() {
     guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
     use(CompanyBase.proposed(in: documents).root)

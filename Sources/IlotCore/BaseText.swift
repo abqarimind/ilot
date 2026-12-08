@@ -30,8 +30,9 @@ public enum BaseText {
 
 public extension BaseText {
   static let intro = "Ta base est un dossier à toi, où Îlot écrit en Markdown la mémoire de ton entreprise : tes playbooks, et chaque décision prise à une porte avec son motif. Chaque changement est noté dans un historique git, sur ce Mac seulement."
+  static let noBase = "Pas encore de base"
   static let chooseFolder = "Choisir un dossier…"
-  static let createInDocuments = "Créer “Mon entreprise” dans Documents"
+  static let createInDocuments = "Créer « Mon entreprise » dans Documents"
   static let choosePrompt = "Choisir"
   static let choosePanelTitle = "Choisir le dossier de ta base"
   static let emptyNote = "Sans base, Îlot garde tout dans son coin, comme avant. Un dossier déjà rempli peut devenir ta base : Îlot n’y écrase rien, il ajoute seulement ce qui manque."
@@ -60,7 +61,7 @@ public extension BaseText {
     return "~" + path.dropFirst(home.count)
   }
 
-  /// « Historique : 12 commits, le dernier il y a 3 min », « Historique en pause : le dépôt est en plein conflit »…
+  /// « 12 commits, le dernier il y a 3 min », « En pause : le dépôt est en plein conflit »…
   static func history(_ status: BaseGitStatus, _ history: BaseHistory?, now: Date,
                       calendar: Calendar = .autoupdatingCurrent) -> BaseScreen.History {
     switch status {
@@ -72,10 +73,10 @@ public extension BaseText {
       case .rebase: "en plein rebase"
       case .merge: "en pleine fusion"
       }
-      return .init(text: "Historique en pause : le dépôt est \(state)", tone: .paused)
+      return .init(text: "En pause : le dépôt est \(state)", tone: .paused)
     case .ready:
-      guard let history, history.commits > 0 else { return .init(text: "Historique : aucun commit pour l’instant", tone: .calm) }
-      var text = "Historique : \(history.commits) commit" + (history.commits > 1 ? "s" : "")
+      guard let history, history.commits > 0 else { return .init(text: "Aucun commit pour l’instant", tone: .calm) }
+      var text = "\(history.commits) commit" + (history.commits > 1 ? "s" : "")
       if let last = history.last {
         let when = AtelierText.relative(last, now: now, calendar: calendar)
         text += ", le dernier " + (when.first?.isNumber == true ? "le " + when : when)

@@ -18,32 +18,32 @@ struct BaseScreenTests {
     #expect(screen.history == nil)
     #expect(screen.move == nil)
     #expect(BaseText.chooseFolder == "Choisir un dossier…")
-    #expect(BaseText.createInDocuments == "Créer “Mon entreprise” dans Documents")
+    #expect(BaseText.createInDocuments == "Créer « Mon entreprise » dans Documents")
   }
 
   @Test func `avec une base, le chemin s’abrège et l’historique se compte`() {
     let screen = BaseScreen(summary: summary(), home: home, now: now)
     #expect(screen.path == "~/Documents/La Ruche")
-    #expect(screen.history == BaseScreen.History(text: "Historique : 12 commits, le dernier il y a 3\u{202F}min", tone: .calm))
+    #expect(screen.history == BaseScreen.History(text: "12 commits, le dernier il y a 3\u{202F}min", tone: .calm))
     #expect(!screen.missing)
   }
 
   @Test func `l’historique se dit au singulier, vide, ou daté d’un autre jour`() {
     let one = BaseScreen(summary: summary(history: BaseHistory(commits: 1, last: now - 20)), home: home, now: now)
-    #expect(one.history?.text == "Historique : 1 commit, le dernier à l’instant")
+    #expect(one.history?.text == "1 commit, le dernier à l’instant")
     let none = BaseScreen(summary: summary(history: BaseHistory(commits: 0, last: nil)), home: home, now: now)
-    #expect(none.history?.text == "Historique : aucun commit pour l’instant")
+    #expect(none.history?.text == "Aucun commit pour l’instant")
     let old = BaseScreen(summary: summary(history: BaseHistory(commits: 40, last: now - 30 * 86_400)), home: home, now: now)
-    #expect(old.history?.text.hasPrefix("Historique : 40 commits, le dernier le ") == true)
+    #expect(old.history?.text.hasPrefix("40 commits, le dernier le ") == true)
   }
 
   @Test func `en pause ou sans git, l’historique le dit`() {
     #expect(BaseScreen(summary: summary(.paused(.conflict)), home: home, now: now).history
-      == BaseScreen.History(text: "Historique en pause : le dépôt est en plein conflit", tone: .paused))
+      == BaseScreen.History(text: "En pause : le dépôt est en plein conflit", tone: .paused))
     #expect(BaseScreen(summary: summary(.paused(.rebase)), home: home, now: now).history?.text
-      == "Historique en pause : le dépôt est en plein rebase")
+      == "En pause : le dépôt est en plein rebase")
     #expect(BaseScreen(summary: summary(.paused(.merge)), home: home, now: now).history?.text
-      == "Historique en pause : le dépôt est en pleine fusion")
+      == "En pause : le dépôt est en pleine fusion")
     #expect(BaseScreen(summary: summary(.unavailable, history: nil), home: home, now: now).history
       == BaseScreen.History(text: "Sans historique : git est introuvable", tone: .off))
   }

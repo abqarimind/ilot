@@ -20,11 +20,14 @@ struct BasePane: View {
         if let move = screen.move { moveSection(move) }
       } else {
         Section {
-          HStack(spacing: Space.s) {
-            Spacer(minLength: 0)
-            Button(BaseText.chooseFolder) { state.actions?.chooseBase() }
-            Button(BaseText.createInDocuments) { state.actions?.createBase() }
-              .buttonStyle(.borderedProminent)
+          LabeledContent {
+            HStack(spacing: Space.s) {
+              Button(BaseText.chooseFolder) { state.actions?.chooseBase() }
+              Button(BaseText.createInDocuments) { state.actions?.createBase() }
+                .buttonStyle(.borderedProminent)
+            }
+          } label: {
+            Text(BaseText.noBase)
           }
           .disabled(state.base.working)
         } footer: {

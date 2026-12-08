@@ -59,7 +59,7 @@ protocol AtelierActions: AnyObject {
   func copySkill(_ slug: String, of playbook: String)
   /// « Choisir un dossier… » : la base de l’entreprise, choisie dans le Finder (création de dossier permise).
   func chooseBase()
-  /// « Créer “Mon entreprise” dans Documents ».
+  /// « Créer « Mon entreprise » dans Documents ».
   func createBase()
   /// « Montrer dans le Finder » : le dossier de la base.
   func revealBase()
