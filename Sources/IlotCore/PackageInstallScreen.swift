@@ -36,6 +36,24 @@ public struct PackageInstallScreen: Equatable, Sendable {
     public var id: Kind { kind }
   }
 
+  /// Ce que l’écran propose : installer, mettre à jour, rien (déjà à jour), ou un refus et sa phrase.
+  public enum Mode: Equatable, Sendable {
+    case install
+    case update
+    case upToDate
+    case refused(String)
+  }
+
+  public var mode: Mode
+  /// Le bouton principal : « Installer » ou « Mettre à jour ».
+  public var action: String
+  /// En mise à jour : « Version 1.0 → 1.1 ». Déjà à jour : la phrase qui le dit.
+  public var versionLine: String?
+  public var upToDateText: String?
+  /// Le plan d’une mise à jour, s’il y en a une.
+  public var plan: PackageUpdatePlan?
+  /// Les fichiers à comparer : ta version et la nouvelle, côte à côte.
+  public var comparisons: [PackageUpdatePlan.File]
   public var title: String
   public var description: String?
   /// « auteurs · version · licence · provenance ».
@@ -47,9 +65,22 @@ public struct PackageInstallScreen: Equatable, Sendable {
   public var codeSkills: [PackageSkill]
   public var connectors: [PackageConnector]
 
-  public init(_ package: PlaybookPackage, installed: Set<String>, origin: PackageOrigin?) {
+  /// `plan` : ce que ferait le paquet au playbook installé du même nom ; `nil` pour une installation.
+  public init(_ package: PlaybookPackage, installed: Set<String>, origin: PackageOrigin?,
+              plan: PackageUpdatePlan? = nil) {
     let playbook = package.playbook
     let audit = PackageAudit.audit(package, installed: installed)
+    self.plan = plan
+    switch plan?.outcome {
+    case nil: mode = .install
+    case .update?: mode = .update
+    case .upToDate?: mode = .upToDate
+    case .refused(let refusal)?: mode = .refused(PackageText.updateRefused(refusal))
+    }
+    action = mode == .update ? PackageText.updateAction : PackageText.install
+    versionLine = mode == .update ? PackageText.versionChange(from: plan?.installedVersion, to: plan?.offeredVersion) : nil
+    upToDateText = mode == .upToDate ? PackageText.upToDate(title: playbook.title, version: playbook.version) : nil
+    comparisons = mode == .update ? (plan?.files ?? []).filter { $0.action == .compare && !$0.needsApproval } : []
     title = playbook.title
     description = playbook.description
     byline = PackageText.byline(authors: playbook.authors, version: playbook.version, license: playbook.license,
@@ -57,7 +88,12 @@ public struct PackageInstallScreen: Equatable, Sendable {
     signals = audit.signals.enumerated()
       .sorted { ($0.element.severity, $0.offset) < ($1.element.severity, $1.offset) }
       .map { PackageText.signal($0.element) }
-    codeSkills = package.skills.filter(\.hasCode)
+    // En mise à jour, seule une skill au code nouveau ou changé demande ton accord.
+    codeSkills = switch mode {
+    case .install: package.skills.filter(\.hasCode)
+    case .update: package.skills.filter { plan?.codeSkills.contains($0.slug) == true }
+    case .upToDate, .refused: []
+    }
     connectors = audit.connectors
     lines = [
       Line(kind: .stages,
@@ -82,6 +118,21 @@ public struct PackageInstallScreen: Equatable, Sendable {
   /// La note du pied : elle dit aussi le code quand une case est cochée.
   public static func note(approvedCode: Bool) -> String {
     approvedCode ? PackageText.installNoteWithCode : PackageText.installNote
+  }
+
+  public static func updateNote(approvedCode: Bool) -> String {
+    approvedCode ? PackageText.updateNoteWithCode : PackageText.updateNote
+  }
+
+  /// « Ce qui change », dans l’ordre : remplacés, ajoutés, gardés, à comparer, retirés. Le code compte seulement si sa
+  /// case est cochée.
+  public func changeLines(approved: Set<String>) -> [String] {
+    let changes = plan?.changes(approved: approved) ?? []
+    let order: [PackageUpdatePlan.Action] = [.replace, .add, .keepYours, .compare, .removedUpstream]
+    return order.compactMap { action in
+      let count = changes.count { $0.action == action }
+      return count == 0 ? nil : PackageText.changes(action, count: count)
+    }
   }
 }
 
