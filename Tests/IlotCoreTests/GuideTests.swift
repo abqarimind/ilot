@@ -71,7 +71,8 @@ import Testing
   var examples = 0
   for guide in Guide.all {
     for block in guide.blocks {
-      guard case .example(_, let markdown) = block else { continue }
+      // Le fichier du mois des décisions n’est pas un playbook : il a son propre test.
+      guard case .example(let title, let markdown) = block, !title.hasPrefix("decisions/") else { continue }
       examples += 1
       let playbook = Playbook.parse(markdown: markdown, id: "exemple")
       #expect(playbook != nil, "l’exemple de \(guide.id) ne se lit pas")
@@ -134,3 +135,24 @@ import Testing
     #expect(texts.contains("« \(button) »"), "le guide ne cite pas « \(button) »")
   }
 }
+
+@Test func `the base guide shows a real decisions file and names the real buttons of the Base pane`() throws {
+  let guide = Guide.guide(.base)
+  let example = try #require(guide.blocks.compactMap { block -> (String, String)? in
+    if case .example(let title, let markdown) = block { (title, markdown) } else { nil }
+  }.first)
+  #expect(example.0 == "decisions/2026-12.md")
+  #expect(example.1 == Guide.decisionExample)
+  #expect(example.1.hasPrefix("# Décisions de décembre 2026\n\n## "))
+  #expect(example.1.contains("Motif : "))
+  let texts = guide.texts.joined(separator: " ")
+  for button in [BaseText.createInDocuments, BaseText.moveAction] {
+    #expect(texts.contains("« \(button) »"), "le guide ne cite pas « \(button) »")
+  }
+  for word in ["commit", "revenir en arrière", "pousse"] {
+    #expect(texts.contains(word), "le guide ne parle pas de \(word)")
+  }
+  #expect(guide.blocks.contains(.link(.settings(.base))))
+  #expect(Guide.all.last?.id == .base)
+}
+
