@@ -84,4 +84,22 @@ struct CompanyBaseTests {
     #expect(files.playbookFolder(base: nil) == files.playbooks)
     #expect(files.playbookFolder(base: CompanyBase(root: root)) == CompanyBase(root: root).playbooks)
   }
+
+  @Test func `la mise en place crée le dépôt et commite seulement ce qu’Îlot a écrit`() throws {
+    let sandbox = try GitSandbox(repository: false)
+    try sandbox.write("notes.md", "à moi\n")
+    let base = CompanyBase(root: sandbox.root)
+    #expect(try base.setUp(git: sandbox.base) == .committed)
+    #expect(try sandbox.git("log", "--format=%s") == CompanyBase.creationMessage)
+    #expect(try sandbox.git("ls-files") == ".gitignore\nLISEZ-MOI.md")
+    #expect(try base.setUp(git: sandbox.base) == .unchanged)
+    #expect(try sandbox.git("rev-list", "--count", "HEAD") == "1")
+  }
+
+  @Test func `sans git, la base se met en place sans historique`() throws {
+    let root = try scratchFolder("base")
+    let git = BaseGit(root: root, executable: URL(fileURLWithPath: "/chemin/introuvable/git"))
+    #expect(try CompanyBase(root: root).setUp(git: git) == .writtenWithoutHistory(.unavailable))
+    #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("LISEZ-MOI.md").path))
+  }
 }
