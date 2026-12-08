@@ -81,7 +81,7 @@ public enum DecisionLog {
   }
 }
 
-/// L’ajout d’une section à un fichier Markdown de la base (décisions, et bientôt leçons).
+/// L’ajout d’une section à un fichier Markdown de la base (décisions et leçons).
 enum BaseFile {
   /// Ajoute `section` à la fin du fichier, séparée par une ligne vide ; le fichier est créé avec `title` s’il manque.
   static func append(_ section: String, to url: URL, title: String) throws {
