@@ -1,7 +1,7 @@
 import Foundation
 
 /// Le septième guide : ta base, le dossier à toi où Îlot écrit la mémoire de l’entreprise, et son historique git dit
-/// simplement. Il sera complété avec les boucles et ton attention.
+/// simplement. Les boucles ont leur propre guide, « Tes boucles », juste après.
 extension Guide {
   static let base = Guide(
     id: .base, title: "Ta base", symbol: "building.2",

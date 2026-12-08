@@ -9,6 +9,7 @@ public enum GuideID: String, CaseIterable, Identifiable, Sendable {
   case writing
   case sharing
   case base
+  case loops
 
   public var id: String { rawValue }
 }
@@ -142,6 +143,7 @@ public struct Guide: Equatable, Sendable, Identifiable {
     case .writing: writing
     case .sharing: sharing
     case .base: base
+    case .loops: loops
     }
   }
 

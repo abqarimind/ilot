@@ -71,8 +71,9 @@ import Testing
   var examples = 0
   for guide in Guide.all {
     for block in guide.blocks {
-      // Le fichier du mois des décisions n’est pas un playbook : il a son propre test.
-      guard case .example(let title, let markdown) = block, !title.hasPrefix("decisions/") else { continue }
+      // Les fichiers du mois des décisions et des leçons ne sont pas des playbooks : ils ont leur propre test.
+      guard case .example(let title, let markdown) = block, !title.hasPrefix("decisions/"), !title.hasPrefix("lecons/")
+      else { continue }
       examples += 1
       let playbook = Playbook.parse(markdown: markdown, id: "exemple")
       #expect(playbook != nil, "l’exemple de \(guide.id) ne se lit pas")
@@ -153,6 +154,30 @@ import Testing
     #expect(texts.contains(word), "le guide ne parle pas de \(word)")
   }
   #expect(guide.blocks.contains(.link(.settings(.base))))
-  #expect(Guide.all.last?.id == .base)
+  #expect(Guide.guide(.base).next == .loops)
+}
+
+@Test func `the loops guide explains the rhythm, the lesson and the five states, with a real lessons file`() throws {
+  let guide = Guide.guide(.loops)
+  #expect(guide.title == "Tes boucles")
+  #expect(Guide.all.last?.id == .loops)
+  let examples = guide.blocks.compactMap { block -> (String, String)? in
+    if case .example(let title, let markdown) = block { (title, markdown) } else { nil }
+  }
+  let lessons = try #require(examples.first { $0.0 == "lecons/2026-12.md" })
+  #expect(lessons.1 == Guide.lessonExample)
+  #expect(lessons.1.hasPrefix("# Leçons de décembre 2026\n\n## "))
+  #expect(lessons.1.contains("Ce que je retiens : "))
+  let header = try #require(examples.first { $0.0 == "Lettre du jeudi.md" })
+  #expect(Playbook.parse(markdown: header.1, id: "lettre")?.rhythm == .weekly(weekday: 5))
+  let texts = guide.texts.joined(separator: " ")
+  for state in LoopHealth.State.allCases {
+    #expect(texts.contains(state.label), "le guide n’explique pas « \(state.label) »")
+  }
+  for button in [PlaybookText.newCycle, LessonText.record, LessonText.nothing, LessonText.question] {
+    #expect(texts.contains("« \(button) »"), "le guide ne cite pas « \(button) »")
+  }
+  #expect(guide.blocks.contains(.link(.settings(.base))))
+  #expect(guide.blocks.contains(.link(.projects)))
 }
 
