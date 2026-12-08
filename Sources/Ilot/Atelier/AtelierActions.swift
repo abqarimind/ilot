@@ -14,8 +14,9 @@ protocol AtelierActions: AnyObject {
   /// Modifie la fiche enregistrée (la plus récente, pas une copie affichée) ; `change` dit si elle a changé.
   func edit(_ root: String, _ change: (inout ProjectCard) -> Bool)
   /// Décide à la porte de l’étape en cours du projet : la fiche avance ou garde son étape, la décision est notée sur
-  /// la fiche et dans le journal. Le motif ne quitte pas le Mac.
-  func decide(root: String, verdict: Verdict, reason: String?)
+  /// la fiche et dans le journal. Le motif ne quitte pas le Mac. Quand la décision ferme le cycle, `lesson` est la
+  /// réponse à « Ce que tu retiens de ce cycle ? » (`nil` : sans leçon), écrite dans la base s’il y en a une.
+  func decide(root: String, verdict: Verdict, reason: String?, lesson: LessonAnswer?)
   /// Choisit la voie du projet dans son playbook (complète ou courte) ; l’étape est ramenée dans la voie.
   func setLane(root: String, lane: PlaybookLane)
   func openDesktopSession(_ session: DesktopSession)

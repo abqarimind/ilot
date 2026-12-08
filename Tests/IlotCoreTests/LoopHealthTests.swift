@@ -131,8 +131,23 @@ struct LoopHealthTests {
     #expect(LoopHealth.State.allCases.sorted() == [.blocked, .late, .silent, .lessonMissing, .fine])
   }
 
-  @Test func `chaque état a son nom`() {
+  @Test func `chaque état a son nom ; seuls bloquée et en retard attendent ton geste`() {
     #expect(LoopHealth.State.allCases.map(\.label) == ["Bloquée", "En retard", "Muette", "Sans leçon", "En forme"])
+    #expect(LoopHealth.State.allCases.filter(\.needsYou) == [.blocked, .late])
+  }
+
+  @Test func `les textes du choix du rythme`() {
+    #expect(LoopText.rhythmLabel == "Rythme")
+    #expect(LoopText.noRhythm == "Aucun")
+    #expect(LoopText.menus == ["Chaque semaine", "Toutes les deux semaines", "Chaque mois"])
+    #expect(LoopText.weekdayChoice(5) == "Le jeudi")
+    #expect(LoopText.monthDayChoice(.day(1)) == "Le 1er")
+    #expect(LoopText.monthDayChoice(.day(12)) == "Le 12")
+    #expect(LoopText.monthDayChoice(.last) == "Le dernier jour")
+    #expect(LoopText.proposed == "proposé par le playbook")
+    #expect(LoopText.rhythmHelp(nil) == "Sans rythme, le projet se finit : ce n’est pas une boucle.")
+    #expect(LoopText.rhythmHelp(.weekly(weekday: 5))
+      == "Une boucle : un nouveau cycle commence chaque jeudi, et Îlot te dit comment elle tourne.")
   }
 
   @Test func `le fichier de l’étape, trouvé à la racine ou dans un sous-dossier usuel, avec sa date`() throws {

@@ -20,6 +20,8 @@ nonisolated struct AtelierInputs {
   var live: [Session]
   /// Dossier d’une session → clé de projet (sa racine, sinon le dossier lui-même).
   var projectKey: (String) -> String
+  /// Racine d’un projet → le fichier de son étape en cours, s’il existe (lu sur le disque par `AtelierRefresh`).
+  var stageFiles: [String: StageFile] = [:]
 }
 
 /// Tout ce que l’Atelier calcule à partir de ses entrées : fait hors de l’acteur principal, appliqué d’un bloc.
@@ -109,7 +111,7 @@ nonisolated struct AtelierSnapshot: Sendable {
       let dates = [found[card.root]?.lastActivity, lastRecord[card.root]].compactMap { $0 }
       return ProjectItem(card: card, sessions: found[card.root]?.sessions ?? [], lastActivity: dates.max(), live: live,
                          weekAgentTime: weekByProject[card.root]?.agentTime ?? 0,
-                         weekPrompts: weekByProject[card.root]?.prompts ?? 0)
+                         weekPrompts: weekByProject[card.root]?.prompts ?? 0, stageFile: inputs.stageFiles[card.root])
     }
 
     // Semaine affichée.

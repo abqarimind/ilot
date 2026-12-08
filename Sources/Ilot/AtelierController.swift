@@ -161,7 +161,8 @@ final class AtelierController: AtelierActions {
     let roots = store.cards.map(\.root)
     let job = RefreshJob(
       now: now, weekOffset: state.weekOffset, preferencesURL: files.preferences,
-      seances: model.seances.history.seances, cards: store.cards, discovered: discovered, live: model.sessions,
+      seances: model.seances.history.seances, cards: store.cards, playbooks: state.playbooks, discovered: discovered,
+      live: model.sessions,
       resolutions: resolutions, discovery: rules, journal: journal, cache: journalCache,
       reviews: ai.reviewsToLoad(now: now, calendar: .autoupdatingCurrent, roots: roots))
     Task { [weak self] in
@@ -199,8 +200,10 @@ final class AtelierController: AtelierActions {
       // Étapes devinées d’après les fichiers de chaque dossier : elles avancent avec le travail, tant que l’utilisateur ne
       // les a pas choisies lui-même.
       let stepped = self.store.refreshSteps(scan.steps)
+      // Le rythme proposé par le playbook de chaque fiche qui n’en a pas choisi : la boucle se suit à partir d’ici.
+      let rhythms = self.store.refreshRhythms(playbooks, at: Date())
       let sorted = self.refreshAudiences()
-      if !added.isEmpty || stepped || sorted { self.saveStore() }
+      if !added.isEmpty || stepped || rhythms || sorted { self.saveStore() }
       self.refresh()
     }
   }
@@ -246,6 +249,8 @@ final class AtelierController: AtelierActions {
 
   func save(_ card: ProjectCard) {
     store.update(card)
+    // Un playbook choisi à l’instant propose son rythme tout de suite.
+    store.refreshRhythms(state.playbooks, at: Date())
     saveStore()
     refresh()
   }
@@ -255,13 +260,18 @@ final class AtelierController: AtelierActions {
     save(card)
   }
 
-  func decide(root: String, verdict: Verdict, reason: String?) {
+  func decide(root: String, verdict: Verdict, reason: String?, lesson: LessonAnswer?) {
     guard let stored = store.card(root), let followed = state.followed(stored) else { return }
     // La décision part de l’étape telle que la voie la voit, et avance dans la voie.
     var card = followed.card
-    let decision = card.decide(verdict, of: followed.playbook, reason: reason, at: Date())
+    let closing = card.cycle
+    let decision = card.decide(verdict, of: followed.playbook, reason: reason, at: Date(), lesson: lesson)
     model.recordGate(decision, root: root)
     base.record(DecisionEntry(decision, project: card.name, in: followed.playbook))
+    // La leçon du cycle fermé : dans la base s’il y en a une ; sinon, elle reste sur la fiche.
+    if card.cycle > closing, let learned = card.lastLesson {
+      base.record(LessonEntry(learned, project: card.name, in: followed.playbook))
+    }
     save(card)
   }
 

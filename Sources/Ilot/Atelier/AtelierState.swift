@@ -41,6 +41,8 @@ nonisolated struct ProjectItem: Identifiable, Equatable {
   var live: LiveState
   var weekAgentTime: TimeInterval
   var weekPrompts: Int
+  /// Le fichier de l’étape en cours et sa date, s’il existe : la santé d’une boucle en dépend.
+  var stageFile: StageFile?
 
   var id: String { card.root }
 }
@@ -151,6 +153,8 @@ nonisolated struct WeekData: Equatable {
   var skillCopies: [SkillCopyKey: SkillCopyFeedback] = [:]
   /// Réglages › Base : la base lue sur le disque, le dossier des playbooks, le compte rendu du dernier geste.
   var base = BasePanel()
+  /// « Nouveau cycle » cliqué : la feuille « Ce que tu retiens de ce cycle ? » attend sa réponse.
+  var lessonRequest: LessonRequest?
 
   // Semaine.
   var weekOffset = 0

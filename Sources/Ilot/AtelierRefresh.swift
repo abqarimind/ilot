@@ -8,6 +8,8 @@ nonisolated struct RefreshJob: Sendable {
   var preferencesURL: URL
   var seances: [Seance]
   var cards: [ProjectCard]
+  /// Les playbooks lus, pour trouver le fichier de l’étape en cours de chaque fiche.
+  var playbooks: [Playbook]
   var discovered: [DiscoveredProject]
   var live: [Session]
   /// Dossiers déjà résolus (découverte, relectures précédentes) : ceux-là ne touchent pas au disque.
@@ -80,7 +82,7 @@ nonisolated enum AtelierRefresh {
     let inputs = AtelierInputs(
       now: now, calendar: calendar, dayRecords: dayRecords, weekRecords: weekRecords, shownWeek: shownWeek,
       seances: job.seances, preferences: preferences, cards: job.cards, discovered: job.discovered, live: job.live,
-      projectKey: keys.key)
+      projectKey: keys.key, stageFiles: stageFiles(job.cards, playbooks: job.playbooks))
     let snapshot = AtelierSnapshot(inputs)
     let reviews = job.reviews.map { load in
       CachedReviews(
@@ -91,6 +93,18 @@ nonisolated enum AtelierRefresh {
         }, uniquingKeysWith: { first, _ in first }))
     }
     return RefreshResult(snapshot: snapshot, cache: cache, resolutions: keys.resolver.resolutions, reviews: reviews)
+  }
+
+  /// Le fichier de l’étape en cours de chaque fiche suivie (sans les archives), avec sa date : quelques lectures de
+  /// dossier par projet.
+  static func stageFiles(_ cards: [ProjectCard], playbooks: [Playbook]) -> [String: StageFile] {
+    var files: [String: StageFile] = [:]
+    for card in cards where !card.archived {
+      guard let full = playbooks.first(where: { $0.id == card.playbook }),
+            let stage = card.following(full).stage else { continue }
+      files[card.root] = PlaybookDetector.stageFile(stage, in: URL(fileURLWithPath: card.root, isDirectory: true))
+    }
+    return files
   }
 
   /// Sessions Claude Desktop et 30 jours de journal ; intentions proposées pour les nouveaux projets. Les dossiers

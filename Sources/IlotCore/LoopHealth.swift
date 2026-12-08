@@ -30,6 +30,9 @@ public struct LoopHealth: Equatable, Sendable {
 
     public static func < (a: State, b: State) -> Bool { a.rawValue < b.rawValue }
 
+    /// La boucle attend ton geste (décider, relancer le cycle) : la seule raison d’une couleur d’attente.
+    public var needsYou: Bool { self == .blocked || self == .late }
+
     public var label: String {
       switch self {
       case .blocked: "Bloquée"

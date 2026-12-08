@@ -24,6 +24,10 @@ actor BaseWorker {
     DecisionLog.record(entry, in: CompanyBase(root: root), git: BaseGit(root: root))
   }
 
+  func record(_ entry: LessonEntry, root: URL) -> BaseWriteOutcome {
+    LessonLog.record(entry, in: CompanyBase(root: root), git: BaseGit(root: root))
+  }
+
   func commit(_ paths: [String], message: String, root: URL) -> BaseWriteOutcome {
     CompanyBase(root: root).commit(paths, message: message, git: BaseGit(root: root))
   }
@@ -167,6 +171,16 @@ final class BaseActions {
     guard let base = current else { return }
     Task {
       note(await worker.record(entry, root: base.root), "décision")
+      refresh()
+    }
+  }
+
+  /// La leçon d’un cycle fermé, écrite dans `lecons/` puis commitée. Sans base, rien : elle reste sur la fiche. Une
+  /// écriture ratée ne bloque jamais le nouveau cycle, déjà parti.
+  func record(_ entry: LessonEntry) {
+    guard let base = current else { return }
+    Task {
+      note(await worker.record(entry, root: base.root), "leçon")
       refresh()
     }
   }
