@@ -161,8 +161,7 @@ final class AtelierController: AtelierActions {
     let roots = store.cards.map(\.root)
     let job = RefreshJob(
       now: now, weekOffset: state.weekOffset, preferencesURL: files.preferences,
-      seances: model.seances.history.seances, cards: store.cards, playbooks: state.playbooks, discovered: discovered,
-      live: model.sessions,
+      seances: model.seances.history.seances, cards: store.cards, playbooks: state.playbooks, discovered: discovered, live: model.sessions,
       resolutions: resolutions, discovery: rules, journal: journal, cache: journalCache,
       reviews: ai.reviewsToLoad(now: now, calendar: .autoupdatingCurrent, roots: roots))
     Task { [weak self] in
@@ -200,7 +199,7 @@ final class AtelierController: AtelierActions {
       // Étapes devinées d’après les fichiers de chaque dossier : elles avancent avec le travail, tant que l’utilisateur ne
       // les a pas choisies lui-même.
       let stepped = self.store.refreshSteps(scan.steps)
-      // Le rythme proposé par le playbook de chaque fiche qui n’en a pas choisi : la boucle se suit à partir d’ici.
+      // Le rythme proposé par le playbook de chaque fiche sans rythme choisi : la boucle se suit dès lors.
       let rhythms = self.store.refreshRhythms(playbooks, at: Date())
       let sorted = self.refreshAudiences()
       if !added.isEmpty || stepped || rhythms || sorted { self.saveStore() }
@@ -249,8 +248,7 @@ final class AtelierController: AtelierActions {
 
   func save(_ card: ProjectCard) {
     store.update(card)
-    // Un playbook choisi à l’instant propose son rythme tout de suite.
-    store.refreshRhythms(state.playbooks, at: Date())
+    store.refreshRhythms(state.playbooks, at: Date())  // le rythme d’un playbook choisi à l’instant
     saveStore()
     refresh()
   }
@@ -269,9 +267,7 @@ final class AtelierController: AtelierActions {
     model.recordGate(decision, root: root)
     base.record(DecisionEntry(decision, project: card.name, in: followed.playbook))
     // La leçon du cycle fermé : dans la base s’il y en a une ; sinon, elle reste sur la fiche.
-    if card.cycle > closing, let learned = card.lastLesson {
-      base.record(LessonEntry(learned, project: card.name, in: followed.playbook))
-    }
+    if card.cycle > closing, let learned = card.lastLesson { base.record(LessonEntry(learned, project: card.name, in: followed.playbook)) }
     save(card)
   }
 
