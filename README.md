@@ -26,7 +26,7 @@ Quand plusieurs agents travaillent en parallèle, le temps se perd entre deux : 
 
 ### L'Atelier, la fenêtre
 
-- **Aujourd'hui** : la séance, ce qui t'attend, le fil de la journée, et « Faire le point ».
+- **Aujourd'hui** : le **rapport du matin** (trois lignes par boucle : où elle en est, ce qui s'est passé depuis hier, le geste attendu), puis **ce qui t'attend** en une seule liste (sessions, portes à décider, boucles dues), avec ta charge du jour en une phrase ; la séance, le fil de la journée, et « Faire le point ».
 - **Projets** : tes projets retrouvés tout seuls d'après tes sessions. En liste, ou en **cycles** (un anneau par projet : l'étape en cours et le numéro du cycle).
 - **Fiche d'un projet** : la « prochaine porte », c'est-à-dire l'étape en cours, le fichier attendu, la décision à prendre, et le prompt de l'étape à copier.
 - **Semaine** : où est passé le temps.
@@ -96,7 +96,7 @@ L'app est signée localement (« ad hoc »), sans compte développeur Apple. mac
 | Quoi | Où | Pourquoi |
 | --- | --- | --- |
 | Ses propres fichiers | `~/Library/Application Support/Ilot/` | Journal, séances, fiches projet, playbooks (sans base), réglages |
-| Ta base, si tu en choisis une | le dossier que tu choisis | Tes playbooks, chaque décision prise à une porte avec son motif, et la leçon de chaque fin de cycle, en Markdown. Îlot y fait un commit git des seuls fichiers qu'il vient d'écrire, avec le `git` de ton Mac ; il ne pousse, ne tire et ne change jamais de branche : rien ne quitte ton Mac |
+| Ta base, si tu en choisis une | le dossier que tu choisis | Tes playbooks, chaque décision prise à une porte avec son motif, la leçon de chaque fin de cycle et le rapport du matin de chaque jour, en Markdown. Îlot y fait un commit git des seuls fichiers qu'il vient d'écrire, avec le `git` de ton Mac ; il ne pousse, ne tire et ne change jamais de branche : rien ne quitte ton Mac |
 | Les hooks de Claude Code | `~/.claude/settings.json` | Ajoute un script qui note les évènements de tes sessions. « Retirer » dans les Réglages les enlève |
 | Les transcripts de tes sessions | là où Claude Code les range | Lecture seule, pour résumer la session qui t'attend |
 | La liste des sessions de Claude Desktop | `~/Library/Application Support/Claude/` | Lecture seule, pour retrouver tes projets |
