@@ -64,3 +64,18 @@ public extension PackageText {
     return head + " La nouvelle version de \(files) t’attend dans le dossier du playbook, sous .ilot-proposee."
   }
 }
+
+/// Les textes du bouton qui copie une skill d’un paquet installé dans Claude Code.
+public extension PackageText {
+  static let copyToClaude = "Copier dans Claude Code"
+  static let copyToClaudeHelp = "Copie la skill dans le dossier des skills de Claude Code, sans rien écraser"
+  static let skillCopied = "Copiée"
+
+  static func skillCopyError(_ error: SkillCopyError) -> String {
+    switch error {
+    case .exists: "Elle existe déjà dans Claude Code"
+    case .missing: "Cette skill n’est plus dans le paquet installé"
+    case .failed: "La copie n’a pas abouti"
+    }
+  }
+}
