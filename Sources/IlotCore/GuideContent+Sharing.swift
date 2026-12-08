@@ -44,13 +44,13 @@ extension Guide {
         GuideTerm("Des fichiers écartés", "Des fichiers qu’Îlot refuse de copier, par exemple un lien vers un autre dossier."),
       ]),
       .heading("Utiliser une skill dans Claude Code"),
-      .text("Les skills d’un paquet installé restent rangées avec le playbook. Pour qu’un agent s’en serve, copie-les une par une avec « Copier dans Claude Code ». Îlot n’écrase jamais une skill qui existe déjà."),
+      .text("Les skills d’un paquet installé restent rangées avec le playbook. Pour qu’un agent s’en serve, ouvre Réglages › Playbooks : sous le paquet, chaque skill a son bouton « \(PackageText.copyToClaude) ». Îlot n’écrase jamais une skill qui existe déjà."),
       .heading("Les mises à jour"),
-      .text("Quand l’auteur publie une nouvelle version, rouvre le nouveau fichier : le bouton devient « Mettre à jour ». Îlot a gardé une empreinte de chaque fichier à l’installation, une sorte de signature qui dit s’il a changé depuis. Il compare donc ta copie et la nouvelle version, fichier par fichier."),
+      .text("Quand l’auteur publie une nouvelle version, rouvre le nouveau fichier : le bouton devient « \(PackageText.updateAction) ». Îlot a gardé une empreinte de chaque fichier à l’installation, une sorte de signature qui dit s’il a changé depuis. Il compare donc ta copie et la nouvelle version, fichier par fichier."),
       .terms([
         GuideTerm("Tu n’y avais pas touché", "La nouvelle version le remplace."),
         GuideTerm("Tu l’avais modifié, l’auteur non", "Ta version reste."),
-        GuideTerm("Vous l’avez modifié tous les deux", "Ta version reste, et la nouvelle est posée à côté : « Montrer les deux » te les fait comparer."),
+        GuideTerm("Vous l’avez modifié tous les deux", "Ta version reste, et la nouvelle est posée à côté : « \(PackageText.showBoth) » te les fait comparer."),
       ]),
       .tip("Avant d’installer, tu peux tout lire sur l’écran : chaque étape, chaque poste, chaque skill. Si quelque chose t’inquiète, n’installe pas : rien n’a encore été copié."),
     ])

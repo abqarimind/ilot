@@ -127,3 +127,10 @@ import Testing
   #expect(texts.contains("« \(PackageText.choosePackage) »"))
   #expect(Guide.guide(.writing).blocks.contains(.link(.guide(.sharing))))
 }
+
+@Test func `the sharing guide names the real update and copy buttons`() {
+  let texts = Guide.guide(.sharing).texts.joined(separator: " ")
+  for button in [PackageText.updateAction, PackageText.showBoth, PackageText.copyToClaude] {
+    #expect(texts.contains("« \(button) »"), "le guide ne cite pas « \(button) »")
+  }
+}
