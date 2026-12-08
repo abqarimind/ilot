@@ -61,7 +61,8 @@ public extension Playbook {
                     method: method.isEmpty ? nil : method.joined(separator: "\n"), stages: stages,
                     formatVersion: text("format"), description: text("description"), version: text("version"),
                     authors: names(header["auteurs"] ?? ""), license: text("licence"),
-                    connectors: tools(header["connecteurs"] ?? ""))
+                    connectors: tools(header["connecteurs"] ?? ""),
+                    rhythm: header["rythme"].flatMap(LoopRhythm.parse))
   }
 
   /// Le Markdown avec les clés françaises : celui de la galerie et des playbooks créés dans les Réglages.
@@ -78,6 +79,7 @@ public extension Playbook {
       lines.append(key("format") + format)
     }
     if let source { lines.append(key("source") + source) }
+    if let rhythm { lines.append(key("rythme") + rhythm.written(in: language)) }
     if let description { lines.append(key("description") + description) }
     if let version { lines.append(key("version") + version) }
     if !authors.isEmpty { lines.append(key("auteurs") + authors.joined(separator: ", ")) }

@@ -145,10 +145,12 @@ public struct Playbook: Equatable, Sendable, Identifiable {
   public var license: String?
   /// Les connecteurs que le playbook demande, sans jamais les installer (`connecteurs:`).
   public var connectors: [StageTool]
+  /// Le rythme proposé aux projets qui le suivent (`rythme: chaque jeudi`) ; `nil` : un projet qui se finit.
+  public var rhythm: LoopRhythm?
 
   public init(id: String, title: String, source: String? = nil, method: String? = nil, stages: [PlaybookStage],
               formatVersion: String? = nil, description: String? = nil, version: String? = nil, authors: [String] = [],
-              license: String? = nil, connectors: [StageTool] = []) {
+              license: String? = nil, connectors: [StageTool] = [], rhythm: LoopRhythm? = nil) {
     self.id = id
     self.title = title
     self.source = source
@@ -160,6 +162,8 @@ public struct Playbook: Equatable, Sendable, Identifiable {
     self.authors = authors
     self.license = license
     self.connectors = connectors
+    // Un playbook ne connaît pas tes dates : son rythme n’a pas d’ancre.
+    self.rhythm = rhythm?.unanchored
   }
 
   public func stage(_ id: String?) -> PlaybookStage? {

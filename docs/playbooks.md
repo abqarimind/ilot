@@ -57,6 +57,7 @@ prompt: …
 | --- | --- | --- |
 | `# Titre` | Le nom du playbook | oui |
 | `source:` | L'auteur de la méthode, ou un lien | pour la galerie |
+| `rythme:` | Le rythme proposé aux projets qui suivent ce playbook : ils deviennent des boucles (voir plus bas) | non |
 | Texte libre sous le titre | Ta façon de travailler | non |
 | `## Titre` | Une étape. L'ordre du fichier est l'ordre des étapes | au moins une |
 | `fichiers:` | Les fichiers qui prouvent que l'étape est faite, séparés par des virgules. Le premier est celui à produire | recommandé |
@@ -104,10 +105,35 @@ Le nom du fichier sert d'identifiant : minuscules, sans accents, avec des tirets
 | `auteurs:` | `authors:` | en-tête |
 | `licence:` | `license:` | en-tête |
 | `connecteurs:` | `connectors:` | en-tête |
+| `rythme:` | `rhythm:` | en-tête |
 
 Les étiquettes entre parenthèses suivent la même règle : `(lecture)` et `(read)`, `(écriture)` et `(write)`, `(engage de l’argent)` et `(spends money)`, `(facultatif)` et `(optional)`, à combiner : `Régie publicitaire (engage de l’argent, facultatif)`. Un verdict qui fait avancer s’écrit `(suite)` ou `(advances)`.
 
 Les clés d’en-tête se placent sous `source:`, avant la première étape ; `poste:` se place juste sous le titre de l’étape, avec les autres clés facultatives. `format: playbook/1` dit la version du format. Une ancienne version d’Îlot ignore `poste:` ; elle lit les nouvelles clés d’en-tête comme du texte libre.
+
+### Le rythme d'une boucle
+
+Un projet qui suit un playbook devient une **boucle** quand il a un rythme : il repart à chaque échéance (une lettre chaque jeudi, une veille chaque jour, la facturation chaque mois). Le rythme se choisit sur la fiche du projet ; un playbook peut en proposer un par défaut, sous `source:` :
+
+```markdown
+# Lettre du jeudi
+source: Atelier Démo
+rythme: chaque jeudi
+```
+
+La fiche le reprend en « proposé », comme l'étape devinée, tant que tu n'en as pas choisi un à la main. Une version d'Îlot qui ne connaît pas cette clé la lit comme du texte libre.
+
+| Rythme | En français | En anglais |
+| --- | --- | --- |
+| Aucun (par défaut) | `aucun`, ou pas de clé | `none` |
+| Chaque jour | `chaque jour`, `tous les jours` | `daily`, `every day` |
+| Chaque semaine, tel jour | `chaque jeudi`, `chaque semaine le jeudi` | `every thursday`, `weekly on thursday` |
+| Toutes les deux semaines, tel jour | `toutes les deux semaines le lundi`, `un lundi sur deux` | `every two weeks on monday`, `every other monday` |
+| Chaque mois, tel jour | `chaque mois le 5`, `le 1er de chaque mois`, `chaque mois le dernier jour` | `monthly on the 5th`, `monthly on the last day` |
+
+La lecture est tolérante : majuscules, accents et ponctuation ne comptent pas. « Chaque semaine » sans jour se lit le lundi, « chaque mois » sans jour le 1er ; un jour du mois au-delà du 28 se lit « dernier jour ». Un rythme incompris est ignoré : le playbook ne propose alors aucun rythme. Îlot écrit `chaque jeudi` en français et `every thursday` en anglais.
+
+À chaque fin de cycle, Îlot demande ce que tu en retiens ; la leçon va dans la base (`lecons/AAAA-MM.md`). La fiche dit l'état de la boucle : bloquée, en retard, muette, sans leçon ou en forme (voir le guide « Tes boucles »).
 
 ## Comment Îlot devine l'étape
 

@@ -20,7 +20,7 @@ enum PlaybookKeys {
   /// Les clés qui ne valent qu’en tête, avant la première étape.
   static let header: [String: String] = [
     "source": "source", "format": "format", "description": "description", "version": "version",
-    "auteurs": "authors", "licence": "license", "connecteurs": "connectors",
+    "auteurs": "authors", "licence": "license", "connecteurs": "connectors", "rythme": "rhythm",
   ]
   /// Les autres façons d’écrire une clé : sans accent.
   static let spellings = ["decideur": "décideur"]
