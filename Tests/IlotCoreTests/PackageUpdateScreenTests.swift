@@ -41,7 +41,13 @@ struct PackageUpdateScreenTests {
     #expect(update.mode == .update)
     #expect(update.action == "Mettre à jour")
     #expect(update.versionLine == "Version 1.0 → 1.1")
-    #expect(PackageInstallScreen(package(), installed: [], origin: nil, plan: plan(.upToDate)).mode == .upToDate)
+    // La version est dite une fois, dans l’en-tête de la mise à jour.
+    #expect(update.byline?.contains("version") != true)
+    #expect(PackageInstallScreen(package(), installed: [], origin: nil).byline == "version 1.1")
+    let upToDate = PackageInstallScreen(package(), installed: [], origin: nil, plan: plan(.upToDate))
+    #expect(upToDate.mode == .upToDate)
+    #expect(upToDate.upToDateText == PackageText.upToDate(title: "Atelier", version: "1.1"))
+    #expect(upToDate.byline == nil)
     let refused = PackageInstallScreen(package(), installed: [], origin: nil,
                                        plan: plan(.refused(.otherAuthors(title: "Atelier"))))
     #expect(refused.mode == .refused(PackageText.updateRefused(.otherAuthors(title: "Atelier"))))
@@ -54,8 +60,9 @@ struct PackageUpdateScreenTests {
       "3 fichiers remplacés",
       "1 fichier ajouté",
       "1 gardé\u{202F}: tu l’avais modifié",
-      "1 à comparer\u{202F}: ta version reste, la nouvelle est posée à côté",
       "1 retiré de la nouvelle version\u{202F}: gardé chez toi",
+      // En dernier : les fichiers à comparer se lisent juste dessous.
+      "1 à comparer\u{202F}: ta version reste, la nouvelle est posée à côté",
     ])
     #expect(screen.changeLines(approved: ["outil"]).first == "4 fichiers remplacés")
     #expect(screen.comparisons.map(\.path) == ["modeles/d.md"])

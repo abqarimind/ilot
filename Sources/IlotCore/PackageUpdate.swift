@@ -55,6 +55,17 @@ public struct PackageUpdatePlan: Equatable, Sendable {
 
     public var id: String { path }
 
+    public init(path: String, action: Action, skill: String? = nil, isCode: Bool = false, base: String? = nil,
+                yours: String? = nil, theirs: String? = nil) {
+      self.path = path
+      self.action = action
+      self.skill = skill
+      self.isCode = isCode
+      self.base = base
+      self.yours = yours
+      self.theirs = theirs
+    }
+
     /// Un fichier de code qui serait écrit (ajouté, remplacé ou posé pour comparer) : il lui faut ton accord.
     public var needsApproval: Bool {
       isCode && [.add, .replace, .compare].contains(action)
@@ -89,6 +100,17 @@ public struct PackageUpdatePlan: Equatable, Sendable {
   public var codeSkills: [String]
   /// Les fichiers du paquet qui ne se lisent plus : la mise à jour échouerait.
   var unreadable: [String] = []
+
+  public init(title: String, folder: URL, installedVersion: String?, offeredVersion: String?, outcome: Outcome,
+              files: [File] = [], codeSkills: [String] = []) {
+    self.title = title
+    self.folder = folder
+    self.installedVersion = installedVersion
+    self.offeredVersion = offeredVersion
+    self.outcome = outcome
+    self.files = files
+    self.codeSkills = codeSkills
+  }
 
   /// Ce qui arrive à un fichier. `base` : l’empreinte notée à l’installation (`nil` s’il n’existait pas, ou si le
   /// paquet a été installé avant les empreintes) ; `yours` : ta copie (`nil` si elle manque) ; `theirs` : la nouvelle.

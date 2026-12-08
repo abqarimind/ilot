@@ -83,8 +83,9 @@ public struct PackageInstallScreen: Equatable, Sendable {
     comparisons = mode == .update ? (plan?.files ?? []).filter { $0.action == .compare && !$0.needsApproval } : []
     title = playbook.title
     description = playbook.description
-    byline = PackageText.byline(authors: playbook.authors, version: playbook.version, license: playbook.license,
-                                origin: origin)
+    // Hors installation, la version se dit ailleurs : « Version 1.0 → 1.1 », « Tu as déjà… en version 1.1 ».
+    byline = PackageText.byline(authors: playbook.authors, version: mode == .install ? playbook.version : nil,
+                                license: playbook.license, origin: origin)
     signals = audit.signals.enumerated()
       .sorted { ($0.element.severity, $0.offset) < ($1.element.severity, $1.offset) }
       .map { PackageText.signal($0.element) }
@@ -124,11 +125,11 @@ public struct PackageInstallScreen: Equatable, Sendable {
     approvedCode ? PackageText.updateNoteWithCode : PackageText.updateNote
   }
 
-  /// « Ce qui change », dans l’ordre : remplacés, ajoutés, gardés, à comparer, retirés. Le code compte seulement si sa
-  /// case est cochée.
+  /// « Ce qui change », dans l’ordre : remplacés, ajoutés, gardés, retirés, puis à comparer (les fichiers suivent). Le
+  /// code compte seulement si sa case est cochée.
   public func changeLines(approved: Set<String>) -> [String] {
     let changes = plan?.changes(approved: approved) ?? []
-    let order: [PackageUpdatePlan.Action] = [.replace, .add, .keepYours, .compare, .removedUpstream]
+    let order: [PackageUpdatePlan.Action] = [.replace, .add, .keepYours, .removedUpstream, .compare]
     return order.compactMap { action in
       let count = changes.count { $0.action == action }
       return count == 0 ? nil : PackageText.changes(action, count: count)
