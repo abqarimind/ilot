@@ -36,6 +36,10 @@ extension ReviewSnapshots {
     /// Une semaine passée : « Cette semaine » apparaît.
     case weekPast = "semaine-passee"
     case settings = "reglages"
+    /// Réglages › Base sans base choisie.
+    case settingsNoBase = "reglages-base-aucune"
+    /// Réglages › Base, l’historique en pause sur un conflit, rien à déménager.
+    case settingsBasePaused = "reglages-base-pause"
     case guides = "guides"
     case guidesCompact = "guides-min"
     /// Un guide par scène : `guide-playbooks`, `guide-projects`…
@@ -45,6 +49,7 @@ extension ReviewSnapshots {
     case guideProjects = "guide-projects"
     case guideWriting = "guide-writing"
     case guideSharing = "guide-sharing"
+    case guideBase = "guide-base"
     case guidePlaybooksCompact = "guide-playbooks-min"
     case catalogue = "catalogue"
     case catalogueCompact = "catalogue-min"
@@ -74,6 +79,9 @@ extension ReviewSnapshots {
     case packageUpdate = "paquet-mise-a-jour"
     /// Le même paquet, déjà à jour.
     case packageUpToDate = "paquet-a-jour"
+
+    /// La scène se regarde dans la fenêtre des Réglages ; les scènes de la base, sur leur seul volet.
+    var isSettings: Bool { [.settings, .settingsNoBase, .settingsBasePaused].contains(self) }
 
     /// La scène se regarde dans la feuille posée sur l’Atelier.
     var isSheet: Bool { [.package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate].contains(self) }

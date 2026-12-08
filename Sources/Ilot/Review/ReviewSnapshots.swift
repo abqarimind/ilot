@@ -38,7 +38,9 @@ enum ReviewSnapshots {
       let only = ProcessInfo.processInfo.environment["ILOT_SNAPSHOT_ONLY"]?.split(separator: ",").map(String.init)
       for scene in Scene.allCases where only?.contains(scene.rawValue) ?? true {
         // Les réglages : chaque volet, comme si on l’avait regardé en dernier.
-        let panes: [SettingsPane?] = scene == .settings ? SettingsPane.allCases : [nil]
+        // `ILOT_SNAPSHOT_PANE=base` : un seul volet des réglages.
+        let pane = ProcessInfo.processInfo.environment["ILOT_SNAPSHOT_PANE"].flatMap(SettingsPane.init(rawValue:))
+        let panes: [SettingsPane?] = scene == .settings ? pane.map { [$0] } ?? SettingsPane.allCases : [nil]
         for pane in panes {
           for variant in Variant.allCases {
             await capture(scene, variant, pane: pane, into: output)
@@ -73,17 +75,18 @@ enum ReviewSnapshots {
     guard let defaults = UserDefaults(suiteName: suite) else { return }
     defaults.removePersistentDomain(forName: suite)
     if let pane { defaults.set(pane.rawValue, forKey: SettingsPage.paneKey) }
+    if scene.isSettings, pane == nil { defaults.set(SettingsPane.base.rawValue, forKey: SettingsPage.paneKey) }
     let state = makeState(scene, defaults: defaults)
     // Le volet Claude Code se regarde dans son pire état ordinaire : hooks incomplets.
     if pane == .claudeCode { state.hooks = .partial }
     let forced = variant == .contrast
     Signal.forcesHighContrast = forced
-    let root: AnyView = scene == .settings
+    let root: AnyView = scene.isSettings
       ? AnyView(SettingsPage(state: state).defaultAppStorage(defaults).environment(\.forcesIncreasedContrast, forced))
       : AnyView(AtelierRoot(state: state).environment(\.forcesIncreasedContrast, forced))
     let hosting = NSHostingController(rootView: root)
     hosting.sizingOptions = []
-    let size = scene == .settings ? AtelierWindow.settingsSize
+    let size = scene.isSettings ? AtelierWindow.settingsSize
       : [.todayCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact, .catalogueCompact,
          .catalogueNoProject].contains(scene)
         ? NSSize(width: 900, height: 600)
@@ -95,7 +98,7 @@ enum ReviewSnapshots {
     window.contentViewController = hosting
     window.toolbarStyle = .unified
     window.title = "Atelier"
-    if scene == .settings { AtelierWindow.styleAsSettings(window) }
+    if scene.isSettings { AtelierWindow.styleAsSettings(window) }
     window.isReleasedWhenClosed = false
     window.appearance = variant.appearance
     // Sans l’animation d’ouverture : la capture la prendrait en plein zoom.
@@ -167,6 +170,11 @@ enum ReviewSnapshots {
       state.playbooks.append(fixtures.packageCalm.playbook)
       state.packageSkills = fixtures.packageSkills
       state.skillCopies = fixtures.skillCopies
+      state.base.summary = fixtures.baseSummary
+    case .settingsNoBase:
+      break
+    case .settingsBasePaused:
+      state.base.summary = fixtures.basePaused
     case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact:
       break
     case .todayCollapsed, .todayShown:
@@ -200,6 +208,7 @@ enum ReviewSnapshots {
     case .guideProjects: state.open(guide: .projects)
     case .guideWriting: state.open(guide: .writing)
     case .guideSharing: state.open(guide: .sharing)
+    case .guideBase: state.open(guide: .base)
     case .catalogue, .catalogueCompact: state.open(catalog: nil)
     case .catalogueLens:
       state.open(catalog: nil)
