@@ -84,6 +84,9 @@ public struct AttentionLedger: Equatable, Sendable {
 
   public var isEmpty: Bool { entries.isEmpty }
 
+  /// Au-delà, la porte d’un projet sans rythme ne compte plus dans « Ce qui t’attend » : 14 jours.
+  public static let dormantGateAge: TimeInterval = 14 * 24 * 3600
+
   public init(entries: [AttentionEntry], now: Date, calendar: Calendar) {
     self.entries = entries.sorted { ($0.since, $0.kind, $0.title) < ($1.since, $1.kind, $1.title) }
     headline = AttentionText.headline(self.entries, now: now, calendar: calendar)
@@ -97,6 +100,9 @@ public struct AttentionLedger: Equatable, Sendable {
     for project in projects {
       let card = project.card
       if let gate = LoopHealth.waitingGate(card: card, playbook: project.playbook, stageFile: project.stageFile) {
+        // Un projet qui n’est pas une boucle et dont le fichier dort depuis longtemps est sans doute fini ou en
+        // sommeil : il ne vient pas encombrer la liste (il reste visible sur sa fiche).
+        if card.rhythm == nil, now.timeIntervalSince(gate.file.modified) > Self.dormantGateAge { continue }
         entries.append(AttentionEntry(
           id: "gate:" + card.root, kind: .gate, title: card.name,
           text: AttentionText.gate(stage: gate.stage.title, file: gate.file.name), since: gate.file.modified,

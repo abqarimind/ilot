@@ -156,4 +156,14 @@ struct AttentionLedgerTests {
     #expect(ledger().headline == "Rien ne t’attend.")
     #expect(ledger().isEmpty)
   }
+
+  @Test func `la porte d’un projet sans rythme qui dort depuis plus de 14 jours ne vient pas encombrer la liste`() {
+    let started = loopDate(11, 1)
+    let dormant = card("/u/d", "Ancien site", rhythm: .some(nil), started: started)
+    let loop = card("/u/l", "Veille DELTA", rhythm: .some(.weekly(weekday: 2)), started: started)
+    let oldFile = StageFile(name: "envoi.md", modified: loopDate(11, 20))
+    let entries = ledger(projects: [signals(dormant, file: oldFile), signals(loop, file: oldFile)]).entries
+    #expect(entries.map(\.title) == ["Veille DELTA"])
+    #expect(entries.first?.kind == .gate)
+  }
 }
