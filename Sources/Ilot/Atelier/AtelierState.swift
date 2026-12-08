@@ -164,6 +164,8 @@ nonisolated struct WeekData: Equatable {
   /// Les skills des paquets installés, par playbook, et ce qu’a donné « Copier dans Claude Code ».
   var packageSkills: [String: [InstalledSkill]] = [:]
   var skillCopies: [SkillCopyKey: SkillCopyFeedback] = [:]
+  /// Ce qu’a donné le dernier export : la ligne de retour, sous son playbook.
+  var exportOutcome: ExportOutcome?
   /// Réglages › Base : la base lue sur le disque, le dossier des playbooks, le compte rendu du dernier geste.
   var base = BasePanel()
   /// « Nouveau cycle » cliqué : la feuille « Ce que tu retiens de ce cycle ? » attend sa réponse.

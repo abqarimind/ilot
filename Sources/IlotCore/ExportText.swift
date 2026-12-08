@@ -7,6 +7,8 @@ public enum ExportText {
   public static let menuHelp = "Exporte ce playbook dans un format que d’autres outils savent lire"
   public static let panelPrompt = "Exporter"
   public static let reveal = "Montrer dans le Finder"
+  /// Avant la commande qui charge un plugin exporté.
+  public static let tryIt = "Pour l’essayer :"
 
   /// Un choix du menu.
   public static func choice(_ format: PlaybookExportFormat) -> String {
@@ -56,13 +58,13 @@ public enum ExportText {
     "Exporté : " + shortPath(url, home: home)
   }
 
-  /// « Pour l’essayer : claude --plugin-dir ~/Downloads/marque » ; un chemin avec une espace est entre apostrophes,
-  /// en entier (le tilde ne s’y développerait pas).
-  static func pluginHint(_ url: URL, home: URL) -> String {
+  /// « claude --plugin-dir ~/Downloads/marque » ; un chemin avec une espace est entre apostrophes, en entier (le tilde
+  /// ne s’y développerait pas).
+  static func pluginCommand(_ url: URL, home: URL) -> String {
     let short = shortPath(url, home: home)
     let written = short.contains(where: { $0 == " " || $0 == "'" })
       ? "'" + url.standardizedFileURL.path.replacingOccurrences(of: "'", with: "'\\''") + "'" : short
-    return "Pour l’essayer : claude --plugin-dir " + written
+    return "claude --plugin-dir " + written
   }
 
   public static func error(_ error: PlaybookExportError) -> String {
@@ -83,8 +85,8 @@ public struct ExportOutcome: Equatable, Sendable {
   /// Ce qui a été écrit ; `nil` après une erreur.
   public var written: URL?
   public var line: String
-  /// Pour un plugin : comment l’essayer.
-  public var hint: String?
+  /// Pour un plugin : la commande qui l’essaie, après « Pour l’essayer : ».
+  public var command: String?
 
   public var failed: Bool { written == nil }
 
@@ -94,11 +96,11 @@ public struct ExportOutcome: Equatable, Sendable {
     case .success(let url):
       written = url
       line = ExportText.exported(url, home: home)
-      hint = format == .claudePlugin ? ExportText.pluginHint(url, home: home) : nil
+      command = format == .claudePlugin ? ExportText.pluginCommand(url, home: home) : nil
     case .failure(let error):
       written = nil
       line = ExportText.error(error)
-      hint = nil
+      command = nil
     }
   }
 }

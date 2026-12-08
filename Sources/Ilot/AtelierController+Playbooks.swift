@@ -2,7 +2,8 @@ import AppKit
 import IlotCore
 
 /// Le dossier des playbooks et les paquets : relire, ouvrir, créer, ajouter un exemple ; ouvrir une archive `.plbk`,
-/// l’installer ou mettre à jour le paquet du même nom (`PackageActions`) ; copier une skill dans Claude Code. Avec une
+/// l’installer ou mettre à jour le paquet du même nom (`PackageActions`) ; copier une skill dans Claude Code ;
+/// exporter un playbook (`ExportActions`). Avec une
 /// base, le dossier est celui de la base, et chaque playbook qu’Îlot y écrit est commité.
 extension AtelierController {
   /// Où se lisent et s’écrivent les playbooks : la base quand elle existe, sinon le dossier d’Îlot.
@@ -72,6 +73,8 @@ extension AtelierController {
   func cancelPackage() { packages.cancel() }
   func showComparison(_ path: String) { packages.showComparison(path) }
   func copySkill(_ slug: String, of playbook: String) { packages.copySkill(slug, of: playbook) }
+  func exportPlaybook(_ id: String, as format: PlaybookExportFormat) { exports.export(id, as: format) }
+  func revealExport(_ url: URL) { exports.reveal(url) }
 
   // MARK: Base
 

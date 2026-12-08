@@ -18,7 +18,11 @@ struct PlaybooksPane: View {
     Form {
       Section {
         ForEach(state.playbooks) { playbook in
-          row(playbook, action: "Modifier") { state.actions?.openPlaybook(playbook.id) }
+          row(playbook, action: "Modifier", exports: true) { state.actions?.openPlaybook(playbook.id) }
+          // Après un export : où il est, ou pourquoi il n’a pas eu lieu.
+          if let outcome = state.exportOutcome, outcome.playbook == playbook.id {
+            ExportOutcomeRow(state: state, outcome: outcome)
+          }
           // Les skills d’un paquet installé, une à une vers Claude Code.
           PackageSkillRows(state: state, playbook: playbook)
         }
@@ -86,13 +90,18 @@ struct PlaybooksPane: View {
     }
     .formStyle(.grouped)
     .motion(AtelierMotion.spring, value: state.playbooks.map(\.id))
+    .motion(AtelierMotion.appear, value: state.exportOutcome)
     .motion(AtelierMotion.appear, value: nameTaken)
   }
 
-  private func row(_ playbook: Playbook, action: String, perform: @escaping () -> Void) -> some View {
+  private func row(_ playbook: Playbook, action: String, exports: Bool = false,
+                   perform: @escaping () -> Void) -> some View {
     LabeledContent {
-      Button(action, action: perform)
-        .accessibilityLabel(action + " " + playbook.title)
+      HStack(spacing: Space.s) {
+        Button(action, action: perform)
+          .accessibilityLabel(action + " " + playbook.title)
+        if exports { ExportMenu(state: state, playbook: playbook) }
+      }
     } label: {
       Text(playbook.title)
       Text(playbook.stages.map(\.title).joined(separator: " → "))

@@ -58,6 +58,11 @@ protocol AtelierActions: AnyObject {
   func showComparison(_ path: String)
   /// « Copier dans Claude Code » : la skill `slug` du paquet installé `playbook`, jamais par-dessus une autre.
   func copySkill(_ slug: String, of playbook: String)
+  /// « Exporter » : choisir où, puis écrire le playbook `id` en paquet `.plbk`, en plugin Claude Code ou en paquet
+  /// Agent Companies ; la ligne de retour se pose sous lui.
+  func exportPlaybook(_ id: String, as format: PlaybookExportFormat)
+  /// « Montrer dans le Finder » : ce qu’un export a écrit.
+  func revealExport(_ url: URL)
   /// « Choisir un dossier… » : la base de l’entreprise, choisie dans le Finder (création de dossier permise).
   func chooseBase()
   /// « Créer « Mon entreprise » dans Documents ».

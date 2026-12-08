@@ -22,6 +22,8 @@ final class AtelierController: AtelierActions {
     state: state, folder: { [weak self] in self?.playbooksFolder }, present: { [weak self] in self?.presentAtelier?() },
     reload: { [weak self] in self?.playbooksChanged() },
     written: { [weak self] in self?.base.commitPlaybook(at: $0, message: $1) }, window: { [weak self] in self?.window })
+  lazy var exports = ExportActions(state: state, folder: { [weak self] in self?.playbooksFolder },
+                                   window: { [weak self] in self?.window })
   lazy var base = BaseActions(state: state, files: files, savePath: { [weak self] in self?.saveBasePath($0) },
                               reload: { [weak self] in self?.playbooksChanged() })
   private var store: ProjectStore

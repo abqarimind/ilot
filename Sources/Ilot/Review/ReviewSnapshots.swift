@@ -178,6 +178,8 @@ enum ReviewSnapshots {
       state.packageSkills = fixtures.packageSkills
       state.skillCopies = fixtures.skillCopies
       state.base.summary = fixtures.baseSummary
+      // Et la ligne de retour d’un export en plugin, sous ce paquet.
+      state.exportOutcome = fixtures.exportOutcome
     case .settingsNoBase:
       break
     case .settingsBasePaused:
