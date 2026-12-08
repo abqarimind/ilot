@@ -6,8 +6,12 @@ public enum PackageInstallError: Error, Equatable, Sendable {
   case alreadyExists(title: String)
   /// L’identifiant du paquet est vide.
   case invalidName
-  /// La copie a échoué : rien n’a été installé.
+  /// La copie a échoué : rien n’a été installé, ou rien n’a changé.
   case copyFailed
+  /// Une mise à jour : ce paquet est déjà installé tel quel.
+  case upToDate(title: String)
+  /// Une mise à jour refusée : ce paquet ne met pas à jour celui qui est installé.
+  case updateRefused(PackageUpdatePlan.Refusal)
 }
 
 public extension PackageSkill {

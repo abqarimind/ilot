@@ -20,7 +20,12 @@ public enum PackageLock {
   public static func digest(of file: URL) -> String? {
     guard (try? FileManager.default.attributesOfItem(atPath: file.path))?[.type] as? FileAttributeType == .typeRegular,
           let data = try? Data(contentsOf: file) else { return nil }
-    return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    return digest(of: data)
+  }
+
+  /// L’empreinte SHA-256 d’un contenu, en hexadécimal minuscule.
+  public static func digest(of data: Data) -> String {
+    SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
   }
 
   /// Les empreintes des fichiers `paths` (relatifs à `root`) ; un fichier illisible n’y figure pas.

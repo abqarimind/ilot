@@ -191,17 +191,19 @@ public enum PackageText {
     switch error {
     case .alreadyExists(let title): "Un playbook “\(title)” existe déjà."
     case .invalidName: "Ce paquet n’a pas de nom utilisable."
-    case .copyFailed: "La copie n’a pas abouti\u{202F}: rien n’a été installé."
+    case .copyFailed: "La copie n’a pas abouti\u{202F}: rien n’a changé."
+    case .upToDate(let title): upToDate(title: title, version: nil)
+    case .updateRefused(let refusal): updateRefused(refusal)
     }
   }
 
   // MARK: Outils
 
-  private static func plural(_ count: Int, _ one: String, _ many: String) -> String {
+  static func plural(_ count: Int, _ one: String, _ many: String) -> String {
     "\(count) " + (count == 1 ? one : many)
   }
 
-  private static func quoted(_ text: String) -> String {
+  static func quoted(_ text: String) -> String {
     "«\u{202F}\(text)\u{202F}»"
   }
 
