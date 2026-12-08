@@ -10,6 +10,8 @@ public struct GateOptions: Equatable, Sendable {
     public var title: String
     /// L’aide au survol : ce que le clic va faire.
     public var help: String
+    /// Le clic ferme le cycle (un verdict qui avance, à la dernière étape) : l’app demande d’abord la leçon.
+    public var closesCycle: Bool = false
 
     public var id: String { title }
   }
@@ -42,14 +44,15 @@ public struct GateOptions: Equatable, Sendable {
         let help = verdict.advances
           ? "Décision prise : " + forward
           : "L’étape reste en place ; la décision et son motif sont notés"
-        return Choice(verdict: verdict, title: title, help: help)
+        return Choice(verdict: verdict, title: title, help: help, closesCycle: verdict.advances && next == nil)
       }
       lastDecision = card.pendingDecision.map { PlaybookText.lastDecision($0, now: now, calendar: calendar) }
     } else {
       decider = nil
       let title = advanceTitle ?? PlaybookText.nextStage
       let help = forward.prefix(1).uppercased() + forward.dropFirst()
-      choices = [Choice(verdict: Verdict(label: title, advances: true), title: title, help: help)]
+      choices = [Choice(verdict: Verdict(label: title, advances: true), title: title, help: help,
+                        closesCycle: next == nil)]
       lastDecision = nil
     }
   }
