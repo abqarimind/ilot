@@ -18,7 +18,7 @@ struct ExportTextTests {
     let outcome = ExportOutcome(playbook: "marque", format: .package, result: .success(archive), home: home)
     #expect(outcome.line == "Exporté : ~/Downloads/marque.plbk")
     #expect(outcome.written == archive)
-    #expect(outcome.hint == nil)
+    #expect(outcome.command == nil)
     #expect(!outcome.failed)
     #expect(ExportText.reveal == "Montrer dans le Finder")
   }
@@ -27,10 +27,11 @@ struct ExportTextTests {
     let plugin = home.appendingPathComponent("Downloads/marque")
     let outcome = ExportOutcome(playbook: "marque", format: .claudePlugin, result: .success(plugin), home: home)
     #expect(outcome.line == "Exporté : ~/Downloads/marque")
-    #expect(outcome.hint == "Pour l’essayer : claude --plugin-dir ~/Downloads/marque")
+    #expect(ExportText.tryIt == "Pour l’essayer :")
+    #expect(outcome.command == "claude --plugin-dir ~/Downloads/marque")
     let spaced = URL(fileURLWithPath: "/Volumes/Mon disque/marque")
-    #expect(ExportOutcome(playbook: "marque", format: .claudePlugin, result: .success(spaced), home: home).hint
-      == "Pour l’essayer : claude --plugin-dir '/Volumes/Mon disque/marque'")
+    #expect(ExportOutcome(playbook: "marque", format: .claudePlugin, result: .success(spaced), home: home).command
+      == "claude --plugin-dir '/Volumes/Mon disque/marque'")
   }
 
   @Test func `une erreur se dit en clair`() {
