@@ -83,7 +83,12 @@ struct PlaybookMoveTests {
 
   @Test func `ce qui attend le déménagement : les fichiers visibles, rien sans ancien dossier`() throws {
     let sandbox = try MoveSandbox()
+    // Le playbook de départ jamais modifié n’a rien à déménager : la base l’a déjà, intégré.
+    try sandbox.write(sandbox.old, "developpement.md", Playbook.development.markdown)
     #expect(PlaybookMove.pending(from: sandbox.old, to: sandbox.base) == ["atelier-fanal", "marque.md"])
+    try sandbox.write(sandbox.old, "developpement.md", Playbook.development.markdown + "\n## Recette\n")
+    #expect(PlaybookMove.pending(from: sandbox.old, to: sandbox.base) == ["atelier-fanal", "developpement.md", "marque.md"])
+    try FileManager.default.removeItem(at: sandbox.old.appendingPathComponent("developpement.md"))
     let empty = try scratchFolder("vide")
     try sandbox.write(empty, ".DS_Store", "")
     #expect(PlaybookMove.pending(from: empty, to: sandbox.base).isEmpty)

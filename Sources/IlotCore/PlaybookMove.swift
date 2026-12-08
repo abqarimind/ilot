@@ -25,9 +25,18 @@ public enum PlaybookMove {
   public static let asideName = "playbooks.avant-base"
   public static let commitMessage = "Playbooks déménagés dans la base"
 
-  /// Les noms de l’ancien dossier qui attendent le déménagement : visibles, et pas déjà à l’identique dans la base.
+  /// Les noms de l’ancien dossier qui attendent le déménagement : visibles, pas déjà à l’identique dans la base, et pas
+  /// un playbook de départ jamais modifié (la base l’a déjà, intégré).
   public static func pending(from old: URL, to base: CompanyBase) -> [String] {
-    entries(in: old).filter { !identical(old.appendingPathComponent($0), base.playbooks.appendingPathComponent($0)) }
+    entries(in: old).filter { name in
+      let source = old.appendingPathComponent(name)
+      return !identical(source, base.playbooks.appendingPathComponent(name)) && !isUntouchedDefault(source)
+    }
+  }
+
+  private static func isUntouchedDefault(_ url: URL) -> Bool {
+    guard let data = try? Data(contentsOf: url) else { return false }
+    return Playbook.defaults.contains { url.lastPathComponent == $0.id + ".md" && Data($0.markdown.utf8) == data }
   }
 
   /// Déménage, sans commit. Lève une erreur avant tout renommage si une copie ou une relecture échoue.

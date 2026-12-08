@@ -57,7 +57,8 @@ final class BaseActions {
     self.savePath = savePath
     self.reload = reload
     path = Preferences.load(from: files.preferences).basePath
-    state.base.playbooksFolder = playbooksFolder.path
+    // Lu tout de suite : le volet Base est prêt avant qu’on l’ouvre.
+    refresh()
   }
 
   /// La base, si elle est choisie et que son dossier existe.
