@@ -92,13 +92,8 @@ public struct LoopHealth: Equatable, Sendable {
     func add(_ state: State, _ text: String) {
       found.append(LoopHealth(state: state, text: text, rhythm: rhythm, due: due))
     }
-    let followed = card.following(playbook)
-    if let stage = followed.stage, stage.gate == .human, let file = stageFile,
-       now.timeIntervalSince(file.modified) > blockedDelay,
-       // Une boucle réécrit les mêmes fichiers : celui d’avant le début du cycle est celui du cycle d’avant.
-       file.modified >= card.cycleStartedAt ?? .distantPast,
-       // Une décision prise depuis le dépôt du fichier (« À corriger ») : c’est à l’agent de jouer.
-       !(followed.card.pendingDecision.map { $0.date >= file.modified } ?? false) {
+    if let file = waitingGate(card: card, playbook: playbook, stageFile: stageFile)?.file,
+       now.timeIntervalSince(file.modified) > blockedDelay {
       add(.blocked, LoopText.blocked(file: file.name, since: file.modified, now: now, calendar: calendar))
     }
     if card.cycleStartedAt != nil, calendar.startOfDay(for: now) > due {
@@ -111,6 +106,21 @@ public struct LoopHealth: Equatable, Sendable {
       add(.lessonMissing, LoopText.lessonMissing(cycle: cycle))
     }
     return found
+  }
+
+  /// La porte de l’étape en cours attend une décision : le fichier de l’étape est là, déposé depuis le début du
+  /// cycle, et la décision revient à une personne. Sans délai : « Bloquée » ajoute le délai réglé ; « Ce qui t’attend »
+  /// la montre dès le dépôt. Vaut pour tout projet, boucle ou non ; `nil` pour une archive.
+  public static func waitingGate(card: ProjectCard, playbook: Playbook?,
+                                 stageFile: StageFile?) -> (stage: PlaybookStage, file: StageFile)? {
+    guard !card.archived, let playbook, let file = stageFile else { return nil }
+    let followed = card.following(playbook)
+    guard let stage = followed.stage, stage.gate == .human,
+          // Une boucle réécrit les mêmes fichiers : celui d’avant le début du cycle est celui du cycle d’avant.
+          file.modified >= card.cycleStartedAt ?? .distantPast,
+          // Une décision prise depuis le dépôt du fichier (« À corriger ») : c’est à l’agent de jouer.
+          !(followed.card.pendingDecision.map { $0.date >= file.modified } ?? false) else { return nil }
+    return (stage, file)
   }
 
   private static func loopRhythm(_ card: ProjectCard, _ playbook: Playbook?) -> LoopRhythm? {
