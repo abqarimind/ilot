@@ -55,6 +55,7 @@ struct PackageInstallerTests {
     // Aucun dossier de travail ne traîne à côté.
     let names = try FileManager.default.contentsOfDirectory(atPath: library.directory.path)
     #expect(names == ["atelier"])
+    #expect(try PlaybookPackage.read(directory: installed).rejected.isEmpty)
   }
 
   @Test func `une skill à code non approuvée arrive sans son code, et c’est noté`() throws {
@@ -68,7 +69,12 @@ struct PackageInstallerTests {
     #expect(!exists(installed, "skills/export/scripts"))
     #expect(!exists(installed, "skills/export/outil"))
     let record = try #require(PackageInstallRecord.read(from: installed))
-    #expect(record == PackageInstallRecord(version: "1.0.0", origin: origin, installedAt: day, codeLeftOut: ["export"]))
+    #expect(record.version == "1.0.0")
+    #expect(record.origin == origin)
+    #expect(record.installedAt == day)
+    #expect(record.codeLeftOut == ["export"])
+    // Le code laissé de côté n’a pas d’empreinte : il n’a pas été copié.
+    #expect(record.files?.keys.contains { $0.hasPrefix("skills/export/scripts") || $0 == "skills/export/outil" } == false)
   }
 
   @Test func `un playbook du même nom n’est jamais écrasé`() throws {

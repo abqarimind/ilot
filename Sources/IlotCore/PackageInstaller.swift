@@ -10,40 +10,6 @@ public enum PackageInstallError: Error, Equatable, Sendable {
   case copyFailed
 }
 
-/// Ce qu’Îlot note dans `.ilot-install.json`, à la racine du paquet installé : la version, la provenance, le jour, et
-/// les skills dont le code a été laissé de côté. Les empreintes viendront avec les mises à jour.
-public struct PackageInstallRecord: Codable, Equatable, Sendable {
-  public static let fileName = ".ilot-install.json"
-
-  public var version: String?
-  public var origin: PackageOrigin?
-  public var installedAt: Date
-  /// Les noms de dossier des skills installées sans leur code.
-  public var codeLeftOut: [String]
-
-  public init(version: String?, origin: PackageOrigin?, installedAt: Date, codeLeftOut: [String]) {
-    self.version = version
-    self.origin = origin
-    self.installedAt = installedAt
-    self.codeLeftOut = codeLeftOut
-  }
-
-  /// Le fichier d’un paquet installé ; `nil` s’il manque ou ne se lit pas.
-  public static func read(from folder: URL) -> PackageInstallRecord? {
-    guard let data = try? Data(contentsOf: folder.appendingPathComponent(fileName)) else { return nil }
-    let decoder = JSONDecoder()
-    decoder.dateDecodingStrategy = .iso8601
-    return try? decoder.decode(PackageInstallRecord.self, from: data)
-  }
-
-  func data() throws -> Data {
-    let encoder = JSONEncoder()
-    encoder.dateEncodingStrategy = .iso8601
-    encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-    return try encoder.encode(self)
-  }
-}
-
 public extension PackageSkill {
   /// Un fichier de skill qui est du code : sous un dossier `scripts/`, un script (`.sh`, `.py`…) ou un exécutable.
   /// `path` est relatif au paquet (`skills/<nom>/…`).
@@ -78,17 +44,14 @@ public extension PlaybookLibrary {
     do {
       try manager.createDirectory(at: staging, withIntermediateDirectories: true)
       let (paths, leftOut) = Self.copyList(package, root: root, approved: approvedCodeSkills)
+      let originCopy = staging.appendingPathComponent(PackageLock.originFolder, isDirectory: true)
       for path in paths {
-        let source = root.appendingPathComponent(path)
-        // Un fichier ordinaire seulement : un lien glissé après la lecture n’est jamais suivi.
-        guard (try manager.attributesOfItem(atPath: source.path))[.type] as? FileAttributeType == .typeRegular
-        else { throw PackageInstallError.copyFailed }
-        let target = staging.appendingPathComponent(path)
-        try manager.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try manager.copyItem(at: source, to: target)
+        try Self.copy(path, from: root, to: staging)
+        try Self.copy(path, from: root, to: originCopy)
       }
       let record = PackageInstallRecord(version: package.playbook.version, origin: origin, installedAt: now,
-                                        codeLeftOut: leftOut)
+                                        codeLeftOut: leftOut, files: PackageLock.digests(of: paths, in: staging),
+                                        authors: package.playbook.authors)
       try record.data().write(to: staging.appendingPathComponent(PackageInstallRecord.fileName), options: .atomic)
       // Vérifié encore juste avant : `moveItem` refuse aussi une destination qui existe.
       guard !isTaken(id) else { throw PackageInstallError.alreadyExists(title: package.playbook.title) }
@@ -101,9 +64,22 @@ public extension PlaybookLibrary {
     return destination
   }
 
+  /// Copie un fichier ordinaire de `root` vers le même chemin sous `target`, en remplaçant ce qui s’y trouve. Un lien
+  /// glissé après la lecture n’est jamais suivi.
+  static func copy(_ path: String, from root: URL, to target: URL) throws {
+    let manager = FileManager.default
+    let source = root.appendingPathComponent(path)
+    guard (try manager.attributesOfItem(atPath: source.path))[.type] as? FileAttributeType == .typeRegular
+    else { throw PackageInstallError.copyFailed }
+    let destination = target.appendingPathComponent(path)
+    try manager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+    if (try? manager.attributesOfItem(atPath: destination.path)) != nil { try manager.removeItem(at: destination) }
+    try manager.copyItem(at: source, to: destination)
+  }
+
   /// Les chemins à copier, dans l’ordre, et les skills dont le code reste de côté. Les textes lus (playbook, postes,
   /// `SKILL.md`, modèles, licence), puis les fichiers des skills, sans leur code si elles ne sont pas approuvées.
-  private static func copyList(_ package: PlaybookPackage, root: URL,
+  static func copyList(_ package: PlaybookPackage, root: URL,
                                approved: Set<String>) -> (paths: [String], leftOut: [String]) {
     var leftOut: [String] = []
     var paths = package.documents.keys.sorted()

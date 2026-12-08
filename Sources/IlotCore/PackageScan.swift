@@ -58,7 +58,10 @@ struct PackageScan {
     let keys: [URLResourceKey] = [.isSymbolicLinkKey, .isDirectoryKey, .isRegularFileKey, .fileSizeKey]
     guard let children = try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: keys)
     else { return }
-    for child in children.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+    // Ce qu’Îlot range dans un paquet installé (`.ilot-install.json`, `.ilot-origine/`…) n’en fait pas partie : ni lu,
+    // ni compté, ni signalé.
+    for child in children.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
+    where !PackageLock.isReserved(child.lastPathComponent) {
       let values = try? child.resourceValues(forKeys: Set(keys))
       let kind: Kind = values?.isSymbolicLink == true ? .link
         : values?.isDirectory == true ? .directory
