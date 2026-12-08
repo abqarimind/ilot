@@ -199,6 +199,7 @@ enum ReviewSnapshots {
     case .guidePlaybooks, .guidePlaybooksCompact: state.open(guide: .playbooks)
     case .guideProjects: state.open(guide: .projects)
     case .guideWriting: state.open(guide: .writing)
+    case .guideSharing: state.open(guide: .sharing)
     case .catalogue, .catalogueCompact: state.open(catalog: nil)
     case .catalogueLens:
       state.open(catalog: nil)

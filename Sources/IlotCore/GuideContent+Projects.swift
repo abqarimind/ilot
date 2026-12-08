@@ -58,6 +58,7 @@ extension Guide {
         GuideTerm("Ce que l’agent ne fait pas seul", "Publier, payer, envoyer : dis-le dans le prompt."),
       ]),
       .tip("Ton playbook est un fichier : tu peux le copier, l’envoyer à un collègue, ou le proposer à la galerie d’Îlot."),
+      .link(.guide(.sharing)),
     ])
 
   /// Un playbook de deux étapes, tel qu’on l’écrit. Un test vérifie qu’Îlot sait le lire.

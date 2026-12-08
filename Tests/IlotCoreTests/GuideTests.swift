@@ -113,3 +113,17 @@ import Testing
   #expect(GuideSamples.playbook.stage(GuideSamples.gateStage.id) == GuideSamples.gateStage)
   #expect(GuideSamples.playbook.stage(after: GuideSamples.gateStage.id) != nil)
 }
+
+@Test func `the sharing guide reads its English package example and names the real install button`() throws {
+  let playbook = try #require(Playbook.parse(markdown: Guide.packageExample, id: "podcast"))
+  #expect(playbook.version == "1.2.0")
+  #expect(playbook.authors == ["La Ruche"])
+  #expect(playbook.connectors.map(\.name) == ["Notion MCP"])
+  #expect(playbook.connectors.first?.access == .write)
+  #expect(playbook.stages.first?.role == "producteur")
+  #expect(playbook.stages.first?.tools.map(\.name) == ["Notion MCP"])
+  #expect(playbook.stages.map(\.artifacts.first) == ["conducteur.md", "montage.md"])
+  let texts = Guide.guide(.sharing).texts.joined(separator: " ")
+  #expect(texts.contains("« \(PackageText.choosePackage) »"))
+  #expect(Guide.guide(.writing).blocks.contains(.link(.guide(.sharing))))
+}

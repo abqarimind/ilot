@@ -44,6 +44,7 @@ extension ReviewSnapshots {
     case guidePlaybooks = "guide-playbooks"
     case guideProjects = "guide-projects"
     case guideWriting = "guide-writing"
+    case guideSharing = "guide-sharing"
     case guidePlaybooksCompact = "guide-playbooks-min"
     case catalogue = "catalogue"
     case catalogueCompact = "catalogue-min"
