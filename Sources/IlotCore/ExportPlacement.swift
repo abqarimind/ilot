@@ -21,17 +21,17 @@ enum ExportPlacement {
     }
   }
 
-  /// Fabrique l’export dans un élément caché de `folder` (`build` le crée), puis le renomme sous le premier nom libre.
-  /// Rend l’élément final.
+  /// Fabrique l’export dans un élément caché de `folder` (`build` le crée, et reçoit le nom final), puis le renomme
+  /// sous le premier nom libre. Rend l’élément final.
   static func place(in folder: URL, name: String, extension ext: String? = nil,
-                    build: (URL) throws -> Void) throws(PlaybookExportError) -> URL {
+                    build: (_ hidden: URL, _ finalName: String) throws -> Void) throws(PlaybookExportError) -> URL {
     let manager = FileManager.default
     let hidden = folder.appendingPathComponent(".\(name).export-\(UUID().uuidString)")
     defer { try? manager.removeItem(at: hidden) }
     do {
       try manager.createDirectory(at: folder, withIntermediateDirectories: true)
-      try build(hidden)
       let target = available(name, extension: ext, in: folder)
+      try build(hidden, target.lastPathComponent)
       // `moveItem` refuse une destination qui existe : rien n’est écrasé, même si elle vient d’apparaître.
       try manager.moveItem(at: hidden, to: target)
       return target

@@ -47,9 +47,13 @@ public extension PlaybookLibrary {
       return try ExportPlacement.place(in: destination.deletingLastPathComponent(),
                                        name: name.isEmpty ? package.playbook.id : name,
                                        extension: destination.pathExtension.isEmpty ? "plbk" : destination.pathExtension) {
-        try PackageArchive.create(from: root, at: $0)
+        hidden, _ in try PackageArchive.create(from: root, at: hidden)
       }
-    case .claudePlugin, .agentCompanies:
+    case .claudePlugin:
+      return try ExportPlacement.place(in: destination, name: ExportMetadata.name(of: package.playbook)) { hidden, name in
+        try ExportPlacement.write(PluginExport.files(package, folder: name), from: root, into: hidden)
+      }
+    case .agentCompanies:
       throw .failed
     }
   }
