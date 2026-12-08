@@ -50,10 +50,14 @@ protocol AtelierActions: AnyObject {
   func allowEnvironment(_ allowed: Bool)
   /// « Installer un paquet… » : choisir une archive `.plbk`, puis l’écran d’installation dans l’Atelier.
   func choosePackage()
-  /// Installe le paquet montré ; les skills à code de `approvedCodeSkills` (noms de dossier) gardent leur code.
+  /// Installe ou met à jour le paquet montré ; les skills de `approvedCodeSkills` (noms de dossier) reçoivent leur code.
   func installPackage(approvedCodeSkills: Set<String>)
   /// Ferme l’écran d’installation sans rien installer.
   func cancelPackage()
+  /// « Montrer les deux » : ta version d’un fichier et la nouvelle, sélectionnées dans le Finder.
+  func showComparison(_ path: String)
+  /// « Copier dans Claude Code » : la skill `slug` du paquet installé `playbook`, jamais par-dessus une autre.
+  func copySkill(_ slug: String, of playbook: String)
 }
 
 /// Liste ou anneaux des cycles, dans « Projets ».
@@ -200,6 +204,9 @@ nonisolated struct WeekData: Equatable {
   /// Le paquet montré par l’écran d’installation (double-clic sur une archive, ou Réglages), puis la confirmation.
   var packageInstall: PackageRequest?
   var packageNotice: String?
+  /// Les skills des paquets installés, par playbook, et ce qu’a donné « Copier dans Claude Code ».
+  var packageSkills: [String: [InstalledSkill]] = [:]
+  var skillCopies: [SkillCopyKey: SkillCopyFeedback] = [:]
 
   // Semaine.
   var weekOffset = 0

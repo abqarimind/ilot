@@ -11,14 +11,14 @@ final class AtelierController: AtelierActions {
   let state: AtelierState
 
   private let model: AppModel
-  private let files: IlotFiles
+  let files: IlotFiles
   private let journal: ActivityLog
   private let ai: AtelierAIRequests
-  private let settings: SettingsActions
-  private lazy var catalogue = CatalogActions(
+  let settings: SettingsActions
+  lazy var catalogue = CatalogActions(
     state: state, files: files, savePreferences: { [weak self] in self?.settings.save($0) },
     projectFolders: { [weak self] in self?.store.cards.map { URL(fileURLWithPath: $0.root, isDirectory: true) } ?? [] })
-  private lazy var packages = PackageActions(
+  lazy var packages = PackageActions(
     state: state, files: files, present: { [weak self] in self?.presentAtelier?() },
     reload: { [weak self] in
       self?.loadPlaybooks()
@@ -111,7 +111,7 @@ final class AtelierController: AtelierActions {
 
   /// Client et agence ou client, proposés d’après le chemin et « Mes marques » pour chaque fiche que l’utilisateur n’a pas tranchée.
   @discardableResult
-  private func refreshAudiences() -> Bool {
+  func refreshAudiences() -> Bool {
     let brands = Preferences.load(from: files.preferences).agencyBrands
     let home = FileManager.default.homeDirectoryForCurrentUser.path
     let clients = store.refreshClients(home: home)
@@ -205,41 +205,7 @@ final class AtelierController: AtelierActions {
     }
   }
 
-  /// Playbooks : celui de départ écrit s’il manque, puis tout le dossier relu (fichiers ajoutés ou modifiés à la main
-  /// compris).
-  private func loadPlaybooks() {
-    let library = PlaybookLibrary(directory: files.playbooks)
-    library.installDefaults()
-    let playbooks = library.load()
-    if playbooks != state.playbooks { state.playbooks = playbooks }
-  }
-
-  func openPlaybook(_ id: String?) {
-    loadPlaybooks()
-    let folder = files.playbooks
-    if let id {
-      // Un paquet installé s’ouvre par son PLAYBOOK.md.
-      NSWorkspace.shared.open(PlaybookLibrary(directory: folder).location(of: id) ?? folder.appendingPathComponent(id + ".md"))
-    } else {
-      NSWorkspace.shared.activateFileViewerSelecting([folder])
-    }
-  }
-
-  func createPlaybook(title: String) -> Bool {
-    guard let url = PlaybookLibrary(directory: files.playbooks).create(title: title) else { return false }
-    loadPlaybooks()
-    NSWorkspace.shared.open(url)
-    return true
-  }
-
-  func installPlaybook(_ playbook: Playbook) {
-    PlaybookLibrary(directory: files.playbooks).install(playbook)
-    loadPlaybooks()
-    // Les projets dont les fichiers correspondent à ce playbook le prennent à la prochaine relecture.
-    discover()
-  }
-
-  private func saveStore() {
+  func saveStore() {
     do {
       try store.save(to: files.projects)
     } catch {
@@ -304,15 +270,6 @@ final class AtelierController: AtelierActions {
     save(card)
   }
 
-  func openDesktopSession(_ session: DesktopSession) {
-    guard let url = session.resumeURL else { return }
-    NSWorkspace.shared.open(url)
-  }
-
-  func revealFolder(_ path: String) {
-    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
-  }
-
   func showWeek(offset: Int) {
     state.weekOffset = min(0, offset)
     refresh()
@@ -333,48 +290,5 @@ final class AtelierController: AtelierActions {
     AIContext(now: Date(), seances: model.seances.history.seances, live: model.sessions, resolutions: resolutions,
               discovery: rules, journal: journal, playbooks: state.playbooks,
               names: Dictionary(store.cards.map { ($0.root, $0.name) }, uniquingKeysWith: { first, _ in first }))
-  }
-
-  // MARK: Réglages
-
-  func savePreferences(_ preferences: Preferences) {
-    settings.save(preferences)
-    // « Mes marques » a pu changer : les fiches non tranchées changent de côté.
-    if refreshAudiences() {
-      saveStore()
-      refresh()
-    }
-  }
-  func addWorkApp() { settings.addWorkApp() }
-  func installHooks() { settings.installHooks() }
-  func removeHooks() { settings.removeHooks() }
-  func setLaunchAtLogin(_ enabled: Bool) { settings.setLaunchAtLogin(enabled) }
-  func openLoginItemsSettings() { settings.openLoginItemsSettings() }
-  func settingsAppeared() { settings.readStatus() }
-
-  func showGuide(_ id: GuideID?) {
-    state.open(guide: id)
-    presentAtelier?()
-  }
-
-  func openLink(_ url: URL) {
-    // Les fiches ne gardent que des liens https ; rien d’autre ne s’ouvre d’ici.
-    guard url.scheme?.lowercased() == "https" else { return }
-    NSWorkspace.shared.open(url)
-  }
-
-  func mark(entry id: String, as mark: CatalogMark?) { catalogue.mark(entry: id, as: mark) }
-  func setCatalogModel(_ id: String?) { catalogue.setCatalogModel(id) }
-  func allowEnvironment(_ allowed: Bool) { catalogue.allowEnvironment(allowed) }
-
-  /// Double-clic sur une archive `.plbk`, ou « Installer un paquet… » : la même ouverture.
-  func openPackage(_ url: URL) { packages.open(url) }
-  func choosePackage() { packages.choose() }
-  func installPackage(approvedCodeSkills: Set<String>) { packages.install(approvedCodeSkills: approvedCodeSkills) }
-  func cancelPackage() { packages.cancel() }
-
-  func showSettings(_ pane: SettingsPane) {
-    UserDefaults.standard.set(pane.rawValue, forKey: SettingsPage.paneKey)
-    presentSettings?()
   }
 }

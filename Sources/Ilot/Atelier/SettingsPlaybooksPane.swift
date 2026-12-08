@@ -19,6 +19,8 @@ struct PlaybooksPane: View {
       Section {
         ForEach(state.playbooks) { playbook in
           row(playbook, action: "Modifier") { state.actions?.openPlaybook(playbook.id) }
+          // Les skills d’un paquet installé, une à une vers Claude Code.
+          PackageSkillRows(state: state, playbook: playbook)
         }
         // Le même chemin qu’un double-clic sur l’archive : l’écran d’installation, dans l’Atelier.
         LabeledContent {

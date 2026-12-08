@@ -18,7 +18,7 @@ struct PackageInstallSheet: View {
   var body: some View {
     switch current.content {
     case .ready(let package, let origin):
-      review(state.packageScreen(package, origin: origin))
+      review(state.packageScreen(package, origin: origin, plan: current.plan))
     case .failed(let message):
       PackageOpenFailure(file: current.file, message: message) { state.actions?.cancelPackage() }
     }
@@ -29,39 +29,64 @@ struct PackageInstallSheet: View {
       FittedScroll(maxHeight: 520) {
         VStack(alignment: .leading, spacing: Space.xl) {
           PackageHeader(screen: screen)
-          if !screen.signals.isEmpty { PackageSignals(sentences: screen.signals) }
-          PackageBrings(screen: screen, approved: $approved)
-          PackageConnectors(connectors: screen.connectors)
+          if let text = screen.upToDateText {
+            PackageUpToDate(text: text)
+          } else {
+            if screen.mode == .update {
+              PackageChanges(screen: screen, approved: approved) { state.actions?.showComparison($0) }
+            }
+            if !screen.signals.isEmpty { PackageSignals(sentences: screen.signals) }
+            PackageBrings(screen: screen, approved: $approved)
+            PackageConnectors(connectors: screen.connectors)
+          }
         }
         .padding(Space.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
       }
       Divider()
-      footer
+      footer(screen)
     }
     .frame(width: 560)
   }
 
-  private var footer: some View {
+  /// La phrase qui empêche d’aller plus loin : une installation impossible, ou une mise à jour refusée.
+  private func problem(_ screen: PackageInstallScreen) -> String? {
+    if let problem = current.problem { return problem }
+    if case .refused(let text) = screen.mode { return text }
+    return nil
+  }
+
+  private func refused(_ screen: PackageInstallScreen) -> Bool {
+    if case .refused = screen.mode { true } else { false }
+  }
+
+  private func footer(_ screen: PackageInstallScreen) -> some View {
     VStack(alignment: .leading, spacing: Space.m) {
-      if let problem = current.problem {
+      if let problem = problem(screen) {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
           .font(Typo.secondary)
           .foregroundStyle(Signal.error)
           .fixedSize(horizontal: false, vertical: true)
       }
       HStack(spacing: Space.s) {
-        Text(PackageInstallScreen.note(approvedCode: !approved.isEmpty))
-          .font(Typo.legend)
-          .foregroundStyle(Tone.secondary)
-          .fixedSize(horizontal: false, vertical: true)
-        Spacer(minLength: Space.m)
-        Button(PackageText.cancel) { state.actions?.cancelPackage() }
-          .keyboardShortcut(.cancelAction)
-        Button(PackageText.install) { state.actions?.installPackage(approvedCodeSkills: approved) }
-          .buttonStyle(.borderedProminent)
-          .keyboardShortcut(.defaultAction)
-          .disabled(current.taken)
+        if screen.mode == .upToDate {
+          Spacer(minLength: Space.m)
+          Button(PackageText.close) { state.actions?.cancelPackage() }
+            .keyboardShortcut(.defaultAction)
+        } else {
+          Text(screen.mode == .update ? PackageInstallScreen.updateNote(approvedCode: !approved.isEmpty)
+            : PackageInstallScreen.note(approvedCode: !approved.isEmpty))
+            .font(Typo.legend)
+            .foregroundStyle(Tone.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+          Spacer(minLength: Space.m)
+          Button(PackageText.cancel) { state.actions?.cancelPackage() }
+            .keyboardShortcut(.cancelAction)
+          Button(screen.action) { state.actions?.installPackage(approvedCodeSkills: approved) }
+            .buttonStyle(.borderedProminent)
+            .keyboardShortcut(.defaultAction)
+            .disabled(current.taken || refused(screen))
+        }
       }
     }
     .padding(.horizontal, Space.xl)
@@ -84,6 +109,12 @@ private struct PackageHeader: View {
           .font(Typo.signature)
           .foregroundStyle(Tone.primary)
           .accessibilityAddTraits(.isHeader)
+        if let version = screen.versionLine {
+          Text(version)
+            .font(Typo.secondary)
+            .foregroundStyle(Tone.secondary)
+            .monospacedDigit()
+        }
         if let description = screen.description {
           Text(description)
             .font(Typo.body)

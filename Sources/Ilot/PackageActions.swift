@@ -10,14 +10,16 @@ nonisolated struct PackageLoad: Sendable {
   var file: String
   var opened: PackageArchive.Opened?
   var origin: PackageOrigin?
-  var taken = false
+  /// Ce que ferait le paquet au playbook installé du même nom ; `nil` : une installation.
+  var plan: PackageUpdatePlan?
   var problem: String?
   /// Le dossier temporaire de l’archive ouverte, à jeter ensuite.
   var temporary: URL?
 }
 
 /// Les paquets de playbook : ouvrir une archive (double-clic, ou « Installer un paquet… »), la montrer dans l’écran
-/// d’installation de l’Atelier, puis l’installer dans le dossier des playbooks. Les deux chemins passent par `open`.
+/// d’installation de l’Atelier, puis l’installer dans le dossier des playbooks, ou mettre à jour celui qui y est déjà.
+/// Les deux chemins passent par `open`. Copie aussi une skill d’un paquet installé dans Claude Code.
 final class PackageActions {
   private let state: AtelierState
   private let files: IlotFiles
@@ -59,7 +61,7 @@ final class PackageActions {
       self.loaded = load
       let content: PackageRequest.Content = load.opened.map { .ready($0.package, origin: load.origin) }
         ?? .failed(load.problem ?? PackageText.archiveError(.notAnArchive))
-      self.state.packageInstall = PackageRequest(file: load.file, content: content, taken: load.taken,
+      self.state.packageInstall = PackageRequest(file: load.file, content: content, plan: load.plan,
                                                  problem: load.opened == nil ? nil : load.problem)
       self.present()
     }
@@ -83,22 +85,55 @@ final class PackageActions {
     }
   }
 
+  /// Installe le paquet montré, ou met à jour celui du même nom quand l’écran l’a proposé. La mise à jour recalcule son
+  /// plan au moment d’écrire : un fichier modifié entre-temps est gardé.
   func install(approvedCodeSkills: Set<String>) {
     guard let loaded, let opened = loaded.opened else { return }
     let library = PlaybookLibrary(directory: files.playbooks)
+    let title = opened.package.playbook.title
+    let notice: String
     do {
-      try library.install(opened.package, from: opened.root, approvedCodeSkills: approvedCodeSkills,
-                          origin: loaded.origin)
+      if let plan = loaded.plan {
+        try library.update(opened.package, from: opened.root, approvedCodeSkills: approvedCodeSkills,
+                           origin: loaded.origin)
+        let toCompare = plan.changes(approved: approvedCodeSkills).count { $0.action == .compare }
+        notice = PackageText.updated(title, toCompare: toCompare)
+      } else {
+        try library.install(opened.package, from: opened.root, approvedCodeSkills: approvedCodeSkills,
+                            origin: loaded.origin)
+        notice = PackageText.installed(title)
+      }
     } catch {
       log.error("Paquet non installé : \(PackageText.installError(error), privacy: .public)")
       state.packageInstall?.problem = PackageText.installError(error)
-      if case .alreadyExists = error { state.packageInstall?.taken = true }
+      if error != .copyFailed { state.packageInstall?.taken = true }
       return
     }
-    let title = opened.package.playbook.title
     cancel()
     reload()
-    state.packageNotice = PackageText.installed(title)
+    state.packageNotice = notice
+  }
+
+  /// « Montrer les deux » : ta version (si elle est encore là) et la nouvelle, lue dans l’archive ouverte.
+  func showComparison(_ path: String) {
+    guard let loaded, let root = loaded.opened?.root, let folder = loaded.plan?.folder else { return }
+    let files = [folder.appendingPathComponent(path), root.appendingPathComponent(path)]
+      .filter { FileManager.default.fileExists(atPath: $0.path) }
+    guard !files.isEmpty else { return }
+    NSWorkspace.shared.activateFileViewerSelecting(files)
+  }
+
+  /// « Copier dans Claude Code » : la skill va dans `~/.claude/skills/<nom>`, jamais par-dessus une autre.
+  func copySkill(_ slug: String, of playbook: String) {
+    let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/skills", isDirectory: true)
+    let key = SkillCopyKey(playbook: playbook, skill: slug)
+    do {
+      try PlaybookLibrary(directory: files.playbooks).copySkill(slug, of: playbook, to: root)
+      state.skillCopies[key] = SkillCopyFeedback(.success(()))
+    } catch {
+      log.error("Skill non copiée : \(PackageText.skillCopyError(error), privacy: .public)")
+      state.skillCopies[key] = SkillCopyFeedback(.failure(error))
+    }
   }
 
   /// Ferme l’écran et jette ce qui a été ouvert.
@@ -114,7 +149,8 @@ final class PackageActions {
     loaded = nil
   }
 
-  /// Lit l’archive (ou le dossier) et sa provenance, et regarde si le nom est déjà pris. Jamais sur l’acteur principal.
+  /// Lit l’archive (ou le dossier) et sa provenance, puis ce que ferait le paquet au playbook du même nom, s’il y en a
+  /// un. Jamais sur l’acteur principal.
   @concurrent
   static func load(_ url: URL, playbooks: URL) async -> PackageLoad {
     var load = PackageLoad(file: url.lastPathComponent, origin: PackageOrigin.read(url))
@@ -135,9 +171,8 @@ final class PackageActions {
         load.problem = PackageText.archiveError(error)
       }
     }
-    if let package = load.opened?.package, PlaybookLibrary(directory: playbooks).isTaken(package.playbook.id) {
-      load.taken = true
-      load.problem = PackageText.installError(.alreadyExists(title: package.playbook.title))
+    if let opened = load.opened {
+      load.plan = PlaybookLibrary(directory: playbooks).updatePlan(for: opened.package, from: opened.root)
     }
     return load
   }
