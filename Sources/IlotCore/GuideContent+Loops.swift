@@ -1,11 +1,12 @@
 import Foundation
 
-/// Le huitième guide : tes boucles, les projets qui tournent. Le rythme, la leçon de fin de cycle et les cinq états de
-/// santé, dits simplement, avec un vrai fichier de leçons écrit par `LessonLog`.
+/// Le huitième guide : tes boucles, les projets qui tournent. Le rythme, la leçon de fin de cycle, les cinq états de
+/// santé, « Ce qui t’attend » et le rapport du matin, dits simplement, avec un vrai fichier de leçons écrit par
+/// `LessonLog` et un vrai rapport écrit par `MorningReport` (`GuideContent+Report`).
 extension Guide {
   static let loops = Guide(
     id: .loops, title: "Tes boucles", symbol: "arrow.triangle.2.circlepath",
-    summary: "Les projets qui reviennent à date fixe : leur rythme, la leçon de chaque cycle et leur santé en un coup d’œil.",
+    summary: "Les projets qui reviennent à date fixe : leur rythme, la leçon de chaque cycle, leur santé, ce qui t’attend et le rapport du matin.",
     blocks: [
       .text("Certains projets se finissent : un site, une marque. D’autres reviennent sans cesse : la lettre du jeudi, une veille chaque matin, la facturation du mois. Dans Îlot, un projet qui revient est une boucle : il suit son playbook étape par étape, puis repart pour un nouveau cycle, à son rythme."),
       .heading("Le rythme"),
@@ -27,6 +28,14 @@ extension Guide {
       ]),
       .text("Une boucle bloquée attend ton geste ; une boucle muette, peut-être plus personne. Relance-la, ou retire-lui son rythme : elle redevient un projet qui se finit."),
       .link(.projects),
+      .heading("Ce qui t’attend"),
+      .text("En tête d’Aujourd’hui, « \(AttentionText.title) » réunit en une seule liste, de la plus ancienne à la plus récente, tout ce qui attend ton geste : les sessions qui ont fini ou te posent une question, les portes dont le fichier est là et qui attendent ta décision, et les boucles dues aujourd’hui ou en retard. Chaque ligne dit depuis quand ; « \(AttentionText.resume) » rouvre la session, « \(AttentionText.open) » mène au projet."),
+      .tip("La première phrase dit ta charge du jour : « 3 décisions et 2 sessions t’attendent, la plus ancienne depuis lundi. » C’est le vrai goulot d’une petite équipe : ta capacité à relire."),
+      .heading("Le rapport du matin"),
+      .text("À la première ouverture de la journée, Aujourd’hui commence par « \(ReportText.title) » : trois lignes par boucle, même quand rien ne s’est passé. Où elle en est ; ce qui s’est passé depuis le dernier rapport (fichier écrit, décision prise, sessions et leur durée) ; le geste attendu ou la prochaine échéance. Une fois lu, il se replie jusqu’au lendemain. Les projets sans rythme n’y sont pas."),
+      .text("Avec une base, Îlot l’écrit aussi dans rapports/, un fichier par jour, et le note dans l’historique : sur une semaine, tu gardes la trace de chaque boucle. Rien n’y passe par l’IA."),
+      .example(title: "rapports/2026-12-10.md", markdown: reportExample),
+      .link(.today),
       .link(.settings(.base)),
     ])
 

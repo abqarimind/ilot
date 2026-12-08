@@ -71,8 +71,9 @@ import Testing
   var examples = 0
   for guide in Guide.all {
     for block in guide.blocks {
-      // Les fichiers du mois des décisions et des leçons ne sont pas des playbooks : ils ont leur propre test.
-      guard case .example(let title, let markdown) = block, !title.hasPrefix("decisions/"), !title.hasPrefix("lecons/")
+      // Les fichiers des décisions, des leçons et des rapports ne sont pas des playbooks : ils ont leur propre test.
+      guard case .example(let title, let markdown) = block, !title.hasPrefix("decisions/"), !title.hasPrefix("lecons/"),
+            !title.hasPrefix("rapports/")
       else { continue }
       examples += 1
       let playbook = Playbook.parse(markdown: markdown, id: "exemple")
@@ -179,5 +180,24 @@ import Testing
   }
   #expect(guide.blocks.contains(.link(.settings(.base))))
   #expect(guide.blocks.contains(.link(.projects)))
+}
+
+@Test func `the loops guide explains what waits for you and the morning report, with a real report file`() throws {
+  let guide = Guide.guide(.loops)
+  let texts = guide.texts.joined(separator: " ")
+  for title in [AttentionText.title, ReportText.title] {
+    #expect(texts.contains("« \(title) »"), "le guide ne présente pas « \(title) »")
+  }
+  for word in ["depuis", "trois lignes", "rapports/", "Reprendre", "Ouvrir la fiche"] {
+    #expect(texts.contains(word), "le guide ne parle pas de \(word)")
+  }
+  let report = try #require(guide.blocks.compactMap { block -> (String, String)? in
+    if case .example(let title, let markdown) = block { (title, markdown) } else { nil }
+  }.first { $0.0.hasPrefix("rapports/") })
+  #expect(report.0 == "rapports/2026-12-10.md")
+  #expect(report.1 == Guide.reportExample)
+  #expect(report.1.hasPrefix("# Rapport du matin du 10 décembre 2026\n\n## "))
+  #expect(guide.blocks.contains(.link(.today)))
+  #expect(guide.readingMinutes <= 5)
 }
 
