@@ -1,7 +1,7 @@
 import Foundation
 
 /// La base de l’entreprise : un dossier à l’utilisateur, qu’il choisit, où Îlot écrit en Markdown ce qui fait la
-/// mémoire de l’entreprise (playbooks, décisions ; leçons et rapports viendront). Îlot crée ce qui manque et n’écrase
+/// mémoire de l’entreprise (playbooks, décisions, leçons, rapports du matin). Îlot crée ce qui manque et n’écrase
 /// jamais rien : un dossier déjà rempli garde tout.
 public struct CompanyBase: Equatable, Sendable {
   public let root: URL

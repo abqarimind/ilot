@@ -29,7 +29,7 @@ public enum BaseText {
 // MARK: Réglages › Base
 
 public extension BaseText {
-  static let intro = "Ta base est un dossier à toi, où Îlot écrit en Markdown la mémoire de ton entreprise : tes playbooks, et chaque décision prise à une porte avec son motif. Chaque changement est noté dans un historique git, sur ce Mac seulement."
+  static let intro = "Ta base est un dossier à toi, où Îlot écrit en Markdown la mémoire de ton entreprise : tes playbooks, chaque décision prise à une porte avec son motif, la leçon de chaque fin de cycle et le rapport du matin. Chaque changement est noté dans un historique git, sur ce Mac seulement."
   static let noBase = "Pas encore de base"
   static let chooseFolder = "Choisir un dossier…"
   static let createInDocuments = "Créer « Mon entreprise » dans Documents"

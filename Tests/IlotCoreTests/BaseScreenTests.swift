@@ -95,6 +95,9 @@ struct BaseScreenTests {
       #expect(!text.contains("'"), "apostrophe droite : \(text)")
       #expect(!text.contains("  "), "double espace : \(text)")
     }
+    for word in ["playbooks", "décision", "leçon", "rapport du matin"] {
+      #expect(BaseText.intro.contains(word), "l’introduction ne parle pas de \(word)")
+    }
     #expect(SettingsPane.base.title == "Base")
     #expect(SettingsPane.groups.flatMap { $0 }.firstIndex(of: .base) == SettingsPane.groups.flatMap { $0 }.firstIndex(of: .playbooks).map { $0 + 1 })
   }
