@@ -166,3 +166,27 @@ struct LoopCardTests {
     #expect(first.choices.map(\.closesCycle) == [false])
   }
 }
+
+@Suite("Le prompt d’une étape d’une boucle")
+struct LoopPromptTests {
+  private let base = CompanyBase(root: URL(fileURLWithPath: "/Users/demo/Documents/La Ruche", isDirectory: true))
+
+  @Test func `avec une base et un rythme, le prompt invite à relire décisions et leçons, par leur chemin`() {
+    let text = PlaybookPrompt.text(project: "Lettre du jeudi", playbook: letter, stage: letter.stages[0],
+                                   memory: base, rhythm: .weekly(weekday: 5))
+    let line = "Ce projet tourne en boucle. Avant de commencer, relis dans ma base les décisions et les leçons "
+      + "qui portent le nom « Lettre du jeudi », sans les modifier : /Users/demo/Documents/La Ruche/decisions "
+      + "et /Users/demo/Documents/La Ruche/lecons."
+    #expect(text.components(separatedBy: "\n").contains(line))
+    #expect(text.hasPrefix("Projet : Lettre du jeudi. Playbook Lettre du jeudi, étape « Rédaction ».\n" + line))
+  }
+
+  @Test func `sans base ou sans rythme, pas de ligne de plus`() {
+    let plain = PlaybookPrompt.text(project: "Lettre du jeudi", playbook: letter, stage: letter.stages[0])
+    #expect(PlaybookPrompt.text(project: "Lettre du jeudi", playbook: letter, stage: letter.stages[0], memory: base,
+                                rhythm: nil) == plain)
+    #expect(PlaybookPrompt.text(project: "Lettre du jeudi", playbook: letter, stage: letter.stages[0], memory: nil,
+                                rhythm: .daily) == plain)
+    #expect(!plain.contains("boucle"))
+  }
+}

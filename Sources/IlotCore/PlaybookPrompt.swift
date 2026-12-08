@@ -3,9 +3,15 @@ import Foundation
 /// Le prompt à copier pour lancer une étape dans Claude Code.
 public enum PlaybookPrompt {
   /// `lane` : la voie suivie (voir `ProjectCard.following`) ; en voie courte, l’agent va à l’essentiel.
+  /// `memory` et `rhythm` : la base de l’entreprise et le rythme du projet. Une boucle, quand la base existe, invite
+  /// l’agent à relire ses décisions et ses leçons : le chemin des dossiers seulement, jamais leur contenu.
   public static func text(project: String, playbook: Playbook, stage: PlaybookStage,
-                          lane: PlaybookLane = .full) -> String {
+                          lane: PlaybookLane = .full, memory: CompanyBase? = nil, rhythm: LoopRhythm? = nil) -> String {
     var lines = ["Projet : \(project). Playbook \(playbook.title), étape « \(stage.title) »."]
+    if let memory, rhythm != nil {
+      lines.append("Ce projet tourne en boucle. Avant de commencer, relis dans ma base les décisions et les leçons "
+        + "qui portent le nom « \(project) », sans les modifier : \(memory.decisions.path) et \(memory.lecons.path).")
+    }
     if let method = playbook.method { lines.append("Ma façon de travailler : " + method) }
     if lane == .short { lines.append("Voie courte : va à l’essentiel, sans livrable intermédiaire.") }
     if !stage.prompt.isEmpty { lines.append(stage.prompt) }
