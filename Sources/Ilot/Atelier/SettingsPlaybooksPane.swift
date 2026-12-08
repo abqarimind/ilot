@@ -113,7 +113,8 @@ struct PlaybooksPane: View {
   }
 
   private func copyAuthoringPrompt() {
-    let text = PlaybookPrompt.authoring(directory: IlotFiles.standard.playbooks.path)
+    let folder = state.base.playbooksFolder
+    let text = PlaybookPrompt.authoring(directory: folder.isEmpty ? IlotFiles.standard.playbooks.path : folder)
     NSPasteboard.general.clearContents()
     NSPasteboard.general.setString(text, forType: .string)
     copied = true

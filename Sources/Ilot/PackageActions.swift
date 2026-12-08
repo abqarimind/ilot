@@ -22,21 +22,25 @@ nonisolated struct PackageLoad: Sendable {
 /// Les deux chemins passent par `open`. Copie aussi une skill d’un paquet installé dans Claude Code.
 final class PackageActions {
   private let state: AtelierState
-  private let files: IlotFiles
+  /// Le dossier des playbooks : celui de la base quand elle existe, sinon celui d’Îlot.
+  private let folder: () -> URL?
   /// Met l’Atelier devant ; relit les playbooks après une installation.
   private let present: () -> Void
   private let reload: () -> Void
+  /// Le dossier d’un paquet qui vient d’être installé ou mis à jour, et le message de son commit dans la base.
+  private let written: (URL, String) -> Void
   /// La fenêtre où poser le choix d’une archive (celle des Réglages, d’où le geste part).
   private let window: () -> NSWindow?
   private var loaded: PackageLoad?
   private var opening: Task<Void, Never>?
 
-  init(state: AtelierState, files: IlotFiles, present: @escaping () -> Void, reload: @escaping () -> Void,
-       window: @escaping () -> NSWindow?) {
+  init(state: AtelierState, folder: @escaping () -> URL?, present: @escaping () -> Void, reload: @escaping () -> Void,
+       written: @escaping (URL, String) -> Void, window: @escaping () -> NSWindow?) {
     self.state = state
-    self.files = files
+    self.folder = folder
     self.present = present
     self.reload = reload
+    self.written = written
     self.window = window
   }
 
@@ -49,7 +53,7 @@ final class PackageActions {
   func open(_ url: URL) {
     present()
     opening?.cancel()
-    let playbooks = files.playbooks
+    guard let playbooks = folder() else { return }
     opening = Task { [weak self] in
       let load = await Self.load(url, playbooks: playbooks)
       guard let self, !Task.isCancelled else {
@@ -88,20 +92,23 @@ final class PackageActions {
   /// Installe le paquet montré, ou met à jour celui du même nom quand l’écran l’a proposé. La mise à jour recalcule son
   /// plan au moment d’écrire : un fichier modifié entre-temps est gardé.
   func install(approvedCodeSkills: Set<String>) {
-    guard let loaded, let opened = loaded.opened else { return }
-    let library = PlaybookLibrary(directory: files.playbooks)
+    guard let loaded, let opened = loaded.opened, let playbooks = folder() else { return }
+    let library = PlaybookLibrary(directory: playbooks)
     let title = opened.package.playbook.title
+    let version = opened.package.playbook.version
     let notice: String
     do {
       if let plan = loaded.plan {
-        try library.update(opened.package, from: opened.root, approvedCodeSkills: approvedCodeSkills,
-                           origin: loaded.origin)
+        let installed = try library.update(opened.package, from: opened.root, approvedCodeSkills: approvedCodeSkills,
+                                           origin: loaded.origin)
         let toCompare = plan.changes(approved: approvedCodeSkills).count { $0.action == .compare }
         notice = PackageText.updated(title, toCompare: toCompare)
+        written(installed, BaseText.playbookUpdated(title, version: version))
       } else {
-        try library.install(opened.package, from: opened.root, approvedCodeSkills: approvedCodeSkills,
-                            origin: loaded.origin)
+        let installed = try library.install(opened.package, from: opened.root, approvedCodeSkills: approvedCodeSkills,
+                                            origin: loaded.origin)
         notice = PackageText.installed(title)
+        written(installed, BaseText.playbookInstalled(title, version: version))
       }
     } catch {
       log.error("Paquet non installé : \(PackageText.installError(error), privacy: .public)")
@@ -128,7 +135,8 @@ final class PackageActions {
     let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/skills", isDirectory: true)
     let key = SkillCopyKey(playbook: playbook, skill: slug)
     do {
-      try PlaybookLibrary(directory: files.playbooks).copySkill(slug, of: playbook, to: root)
+      guard let playbooks = folder() else { return }
+      try PlaybookLibrary(directory: playbooks).copySkill(slug, of: playbook, to: root)
       state.skillCopies[key] = SkillCopyFeedback(.success(()))
     } catch {
       log.error("Skill non copiée : \(PackageText.skillCopyError(error), privacy: .public)")

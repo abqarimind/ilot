@@ -19,11 +19,11 @@ final class AtelierController: AtelierActions {
     state: state, files: files, savePreferences: { [weak self] in self?.settings.save($0) },
     projectFolders: { [weak self] in self?.store.cards.map { URL(fileURLWithPath: $0.root, isDirectory: true) } ?? [] })
   lazy var packages = PackageActions(
-    state: state, files: files, present: { [weak self] in self?.presentAtelier?() },
-    reload: { [weak self] in
-      self?.loadPlaybooks()
-      self?.discover()
-    }, window: { [weak self] in self?.window })
+    state: state, folder: { [weak self] in self?.playbooksFolder }, present: { [weak self] in self?.presentAtelier?() },
+    reload: { [weak self] in self?.playbooksChanged() },
+    written: { [weak self] in self?.base.commitPlaybook(at: $0, message: $1) }, window: { [weak self] in self?.window })
+  lazy var base = BaseActions(state: state, files: files, savePath: { [weak self] in self?.saveBasePath($0) },
+                              reload: { [weak self] in self?.playbooksChanged() })
   private var store: ProjectStore
   private var discovered: [DiscoveredProject] = []
   private let rules = ProjectDiscovery.live
@@ -261,6 +261,7 @@ final class AtelierController: AtelierActions {
     var card = followed.card
     let decision = card.decide(verdict, of: followed.playbook, reason: reason, at: Date())
     model.recordGate(decision, root: root)
+    base.record(DecisionEntry(decision, project: card.name, in: followed.playbook))
     save(card)
   }
 

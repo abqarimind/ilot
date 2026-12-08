@@ -17,7 +17,10 @@ extension AtelierController {
   func removeHooks() { settings.removeHooks() }
   func setLaunchAtLogin(_ enabled: Bool) { settings.setLaunchAtLogin(enabled) }
   func openLoginItemsSettings() { settings.openLoginItemsSettings() }
-  func settingsAppeared() { settings.readStatus() }
+  func settingsAppeared() {
+    settings.readStatus()
+    base.refresh()
+  }
 
   func showGuide(_ id: GuideID?) {
     state.open(guide: id)
