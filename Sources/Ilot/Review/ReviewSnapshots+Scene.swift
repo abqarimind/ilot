@@ -69,9 +69,13 @@ extension ReviewSnapshots {
     case packageCalm = "paquet-installation-sobre"
     /// Une archive refusée.
     case packageError = "paquet-erreur"
+    /// La mise à jour d’un paquet installé : remplacés, gardés, un à comparer, un ajouté, un retiré, du code changé.
+    case packageUpdate = "paquet-mise-a-jour"
+    /// Le même paquet, déjà à jour.
+    case packageUpToDate = "paquet-a-jour"
 
     /// La scène se regarde dans la feuille posée sur l’Atelier.
-    var isSheet: Bool { [.package, .packageCalm, .packageError].contains(self) }
+    var isSheet: Bool { [.package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate].contains(self) }
   }
 }
 #endif

@@ -162,7 +162,12 @@ enum ReviewSnapshots {
     switch scene {
     case .today:
       state.dayReview = .ready(fixtures.dayReview, at: fixtures.now.addingTimeInterval(-600))
-    case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact, .settings:
+    case .settings:
+      // Réglages › Playbooks : un paquet installé et ses skills, l’une déjà copiée dans Claude Code.
+      state.playbooks.append(fixtures.packageCalm.playbook)
+      state.packageSkills = fixtures.packageSkills
+      state.skillCopies = fixtures.skillCopies
+    case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact:
       break
     case .todayCollapsed, .todayShown:
       state.sidebarCollapsed = true
@@ -213,7 +218,7 @@ enum ReviewSnapshots {
       state.catalogMarks = fixtures.catalogMarks
       state.inventoryMatches = scene == .catalogueKit ? fixtures.inventory : ["ardoise-mcp": "serveur MCP"]
       state.inventoryUnreadable = scene == .catalogueKit
-    case .package, .packageCalm, .packageError:
+    case .package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate:
       preparePackage(scene, state: state)
     case .catalogueNoProject, .catalogueInvite:
       state.open(catalog: nil)

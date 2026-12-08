@@ -15,6 +15,12 @@ extension ReviewSnapshots {
                                             content: .ready(fixtures.packageBusy, origin: fixtures.packageOrigin))
     case .packageCalm:
       state.packageInstall = PackageRequest(file: "lettre-du-jeudi.plbk", content: .ready(fixtures.packageCalm, origin: nil))
+    case .packageUpdate:
+      state.packageInstall = PackageRequest(file: "atelier-fanal.plbk", content: .ready(fixtures.packageBusyNext, origin: nil),
+                                            plan: fixtures.packageUpdatePlan)
+    case .packageUpToDate:
+      state.packageInstall = PackageRequest(file: "lettre-du-jeudi.plbk", content: .ready(fixtures.packageCalm, origin: nil),
+                                            plan: fixtures.packageUpToDatePlan)
     default:
       state.packageInstall = PackageRequest(file: "piege.plbk", content: .failed(fixtures.packageRefusal))
     }
