@@ -268,7 +268,53 @@ Les skills d'un paquet installé restent dans son dossier : Îlot ne les copie j
 - seul ce qui a été installé voyage : le code laissé de côté reste dehors, même ajouté depuis à la main ;
 - une fois copiée, la ligne dit « Copiée ».
 
-À venir : le bouton « Exporter ».
+### Exporter
+
+Ton playbook n’est pas enfermé dans Îlot. Dans **Réglages → Playbooks**, le menu « Exporter », à côté de « Modifier », propose trois formats. La base « Développement » s’exporte aussi.
+
+| Choix | Ce qu’Îlot écrit |
+| --- | --- |
+| « En paquet .plbk… » | L’archive, à l’endroit choisi (nom proposé : `<id>.plbk`). Un playbook `.md` y devient un `PLAYBOOK.md` écrit en anglais (`format: playbook/1`) ; un paquet installé y part tel qu’il est maintenant, avec tes modifications |
+| « En plugin Claude Code… » | Un dossier `<id>/` dans le dossier choisi, à charger avec `claude --plugin-dir <dossier>` |
+| « En paquet Agent Companies… » | Un dossier `<id>/` au format Agent Companies (`COMPANY.md`) |
+
+Le plugin Claude Code :
+
+```text
+marque/
+├── .claude-plugin/plugin.json        name, displayName, version (sinon 0.1.0), description, author, license,
+│                                     keywords ; metadata.ilot garde l’ordre des étapes, leurs fichiers, décisions,
+│                                     portes, décideurs, verdicts, voie, outils, postes, et les connecteurs
+├── skills/marque/SKILL.md            la méthode, la liste des étapes et la règle des portes
+├── skills/marque-diagnostic/SKILL.md une skill par étape, disable-model-invocation: true : /marque:marque-diagnostic
+├── skills/revue-de-marque/SKILL.md   les skills du paquet, telles quelles
+├── agents/directrice-artistique.md   un sous-agent par poste (name, description, skills ; title et reportsTo en commentaire)
+└── README.md                         d’où il vient, les connecteurs à brancher, comment l’essayer
+```
+
+Le paquet Agent Companies :
+
+```text
+marque/
+├── COMPANY.md                            schema: agentcompanies/v1, kind: company, slug, name, description, version,
+│                                         license, authors, metadata.ilot (portes et ordre) ; corps : la méthode
+├── agents/directrice-artistique/AGENTS.md les postes, tels quels
+├── skills/revue-de-marque/SKILL.md       les skills, telles quelles
+├── projects/marque/PROJECT.md            la méthode
+└── tasks/01-diagnostic/TASK.md           une tâche par étape : name, description, assignee (le poste), project,
+                                          metadata.ilot (ordre, fichiers, décision, porte, décideur, verdicts) ; corps : le prompt
+```
+
+Ces deux formats ne savent pas dire une porte : chaque skill d’étape (ou chaque tâche) s’arrête et demande la décision, et la porte reste lisible dans `metadata.ilot`. Aucun `.mcp.json` n’est écrit : le README nomme les connecteurs, Îlot ne connaît pas leur configuration.
+
+Les règles communes :
+
+- un export ne suit jamais un lien, ne copie jamais les dossiers `.ilot-*`, ni le code d’une skill installée sans lui ;
+- il n’écrase rien : si la cible existe, il s’appelle `marque-2`, puis `marque-3`… ;
+- il s’écrit d’abord dans un élément caché voisin, renommé à la fin : il est là en entier, ou pas du tout ;
+- aucun chemin propre à ta machine, aucun secret.
+
+Après coup, une ligne dit où est l’export (« Exporté : ~/Downloads/marque.plbk ») avec « Montrer dans le Finder », ou l’erreur en clair. Pour un plugin, elle rappelle la commande qui l’essaie. Pour le vérifier : `claude plugin validate <dossier>`.
 
 ## Partager le tien
 
