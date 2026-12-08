@@ -114,6 +114,10 @@ enum ReviewSnapshots {
       state.sidebarCollapsed.toggle()
       try? await Task.sleep(for: .milliseconds(900))
     }
+    if scene == .todayOpenProject, case .openProject(let root) = state.attention.entries.first?.action {
+      state.open(project: root)
+      try? await Task.sleep(for: .milliseconds(900))
+    }
     if scene == .detailClosing {
       state.showsInspector = false
       try? await Task.sleep(for: .milliseconds(900))
@@ -155,7 +159,7 @@ enum ReviewSnapshots {
   private static func makeState(_ scene: Scene, defaults: UserDefaults) -> AtelierState {
     let fixtures = ReviewFixtures.self
     let state = AtelierState(now: fixtures.now, plannedEnd: fixtures.now.addingTimeInterval(3600), defaults: defaults)
-    state.apply(scene == .todayReport ? fixtures.attentionLoopInputs()
+    state.apply([.todayReport, .todayOpenProject].contains(scene) ? fixtures.attentionLoopInputs()
       : scene == .todayNoLoop ? fixtures.attentionInputs()
       : scene.showsLoops ? fixtures.loopInputs()
       : fixtures.inputs(busy: scene != .todayEmpty, running: scene != .todayWaiting, waiting: scene != .todayCalm,
@@ -180,7 +184,7 @@ enum ReviewSnapshots {
       state.base.summary = fixtures.basePaused
     case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact, .todayNoLoop:
       break
-    case .todayReport:
+    case .todayReport, .todayOpenProject:
       state.morningReport = fixtures.morningReport(state)
     case .todayCollapsed, .todayShown:
       state.sidebarCollapsed = true

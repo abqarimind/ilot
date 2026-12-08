@@ -19,6 +19,8 @@ extension ReviewSnapshots {
     case todayReport = "aujourdhui-rapport"
     /// Sans boucle : le registre seul (deux sessions, une porte), sans carte de rapport.
     case todayNoLoop = "aujourdhui-sans-boucle"
+    /// « Ouvrir la fiche » sur la première ligne de « Ce qui t’attend », après l’affichage, comme d’un clic.
+    case todayOpenProject = "aujourdhui-ouvrir-fiche"
     case projects = "projets"
     case cycles = "projets-cycles"
     case projectsCompact = "projets-min"
