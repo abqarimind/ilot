@@ -54,7 +54,9 @@ public extension PlaybookLibrary {
         try ExportPlacement.write(PluginExport.files(package, folder: name), from: root, into: hidden)
       }
     case .agentCompanies:
-      throw .failed
+      return try ExportPlacement.place(in: destination, name: ExportMetadata.name(of: package.playbook)) { hidden, _ in
+        try ExportPlacement.write(AgentCompaniesExport.files(package), from: root, into: hidden)
+      }
     }
   }
 
