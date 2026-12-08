@@ -201,12 +201,48 @@ Ce qu'« Installer » fait :
 
 - le paquet devient un dossier dans le dossier des playbooks, sous son identifiant : `playbooks/marque/`, avec `PLAYBOOK.md`, `postes/`, `skills/`, `modeles/` et la licence. Seuls les fichiers retenus à la lecture sont copiés ; ce qui a été écarté reste dehors ;
 - **le code d'une skill est laissé de côté**, sauf si tu coches « Copier aussi le code » pour elle : la skill arrive avec son `SKILL.md` et ses textes, sans son dossier `scripts/`, ses scripts ni ses exécutables. Même copié, rien n'est lancé ;
-- un petit fichier `.ilot-install.json` note la version, d'où vient le paquet, le jour, et les skills dont le code a été laissé de côté ;
-- si un playbook du même nom existe déjà (un fichier `marque.md`, un dossier `marque/`, ou la base « Développement »), rien n'est écrasé : l'écran le dit et « Installer » reste grisé.
+- un petit fichier `.ilot-install.json` note la version, d'où vient le paquet, le jour, ses auteurs, les skills dont le code a été laissé de côté, et l'empreinte (SHA-256) de chaque fichier copié ;
+- une copie intacte de ces fichiers attend dans le dossier caché `.ilot-origine/` : c'est la base des mises à jour ;
+- si un playbook du même nom existe déjà (un fichier `marque.md`, un dossier `marque/` qu'Îlot n'a pas installé, ou la base « Développement »), rien n'est écrasé : l'écran le dit et « Installer » reste grisé. Si c'est le même paquet, déjà installé, l'écran propose une mise à jour (voir plus bas).
 
 La copie se fait dans un dossier caché voisin, renommé à la fin : un paquet est installé en entier, ou pas du tout. Le playbook installé apparaît ensuite partout où apparaissent les autres : l'Atelier, la fiche d'un projet, les Réglages, la détection d'étape. Tu peux le modifier comme n'importe quel fichier.
 
-À venir : les mises à jour d'un paquet installé, et le bouton « Exporter ».
+Les dossiers cachés `.ilot-*` d'un paquet installé ne font pas partie du paquet : ni le chargement des playbooks ni la lecture d'un paquet ne les regardent.
+
+### Les mises à jour
+
+Rouvrir l'archive d'un paquet déjà installé (même identifiant) ouvre le même écran, en mode mise à jour : « Version 1.0 → 1.1 », puis « Ce qui change », en lignes courtes (« 3 fichiers remplacés », « 1 gardé : tu l'avais modifié », « 1 à comparer… »), et le bouton « Mettre à jour ».
+
+Îlot compare chaque fichier à son empreinte notée à l'installation :
+
+| Ta copie | La nouvelle version | Ce que fait Îlot |
+|---|---|---|
+| Intacte | Changée | Il la remplace |
+| Modifiée par toi | Inchangée | Il garde la tienne |
+| Modifiée par toi | Changée autrement | Il garde la tienne et pose la nouvelle dans `.ilot-proposee/<chemin>`, pour comparer |
+| — (absent de l'ancienne version) | Nouvelle | Il l'ajoute |
+| Présente | Retirée de la nouvelle version | Il la garde, et le dit |
+
+Un fichier que tu as ajouté toi-même n'est jamais touché. Pour chaque fichier à comparer, « Montrer les deux » sélectionne ta version et la nouvelle dans le Finder. Un paquet installé avant les empreintes se met aussi à jour : un fichier identique à la nouvelle version ne bouge pas, un fichier différent est gardé et la nouvelle version posée à côté. On ne perd jamais rien.
+
+Les règles qui protègent :
+
+- **mêmes auteurs.** Un paquet du même identifiant mais d'autres auteurs n'est pas une mise à jour : l'écran le refuse, comme un playbook qui existe déjà ;
+- **jamais en arrière.** Les versions se comparent nombre par nombre (`1.10` est après `1.9`). Une version plus ancienne est refusée. La même version sans aucun fichier changé dit « Déjà à jour ». Sans numéro de version, Îlot se fie aux empreintes ;
+- **jamais de code en silence.** Une skill installée sans son code reste sans code. Tout fichier de code nouveau ou changé demande la même case « Copier aussi le code » qu'à l'installation, décochée par défaut ; refusé, l'ancien code reste tel quel ;
+- **un playbook `.md`** ou la base intégrée n'est jamais mis à jour par un paquet.
+
+La mise à jour se prépare dans une copie cachée du dossier, échangée à la fin : elle se fait en entier, ou l'ancien dossier reste intact. Ensuite, `.ilot-install.json` porte la nouvelle version et ses empreintes, et `.ilot-origine/` la nouvelle version : c'est la base de la prochaine comparaison.
+
+### Copier une skill dans Claude Code
+
+Les skills d'un paquet installé restent dans son dossier : Îlot ne les copie jamais tout seul. Dans **Réglages → Playbooks**, chaque paquet installé montre ses skills, chacune avec un bouton « Copier dans Claude Code ». Il copie `skills/<nom>/` dans `~/.claude/skills/<nom>` :
+
+- si une skill de ce nom y est déjà, rien n'est écrasé : « Elle existe déjà dans Claude Code » ;
+- seul ce qui a été installé voyage : le code laissé de côté reste dehors, même ajouté depuis à la main ;
+- une fois copiée, la ligne dit « Copiée ».
+
+À venir : le bouton « Exporter ».
 
 ## Partager le tien
 
