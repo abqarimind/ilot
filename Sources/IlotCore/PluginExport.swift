@@ -45,7 +45,8 @@ enum PluginExport {
     }
     for role in package.roles {
       let path = ["postes", "roles"].map { "\($0)/\(role.slug)/AGENTS.md" }.first { package.documents[$0] != nil }
-      files["agents/\(agentName(role.slug)).md"] = .text(agent(role, document: path.flatMap { package.documents[$0] }))
+      files["agents/\(agentName(role.slug)).md"] = .text(agent(role, document: path.flatMap { package.documents[$0] },
+                                                                 plugin: plugin, pluginSkills: packageSkills))
     }
     return files
   }
@@ -78,12 +79,16 @@ enum PluginExport {
   }
 
   /// Un sous-agent : `name`, `description` (celle du poste, sinon son titre), `skills` ; un commentaire garde les
-  /// champs Agent Companies sans équivalent ; puis les consignes du poste.
-  static func agent(_ role: PackageRole, document: String?) -> String {
+  /// champs Agent Companies sans équivalent ; puis les consignes du poste. Dans un plugin, Claude Code préfixe ses
+  /// skills du nom du plugin : une skill du paquet s’écrit donc `<plugin>:<skill>`, les autres restent telles quelles.
+  static func agent(_ role: PackageRole, document: String?, plugin: String = "", pluginSkills: Set<String> = []) -> String {
     let header = document.map(Frontmatter.parse)
     let description = role.description ?? role.title ?? role.name
     var fields: [(String, ExportValue)] = [("name", .text(agentName(role.slug))), ("description", .text(description))]
-    if !role.skills.isEmpty { fields.append(("skills", .list(role.skills.map(ExportValue.text)))) }
+    if !role.skills.isEmpty {
+      let names = role.skills.map { pluginSkills.contains($0) && !plugin.isEmpty ? "\(plugin):\($0)" : $0 }
+      fields.append(("skills", .list(names.map(ExportValue.text))))
+    }
     let comment = ExportText.agentComment(slug: role.slug, title: role.title, reportsTo: header?.text("reportsTo"))
     return ExportYAML.header(fields) + "\n" + comment + "\n\n" + role.instructions + "\n"
   }

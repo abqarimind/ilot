@@ -188,7 +188,7 @@ struct PluginExportTests {
     let header = Frontmatter.parse(text)
     #expect(header.text("name") == "directrice-artistique")
     #expect(header.text("description") == "Tient la direction visuelle.")
-    #expect(header.list("skills") == ["revue-de-marque"])
+    #expect(header.list("skills") == ["atelier:revue-de-marque"], "une skill du plugin porte son préfixe")
     #expect(header.fields["title"] == nil)
     #expect(header.fields["reportsTo"] == nil)
     #expect(header.body.contains("Lis la stratégie avant tout."))
