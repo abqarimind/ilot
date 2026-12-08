@@ -95,7 +95,8 @@ L'app est signée localement (« ad hoc »), sans compte développeur Apple. mac
 
 | Quoi | Où | Pourquoi |
 | --- | --- | --- |
-| Ses propres fichiers | `~/Library/Application Support/Ilot/` | Journal, séances, fiches projet, playbooks, réglages |
+| Ses propres fichiers | `~/Library/Application Support/Ilot/` | Journal, séances, fiches projet, playbooks (sans base), réglages |
+| Ta base, si tu en choisis une | le dossier que tu choisis | Tes playbooks, et chaque décision prise à une porte avec son motif, en Markdown. Îlot y fait un commit git des seuls fichiers qu'il vient d'écrire, avec le `git` de ton Mac ; il ne pousse, ne tire et ne change jamais de branche : rien ne quitte ton Mac |
 | Les hooks de Claude Code | `~/.claude/settings.json` | Ajoute un script qui note les évènements de tes sessions. « Retirer » dans les Réglages les enlève |
 | Les transcripts de tes sessions | là où Claude Code les range | Lecture seule, pour résumer la session qui t'attend |
 | La liste des sessions de Claude Desktop | `~/Library/Application Support/Claude/` | Lecture seule, pour retrouver tes projets |
