@@ -120,7 +120,7 @@ extension ExportText {
   static func pluginReadme(_ package: PlaybookPackage, plugin: String, folder: String, stageSkills: [String]) -> String {
     let playbook = package.playbook
     var origin = "Ce plugin a été exporté par Îlot depuis le playbook « \(playbook.title) »"
-    let facts = [playbook.version.map { "version \($0)" }, playbook.authors.isEmpty ? nil : "de " + playbook.authors.joined(separator: ", "),
+    let facts = [playbook.version.map { "version \($0)" }, playbook.authors.isEmpty ? nil : "par " + playbook.authors.joined(separator: ", "),
                  playbook.license.map { "licence \($0)" }].compactMap { $0 }
     if !facts.isEmpty { origin += " (" + facts.joined(separator: ", ") + ")" }
     origin += ". Il porte la méthode, ses étapes et ses portes, pour la suivre dans Claude Code."
