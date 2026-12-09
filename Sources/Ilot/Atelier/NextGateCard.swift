@@ -41,13 +41,14 @@ struct NextGateCard: View {
     let tools = StageTools(stage: stage, catalog: state.catalog)
     return GateSummary(playbook: playbook, stage: stage, cycle: item.card.cycle, lane: followed.lane,
                        health: state.loopHealth(item)) {
+      // L’affiche d’abord, d’un coup d’œil ; elle ouvre le fichier pour le détail.
       Button {
-        state.actions?.openPlaybook(playbook.id)
+        state.actions?.showPoster(playbook.id)
       } label: {
         Label("Playbook", systemImage: "book.closed")
       }
       .buttonStyle(.borderless)
-      .help("Ouvrir le playbook « \(playbook.title) » pour le modifier")
+      .help("Voir l’affiche du playbook « \(playbook.title) » : ses outils, le geste des agents, ce que toi seul fais")
     } decision: {
       decision(options)
       toolsRow(tools)

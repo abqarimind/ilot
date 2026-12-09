@@ -242,6 +242,8 @@ enum ReviewSnapshots {
       state.inventoryUnreadable = scene == .catalogueKit
     case .package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate:
       preparePackage(scene, state: state)
+    case .poster, .posterStage:
+      preparePoster(scene, state: state)
     case .loopBlocked, .loopLate, .loopSilent, .loopNoLesson, .loopFine, .loopLesson, .loopProjects, .loopCycles:
       prepareLoops(scene, state: state)
     case .catalogueNoProject, .catalogueInvite:

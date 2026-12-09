@@ -40,6 +40,10 @@ struct AtelierRoot: View {
     })) { request in
       PackageInstallSheet(state: state, request: request)
     }
+    // L’affiche d’un playbook : Réglages › Playbooks, ou le bouton « Playbook » de la carte d’un projet.
+    .sheet(item: Binding(get: { state.poster }, set: { state.poster = $0 })) { request in
+      PlaybookPosterSheet(state: state, request: request)
+    }
     // Changer de client ou de page referme la fiche ouverte. Un détour par les guides (lien « Qu’est-ce qu’un
     // playbook ? » d’une fiche) ou par le catalogue la garde, si l’on revient là d’où l’on venait ; chaque détour
     // garde aussi sa propre pile.

@@ -161,6 +161,8 @@ nonisolated struct WeekData: Equatable {
   /// Le paquet montré par l’écran d’installation (double-clic sur une archive, ou Réglages), puis la confirmation.
   var packageInstall: PackageRequest?
   var packageNotice: String?
+  /// L’affiche d’un playbook, en feuille sur l’Atelier.
+  var poster: PosterRequest?
   /// Les skills des paquets installés, par playbook, et ce qu’a donné « Copier dans Claude Code ».
   var packageSkills: [String: [InstalledSkill]] = [:]
   var skillCopies: [SkillCopyKey: SkillCopyFeedback] = [:]

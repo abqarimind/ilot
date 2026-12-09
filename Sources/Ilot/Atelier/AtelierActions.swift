@@ -30,6 +30,8 @@ protocol AtelierActions: AnyObject {
   func showWeek(offset: Int)
   /// Ouvre le fichier d’un playbook (ou le dossier des playbooks avec `nil`) pour le modifier.
   func openPlaybook(_ id: String?)
+  /// Montre l’affiche d’un playbook dans l’Atelier, avec les logos de la base et du paquet.
+  func showPoster(_ id: String)
   /// Crée un playbook à partir du modèle et ouvre son fichier ; faux si le nom est vide ou déjà pris.
   func createPlaybook(title: String) -> Bool
   /// Ajoute un playbook d’exemple fourni avec l’app.

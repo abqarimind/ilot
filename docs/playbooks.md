@@ -98,6 +98,8 @@ Le nom du fichier sert d'identifiant : minuscules, sans accents, avec des tirets
 | `voie: courte` | `lane: short` | étape |
 | `outils:` | `tools:` | étape |
 | `poste:` | `role:` | étape |
+| `geste: confronter` | `pattern: confront` | étape |
+| `interventions: payer (Crédits)` | `interventions: pay (Crédits)` | étape |
 | `source:` | `source:` | en-tête |
 | `format:` | `format:` | en-tête |
 | `description:` | `description:` | en-tête |
@@ -107,9 +109,21 @@ Le nom du fichier sert d'identifiant : minuscules, sans accents, avec des tirets
 | `connecteurs:` | `connectors:` | en-tête |
 | `rythme:` | `rhythm:` | en-tête |
 
-Les étiquettes entre parenthèses suivent la même règle : `(lecture)` et `(read)`, `(écriture)` et `(write)`, `(engage de l’argent)` et `(spends money)`, `(facultatif)` et `(optional)`, à combiner : `Régie publicitaire (engage de l’argent, facultatif)`. Un verdict qui fait avancer s’écrit `(suite)` ou `(advances)`.
+Les étiquettes entre parenthèses suivent la même règle : `(lecture)` et `(read)`, `(écriture)` et `(write)`, `(engage de l’argent)` et `(spends money)`, `(facultatif)` et `(optional)`, à combiner : `Régie publicitaire (engage de l’argent, facultatif)`. Un verdict qui fait avancer s’écrit `(suite)` ou `(advances)`. Deux étiquettes disent d’où vient un outil et à quoi il sert : `(via fal.ai)` (le fournisseur, souvent celui d’un modèle) et `(pour vectoriser)` ou `(to execute)`. Exemple : `Recraft V3 (via fal.ai, pour vectoriser, engage de l’argent)`.
+
+Les gestes s’écrivent `enchaîner` / `chain`, `en parallèle` / `parallel`, `aiguiller` / `route`, `orchestrer` / `orchestrate`, `confronter` / `confront` ; les interventions `décider` / `decide`, `orienter` / `steer`, `payer` / `pay`, `compte` / `account`, `connexion` / `sign-in`.
 
 Les clés d’en-tête se placent sous `source:`, avant la première étape ; `poste:` se place juste sous le titre de l’étape, avec les autres clés facultatives. `format: playbook/1` dit la version du format. Une ancienne version d’Îlot ignore `poste:` ; elle lit les nouvelles clés d’en-tête comme du texte libre.
+
+### L'affiche d'un playbook
+
+Réglages › Playbooks › « Affiche », ou le bouton « Playbook » de la carte d'un projet, montre le playbook d'un coup d'œil : sa promesse (`description:`), ses outils avec leurs logos, les modèles rangés derrière leur fournisseur, puis chaque étape avec le **geste** de ses agents et ce que **toi seul** fais. À l'ouverture, l'affiche se raconte une fois, étape par étape ; au survol d'une étape, ses agents travaillent en boucle et seuls ses outils restent en haut.
+
+- **`geste:`** dit comment les agents travaillent pendant l'étape. Ce sont les cinq schémas décrits par Anthropic (« Building effective agents ») : chaque agent passe son travail au suivant (`enchaîner`), plusieurs agents en même temps puis on rassemble (`en parallèle`), le cas choisit une voie (`aiguiller`), un agent répartit le travail puis assemble (`orchestrer`), un agent propose et un autre critique (`confronter`). Sans clé, l'affiche dessine `enchaîner`.
+- **`interventions:`** dit où ta responsabilité est engagée : `décider`, `orienter` (l'intention, la patte qui fait la personnalité du résultat), `payer`, `compte` (en créer un), `connexion` (se connecter, donner une clé). Un libellé court entre parenthèses remplace celui du geste : `payer (Crédits fal)`. Une étape avec une porte humaine compte déjà une décision.
+- **Les logos** se rangent dans le dossier `logos/` de la base (ou du paquet), un fichier par nom d'outil en slug : `fal-ai.png`, `opus-5-5.svg`, `canva.jpg`. Sans logo, l'affiche montre les initiales. Îlot n'en fournit aucun : ce sont des marques.
+
+Ces clés se placent elles aussi juste sous le titre de l'étape, avant `fichiers:`.
 
 ### Le rythme d'une boucle
 

@@ -97,6 +97,9 @@ extension ReviewSnapshots {
     /// Les boucles dans Projets, en liste et en cycles.
     case loopProjects = "projets-boucles"
     case loopCycles = "projets-cycles-boucles"
+    /// L’affiche d’un playbook, au repos, puis une étape survolée : seuls ses outils restent.
+    case poster = "affiche"
+    case posterStage = "affiche-etape"
 
     /// La scène montre les boucles inventées en plus des projets ordinaires.
     var showsLoops: Bool {
@@ -109,7 +112,8 @@ extension ReviewSnapshots {
 
     /// La scène se regarde dans la feuille posée sur l’Atelier.
     var isSheet: Bool {
-      [.package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate, .loopLesson].contains(self)
+      [.package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate, .loopLesson, .poster, .posterStage]
+        .contains(self)
     }
   }
 }

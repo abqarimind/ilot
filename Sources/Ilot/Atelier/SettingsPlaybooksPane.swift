@@ -112,6 +112,11 @@ struct PlaybooksPane: View {
                    perform: @escaping () -> Void) -> some View {
     LabeledContent {
       HStack(spacing: Space.s) {
+        if exports {
+          Button(PosterText.open) { state.actions?.showPoster(playbook.id) }
+            .help(PosterText.openHelp)
+            .accessibilityLabel(PosterText.open + " " + playbook.title)
+        }
         Button(action, action: perform)
           .accessibilityLabel(action + " " + playbook.title)
         if exports { ExportMenu(state: state, playbook: playbook) }

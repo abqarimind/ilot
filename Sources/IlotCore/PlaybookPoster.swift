@@ -104,6 +104,20 @@ public struct PlaybookPoster: Equatable, Sendable {
     return stages.indices.filter { !ids.isDisjoint(with: stages[$0].tools) }
   }
 
+  /// Le nom écrit d’un outil, d’un modèle ou d’un fournisseur, d’après son identifiant.
+  public func toolName(_ id: String) -> String {
+    for group in groups {
+      if group.id == id { return group.name }
+      if let member = group.members.first(where: { $0.id == id }) { return member.name }
+    }
+    return id
+  }
+
+  /// Les outils d’une étape, avec leur nom et leur rôle, pour la phrase « Avec … ».
+  public func tools(of stageIndex: Int) -> [Tool] {
+    stages[stageIndex].tools.compactMap { id in groups.lazy.flatMap(\.members).first { $0.id == id } }
+  }
+
   /// Les tuiles qu’utilise une étape, dans l’ordre de la rangée.
   public func groupIDs(for stageIndex: Int) -> [String] {
     let used = Set(stages[stageIndex].tools)

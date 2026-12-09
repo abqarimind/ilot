@@ -65,7 +65,7 @@ public enum PlaybookPrompt {
     sortie: La décision qui ferme l’étape, et qui la prend.
     prompt: Ce que l’agent doit faire, lire et écrire pendant l’étape.
 
-    Cinq clés facultatives, seulement si elles servent : place-les juste sous le titre de l’étape, avant « fichiers: ».
+    Sept clés facultatives, seulement si elles servent : place-les juste sous le titre de l’étape, avant « fichiers: ».
     décideur: la personne ou le rôle qui prend la décision de sortie.
     verdicts: Validé, Validé avec réserves (suite), À corriger, Refusé. Le premier fait avancer l’étape, \
     un autre marqué « (suite) » aussi ; les autres la laissent en place.
@@ -73,7 +73,11 @@ public enum PlaybookPrompt {
     Une telle étape n’a pas de « sortie: ».
     voie: courte, sur les étapes gardées quand le projet est petit (la voie courte).
     outils: context7 (lecture), figma-mcp-server (écriture), Régie publicitaire (engage de l’argent). \
-    Les outils prévus à l’étape, séparés par des virgules ; l’étiquette entre parenthèses est facultative.
+    Les outils prévus à l’étape, séparés par des virgules ; l’étiquette entre parenthèses est facultative. \
+    Pour un modèle, dis son fournisseur et son rôle : Recraft V3 (via fal.ai, pour vectoriser).
+    geste: enchaîner, en parallèle, aiguiller, orchestrer ou confronter : comment les agents travaillent pendant l’étape.
+    interventions: décider, orienter, payer, compte ou connexion, avec un libellé court entre parenthèses si utile \
+    (payer (Crédits fal)) : ce que seule la personne fait pendant l’étape.
 
     Les noms de fichier ne doivent pas être ceux d’un autre playbook du dossier : Îlot devine l’étape d’un projet \
     d’après les fichiers présents dans son dossier.
