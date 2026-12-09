@@ -22,7 +22,9 @@ public extension Playbook {
                                   verdicts: verdicts(current["verdicts"] ?? ""),
                                   inShortLane: PlaybookKeys.isShortLane(current["voie"] ?? ""),
                                   tools: tools(current["outils"] ?? ""),
-                                  role: current["poste"]?.trimmingCharacters(in: .whitespacesAndNewlines)))
+                                  role: current["poste"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+                                  pattern: current["geste"].flatMap(AgentPattern.init(written:)),
+                                  interventions: HumanAct.list(current["interventions"] ?? "")))
       current = [:]
       currentTitle = nil
       lastKey = nil
@@ -98,6 +100,10 @@ public extension Playbook {
       // ignore une clé inconnue placée avant toute clé connue (après, elle la collerait à la valeur précédente).
       if let role = stage.role { lines.append(key("poste") + role) }
       if stage.gate == .none { lines.append(key("porte") + PlaybookKeys.noGate(in: language)) }
+      if let pattern = stage.pattern { lines.append(key("geste") + pattern.written(in: language)) }
+      if !stage.interventions.isEmpty {
+        lines.append(key("interventions") + stage.interventions.map { $0.written(in: language) }.joined(separator: ", "))
+      }
       if let decider = stage.decider { lines.append(key("décideur") + decider.replacingOccurrences(of: "\n", with: "\n  ")) }
       if !stage.verdicts.isEmpty {
         let written = stage.verdicts.enumerated().map { index, verdict in

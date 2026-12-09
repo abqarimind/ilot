@@ -11,7 +11,7 @@ public struct CompanyBase: Equatable, Sendable {
   }
 
   /// Les dossiers de la base, dans l’ordre du `LISEZ-MOI.md`.
-  public static let folders = ["playbooks", "skills", "postes", "decisions", "lecons", "rapports"]
+  public static let folders = ["playbooks", "skills", "logos", "postes", "decisions", "lecons", "rapports"]
   public static let readmeName = "LISEZ-MOI.md"
   public static let gitignoreName = ".gitignore"
   public static let gitignoreText = ".DS_Store\n"
@@ -22,6 +22,8 @@ public struct CompanyBase: Equatable, Sendable {
   public var playbooks: URL { folder("playbooks") }
   /// Les savoir-faire que l’agent refait seul, un dossier `<nom>/SKILL.md` chacun (format Agent Skills).
   public var skills: URL { folder("skills") }
+  /// Les logos des outils et des modèles, un fichier par slug (`fal-ai.png`) : l’affiche des playbooks les montre.
+  public var logos: URL { folder("logos") }
   /// Les fiches de poste de l’entreprise.
   public var postes: URL { folder("postes") }
   /// Un fichier par mois : chaque décision prise à une porte, avec son motif.
@@ -107,6 +109,8 @@ public struct CompanyBase: Equatable, Sendable {
 
     - `playbooks/` : tes playbooks et les paquets que tu as installés.
     - `skills/` : tes savoir-faire, ce qu’un agent sait refaire seul, un dossier par skill.
+    - `logos/` : les logos de tes outils et de tes modèles (`fal-ai.png`, `opus-5-5.svg`), montrés sur l’affiche des \
+    playbooks.
     - `postes/` : les fiches de poste de l’entreprise.
     - `decisions/` : un fichier par mois, chaque décision prise à une porte, avec son motif.
     - `lecons/` : un fichier par mois, ce que tu retiens de chaque fin de cycle.
