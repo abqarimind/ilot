@@ -11,7 +11,7 @@ public struct CompanyBase: Equatable, Sendable {
   }
 
   /// Les dossiers de la base, dans l’ordre du `LISEZ-MOI.md`.
-  public static let folders = ["playbooks", "postes", "decisions", "lecons", "rapports"]
+  public static let folders = ["playbooks", "skills", "postes", "decisions", "lecons", "rapports"]
   public static let readmeName = "LISEZ-MOI.md"
   public static let gitignoreName = ".gitignore"
   public static let gitignoreText = ".DS_Store\n"
@@ -20,6 +20,8 @@ public struct CompanyBase: Equatable, Sendable {
 
   /// Tes playbooks (`.md`) et les paquets installés.
   public var playbooks: URL { folder("playbooks") }
+  /// Les savoir-faire que l’agent refait seul, un dossier `<nom>/SKILL.md` chacun (format Agent Skills).
+  public var skills: URL { folder("skills") }
   /// Les fiches de poste de l’entreprise.
   public var postes: URL { folder("postes") }
   /// Un fichier par mois : chaque décision prise à une porte, avec son motif.
@@ -104,6 +106,7 @@ public struct CompanyBase: Equatable, Sendable {
     ## Ce qu’il contient
 
     - `playbooks/` : tes playbooks et les paquets que tu as installés.
+    - `skills/` : tes savoir-faire, ce qu’un agent sait refaire seul, un dossier par skill.
     - `postes/` : les fiches de poste de l’entreprise.
     - `decisions/` : un fichier par mois, chaque décision prise à une porte, avec son motif.
     - `lecons/` : un fichier par mois, ce que tu retiens de chaque fin de cycle.
@@ -124,5 +127,10 @@ public extension IlotFiles {
   /// Où se lisent et s’écrivent les playbooks : dans la base quand elle existe, sinon dans le dossier d’Îlot.
   func playbookFolder(base: CompanyBase?) -> URL {
     base?.playbooks ?? playbooks
+  }
+
+  /// Où s’écrivent les skills décortiquées d’une session : dans la base quand elle existe, sinon dans le dossier d’Îlot.
+  func skillFolder(base: CompanyBase?) -> URL {
+    base?.skills ?? support.appendingPathComponent("skills", isDirectory: true)
   }
 }

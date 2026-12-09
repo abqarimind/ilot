@@ -14,6 +14,7 @@ extension Guide {
       .terms([
         GuideTerm(code: "LISEZ-MOI.md", "Ce qu’est ce dossier, écrit par Îlot à la création."),
         GuideTerm(code: "playbooks/", "Tes playbooks et les paquets que tu as installés."),
+        GuideTerm(code: "skills/", "Tes savoir-faire : ce qu’un agent sait refaire seul, une skill par dossier."),
         GuideTerm(code: "postes/", "Les fiches de poste de l’entreprise."),
         GuideTerm(code: "decisions/", "Un fichier par mois : chaque décision prise à une porte, avec son motif."),
         GuideTerm(code: "lecons/", "Un fichier par mois : ce que tu retiens de chaque fin de cycle."),

@@ -8,6 +8,8 @@ struct BasePanel: Equatable {
   var summary: BaseSummary?
   /// Le dossier où se lisent les playbooks : celui de la base, sinon celui d’Îlot.
   var playbooksFolder = ""
+  /// Le dossier où s’écrivent les skills décortiquées d’une session : celui de la base, sinon celui d’Îlot.
+  var skillsFolder = ""
   /// Un geste est en cours (mise en place, déménagement) : ses boutons attendent.
   var working = false
   /// Ce qu’a donné le dernier geste, ou pourquoi il n’a pas eu lieu.

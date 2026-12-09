@@ -8,7 +8,10 @@ struct PlaybooksPane: View {
   let state: AtelierState
   @State private var newTitle = ""
   @State private var nameTaken = false
-  @State private var copied = false
+  @State private var copied: CopiedPrompt?
+
+  /// Le prompt copié à l’instant : son bouton dit « Prompt copié » deux secondes.
+  private enum CopiedPrompt { case authoring, dissecting }
 
   private var examples: [Playbook] {
     Playbook.examples.filter { example in !state.playbooks.contains { $0.id == example.id } }
@@ -70,10 +73,9 @@ struct PlaybooksPane: View {
         }
         HStack(spacing: Space.s) {
           Button {
-            copyAuthoringPrompt()
+            copy(.authoring)
           } label: {
-            Label(copied ? "Prompt copié" : "L’écrire avec Claude", systemImage: copied ? "checkmark" : "square.and.pencil")
-              .contentTransition(.symbolEffect(.replace))
+            copyLabel(.authoring, title: "L’écrire avec Claude", symbol: "square.and.pencil")
           }
           .help("Copie un prompt à coller dans Claude Code : il te pose ses questions, puis écrit le playbook dans le dossier")
           Button("Ouvrir le dossier") { state.actions?.openPlaybook(nil) }
@@ -83,6 +85,18 @@ struct PlaybooksPane: View {
             .buttonStyle(.borderedProminent)
             .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
             .help("Crée le fichier à partir du modèle et l’ouvre : il reste à réécrire les étapes")
+        }
+        // Le savoir-faire d’une session déjà faite : rangé en skills et en étapes, plutôt qu’écrit de zéro.
+        LabeledContent {
+          Button {
+            copy(.dissecting)
+          } label: {
+            copyLabel(.dissecting, title: "Copier le prompt", symbol: "scissors")
+          }
+          .help("Colle-le à la fin d’une session Claude Code : elle te montre son classement, puis n’écrit que ce que tu gardes")
+        } label: {
+          Text("Décortiquer une session")
+          Text("Ce que l’agent refait seul devient une skill ; ce que tu décides devient une étape.")
         }
       } header: {
         Text("Nouveau playbook")
@@ -121,15 +135,29 @@ struct PlaybooksPane: View {
     }
   }
 
-  private func copyAuthoringPrompt() {
-    let folder = state.base.playbooksFolder
-    let text = PlaybookPrompt.authoring(directory: folder.isEmpty ? IlotFiles.standard.playbooks.path : folder)
+  private func copyLabel(_ prompt: CopiedPrompt, title: String, symbol: String) -> some View {
+    let done = copied == prompt
+    return Label(done ? "Prompt copié" : title, systemImage: done ? "checkmark" : symbol)
+      .contentTransition(.symbolEffect(.replace))
+  }
+
+  private func copy(_ prompt: CopiedPrompt) {
+    let playbooks = state.base.playbooksFolder.isEmpty ? IlotFiles.standard.playbooks.path : state.base.playbooksFolder
+    let text = switch prompt {
+    case .authoring:
+      PlaybookPrompt.authoring(directory: playbooks)
+    case .dissecting:
+      PlaybookPrompt.dissecting(
+        playbooks: playbooks,
+        skills: state.base.skillsFolder.isEmpty ? IlotFiles.standard.skillFolder(base: nil).path : state.base.skillsFolder,
+        existing: state.playbooks)
+    }
     NSPasteboard.general.clearContents()
     NSPasteboard.general.setString(text, forType: .string)
-    copied = true
+    copied = prompt
     Task {
       try? await Task.sleep(for: .seconds(2))
-      copied = false
+      if copied == prompt { copied = nil }
     }
   }
 }

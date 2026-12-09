@@ -16,7 +16,7 @@ struct CompanyBaseTests {
     let root = try scratchFolder("base").appendingPathComponent("La Ruche", isDirectory: true)
     let base = CompanyBase(root: root)
     let written = try base.prepare()
-    for folder in ["playbooks", "postes", "decisions", "lecons", "rapports"] {
+    for folder in ["playbooks", "skills", "postes", "decisions", "lecons", "rapports"] {
       var isFolder: ObjCBool = false
       #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent(folder).path, isDirectory: &isFolder))
       #expect(isFolder.boolValue, "\(folder) manque")

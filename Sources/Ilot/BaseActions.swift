@@ -80,6 +80,7 @@ final class BaseActions {
   /// Relit le dossier, l’historique et ce qui reste à déménager, hors de l’acteur principal.
   func refresh() {
     state.base.playbooksFolder = playbooksFolder.path
+    state.base.skillsFolder = files.skillFolder(base: current).path
     guard let path else {
       state.base.summary = nil
       return
