@@ -48,6 +48,19 @@ final class CatalogActions {
         }
       }
       self.loadInventory()
+      self.loadLogos()
+    }
+  }
+
+  /// Les logos des fiches, cherchés dans `logos/` de la base par identifiant puis par nom, lus hors de l’acteur
+  /// principal. Sans base, aucun : les fiches gardent le symbole de leur type.
+  private func loadLogos() {
+    let base = CompanyBase.existing(path: state.preferences.basePath)
+    let names = state.catalog.entries.map { ($0.id, $0.name) } + state.catalog.models.map { ($0.id, $0.name) }
+    Task { [weak self] in
+      let images = await PosterImages.catalog(base: base, names: names)
+      guard let self, images.keys.sorted() != self.state.catalogLogos.keys.sorted() || images.isEmpty else { return }
+      self.state.catalogLogos = images
     }
   }
 

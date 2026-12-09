@@ -123,7 +123,7 @@ private struct PosterStageColumn: View {
     VStack(spacing: 4) {
       ForEach(stage.shownTools, id: \.self) { id in
         HStack(spacing: 5) {
-          PosterLogo(name: toolName(id), image: images[id], fills: PosterImages.fills(logos[id]), size: 16)
+          PosterLogo(name: toolName(id), image: images[id], size: 16)
           Text(toolName(id)).font(Typo.axis).foregroundStyle(Tone.secondary).lineLimit(1)
         }
       }

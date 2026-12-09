@@ -60,7 +60,7 @@ struct CatalogueList: View {
         ForEach(rows) { row in
           if row.id != rows.first?.id { Divider().padding(.leading, 56) }
           NavigationLink(value: CatalogRoute.entry(row.id)) {
-            CatalogueRow(row: row, lens: lens)
+            CatalogueRow(row: row, logos: state.catalogLogos, lens: lens)
           }
           .buttonStyle(CardPressStyle())
         }

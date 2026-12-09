@@ -168,6 +168,14 @@ enum ReviewSnapshots {
     state.hooks = .installed
     state.login = .enabled
     state.catalog = fixtures.catalog
+    // Les logos sont des marques : aucun dans le dépôt. `ILOT_SNAPSHOT_LOGOS` désigne un dossier de logos nommés
+    // d’après l’identifiant des fiches inventées (`pinceau.png`) ; sans lui, les fiches gardent leur symbole.
+    if let folder = ProcessInfo.processInfo.environment["ILOT_SNAPSHOT_LOGOS"] {
+      let shelf = LogoShelf(folders: [URL(fileURLWithPath: folder, isDirectory: true)])
+      state.catalogLogos = fixtures.catalog.entries.reduce(into: [:]) { logos, entry in
+        if let url = shelf.file(for: entry.id), let image = NSImage(contentsOf: url) { logos[entry.id] = image }
+      }
+    }
     state.playbooks = Playbook.defaults + [fixtures.edition, fixtures.letter, fixtures.routine]
     switch scene {
     case .today:

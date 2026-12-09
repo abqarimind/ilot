@@ -79,6 +79,21 @@ struct LogoShelfTests {
     #expect(shelf.file(for: "Canva") == nil)
   }
 
+  @Test func `un nom court trouve le logo d’une fiche du catalogue, mot entier seulement`() throws {
+    let folder = try scratchFolder("logos-proches")
+    for file in ["canva-mcp.jpeg", "claude-opus-5-5.jpeg", "exa-mcp.jpeg", "figma-mcp-server.png", "notes.txt"] {
+      try Data("x".utf8).write(to: folder.appendingPathComponent(file))
+    }
+    let shelf = LogoShelf(folders: [folder])
+    #expect(shelf.file(for: "Canva")?.lastPathComponent == "canva-mcp.jpeg")
+    #expect(shelf.file(for: "Opus 5.5")?.lastPathComponent == "claude-opus-5-5.jpeg")
+    #expect(shelf.file(for: "Figma")?.lastPathComponent == "figma-mcp-server.png")
+    // « Ex » est trop court, « Can » n’est pas un mot entier de « canva-mcp », « notes » n’est pas une image.
+    #expect(shelf.file(for: "Ex") == nil)
+    #expect(shelf.file(for: "Can") == nil)
+    #expect(shelf.file(for: "notes") == nil)
+  }
+
   @Test func `sans logo, des initiales`() {
     #expect(LogoShelf.initials("Nano Banana Pro") == "NB")
     #expect(LogoShelf.initials("fal.ai") == "FA")

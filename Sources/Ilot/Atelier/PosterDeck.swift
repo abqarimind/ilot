@@ -83,7 +83,7 @@ private struct PosterTile: View {
 
   private func card(id: String, name: String, detail: String, showsLabel: Bool, litID: String? = nil) -> some View {
     VStack(spacing: 6) {
-      PosterLogo(name: name, image: images[id], fills: PosterImages.fills(logos[id]))
+      PosterLogo(name: name, image: images[id])
         // Le cerne d’un outil en jeu, autour de la tuile : il se voit sur un logo sombre comme sur un clair.
         .overlay {
           RoundedRectangle(cornerRadius: 17, style: .continuous)
