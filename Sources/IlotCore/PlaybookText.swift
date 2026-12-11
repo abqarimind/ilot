@@ -20,7 +20,8 @@ public enum PlaybookText {
 
   /// « Porte : À corriger », dans le fil de la journée (le projet s’écrit à côté).
   public static func feed(verdict: String) -> String {
-    "Porte : " + verdict
+    // « Porte franchie » se dit seul : « Porte : Porte franchie » bégayait.
+    verdict.lowercased().hasPrefix("porte") ? verdict : "Porte : " + verdict
   }
 
   /// « À corriger, hier : le logo manque », ou « À corriger, il y a 5 min » sans motif.

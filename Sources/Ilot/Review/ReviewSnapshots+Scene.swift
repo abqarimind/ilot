@@ -21,6 +21,14 @@ extension ReviewSnapshots {
     case todayNoLoop = "aujourdhui-sans-boucle"
     /// « Ouvrir la fiche » sur la première ligne de « Ce qui t’attend », après l’affichage, comme d’un clic.
     case todayOpenProject = "aujourdhui-ouvrir-fiche"
+    /// Une journée chargée sans séance : la nuit, un matin creux, un après-midi d’allers-retours.
+    case todayCrowded = "aujourdhui-chargee"
+    /// La même, la frise survolée à 14 h 25.
+    case todayProbe = "aujourdhui-chargee-survol"
+    /// La même, la séquence du site dépliée.
+    case todayUnfolded = "aujourdhui-chargee-deplie"
+    /// La même à la taille minimale de la fenêtre.
+    case todayCrowdedCompact = "aujourdhui-chargee-min"
     case projects = "projets"
     case cycles = "projets-cycles"
     case projectsCompact = "projets-min"
@@ -113,6 +121,9 @@ extension ReviewSnapshots {
 
     /// La scène se regarde dans la fenêtre des Réglages ; les scènes de la base, sur leur seul volet.
     var isSettings: Bool { [.settings, .settingsNoBase, .settingsBasePaused].contains(self) }
+
+    /// La journée chargée du fil.
+    var isCrowded: Bool { [.todayCrowded, .todayProbe, .todayUnfolded, .todayCrowdedCompact].contains(self) }
 
     /// La scène se regarde dans la feuille posée sur l’Atelier.
     var isSheet: Bool {

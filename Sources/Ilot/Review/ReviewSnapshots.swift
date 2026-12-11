@@ -87,7 +87,7 @@ enum ReviewSnapshots {
     let hosting = NSHostingController(rootView: root)
     hosting.sizingOptions = []
     let size = scene.isSettings ? AtelierWindow.settingsSize
-      : [.todayCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact, .catalogueCompact,
+      : [.todayCompact, .todayCrowdedCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact, .catalogueCompact,
          .catalogueNoProject].contains(scene)
         ? NSSize(width: 900, height: 600)
       : NSSize(width: 1180, height: 760)
@@ -163,7 +163,7 @@ enum ReviewSnapshots {
       : scene == .todayNoLoop ? fixtures.attentionInputs()
       : scene.showsLoops ? fixtures.loopInputs()
       : fixtures.inputs(busy: scene != .todayEmpty, running: scene != .todayWaiting, waiting: scene != .todayCalm,
-                        cards: cards(scene)))
+                        crowded: scene.isCrowded, cards: cards(scene)))
     state.appNames = fixtures.appNames
     state.hooks = .installed
     state.login = .enabled
@@ -192,8 +192,12 @@ enum ReviewSnapshots {
       break
     case .settingsBasePaused:
       state.base.summary = fixtures.basePaused
-    case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact, .todayNoLoop:
+    case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact, .todayNoLoop, .todayCrowded, .todayCrowdedCompact:
       break
+    case .todayProbe:
+      state.threadProbe = fixtures.at(fixtures.today, 14, 25)
+    case .todayUnfolded:
+      state.openEpisodes = Set(state.episodes.filter { $0.project == fixtures.site && $0.events.count > 1 }.prefix(1).map(\.id))
     case .todayReport, .todayOpenProject:
       state.morningReport = fixtures.morningReport(state)
     case .todayCollapsed, .todayShown:

@@ -90,6 +90,11 @@ nonisolated struct WeekData: Equatable {
   var timeline: DayTimeline?
   /// Dans l’ordre chronologique.
   var feed: [FeedEvent] = []
+  /// La liste du fil et l’axe de sa frise ; l’instant survolé et les séquences dépliées (posés aussi par les captures).
+  var episodes: [DayEpisode] = []
+  var threadScale: ThreadScale?
+  var threadProbe: Date?
+  var openEpisodes: Set<String> = []
   var waiting: [WaitingItem] = []
   /// Sessions au travail en ce moment (îlot).
   var workingCount = 0
