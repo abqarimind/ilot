@@ -1,6 +1,6 @@
 import Foundation
 
-/// Le sixième guide : partager un playbook en paquet `.plbk`, l’installer, le mettre à jour. Il dit la même chose que
+/// Le sixième guide : partager un playbook en paquet `.plbk`, l’installer, le mettre à jour, l’exporter. Il dit la même chose que
 /// `docs/playbooks.md`, avec des mots simples, et explique d’abord les idées sur lesquelles le paquet repose.
 extension Guide {
   static let sharing = Guide(
@@ -53,6 +53,14 @@ extension Guide {
         GuideTerm("Vous l’avez modifié tous les deux", "Ta version reste, et la nouvelle est posée à côté : « \(PackageText.showBoth) » te les fait comparer."),
       ]),
       .tip("Avant d’installer, tu peux tout lire sur l’écran : chaque étape, chaque poste, chaque skill. Si quelque chose t’inquiète, n’installe pas : rien n’a encore été copié."),
+      .heading("Exporter"),
+      .text("Ton playbook n’est pas enfermé dans Îlot. Dans Réglages › Playbooks, le menu « \(ExportText.menu) » l’écrit dans un format que d’autres outils savent lire."),
+      .terms([
+        GuideTerm("En paquet .plbk", "Le fichier à envoyer : une autre personne l’installe d’un double-clic."),
+        GuideTerm("En plugin Claude Code", "Un dossier que Claude Code charge avec claude --plugin-dir : la méthode, une skill par étape, tes postes en agents."),
+        GuideTerm("En paquet Agent Companies", "Le format ouvert des équipes d’agents : tes postes, tes skills, une tâche par étape."),
+      ]),
+      .text("Ces formats ne savent pas dire une porte : chaque étape exportée s’arrête et demande la décision. Rien n’est écrasé, et le code laissé de côté à l’installation ne repart pas."),
     ])
 
   /// Le début d’un `PLAYBOOK.md` de paquet, clés en anglais. Un test vérifie qu’Îlot sait le lire.

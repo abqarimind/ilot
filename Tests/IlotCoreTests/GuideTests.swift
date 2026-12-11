@@ -71,7 +71,10 @@ import Testing
   var examples = 0
   for guide in Guide.all {
     for block in guide.blocks {
-      guard case .example(_, let markdown) = block else { continue }
+      // Les fichiers des décisions, des leçons et des rapports ne sont pas des playbooks : ils ont leur propre test.
+      guard case .example(let title, let markdown) = block, !title.hasPrefix("decisions/"), !title.hasPrefix("lecons/"),
+            !title.hasPrefix("rapports/")
+      else { continue }
       examples += 1
       let playbook = Playbook.parse(markdown: markdown, id: "exemple")
       #expect(playbook != nil, "l’exemple de \(guide.id) ne se lit pas")
@@ -134,3 +137,79 @@ import Testing
     #expect(texts.contains("« \(button) »"), "le guide ne cite pas « \(button) »")
   }
 }
+
+@Test func `the sharing guide explains the three exports, with the real menu, in under five minutes`() {
+  let guide = Guide.guide(.sharing)
+  let texts = guide.texts.joined(separator: " ")
+  #expect(texts.contains("« \(ExportText.menu) »"))
+  for format in PlaybookExportFormat.allCases {
+    let choice = ExportText.choice(format).replacingOccurrences(of: "…", with: "")
+    #expect(texts.contains(choice), "le guide ne cite pas « \(choice) »")
+  }
+  #expect(texts.contains("claude --plugin-dir"))
+  #expect(guide.readingMinutes <= 5)
+}
+
+@Test func `the base guide shows a real decisions file and names the real buttons of the Base pane`() throws {
+  let guide = Guide.guide(.base)
+  let example = try #require(guide.blocks.compactMap { block -> (String, String)? in
+    if case .example(let title, let markdown) = block { (title, markdown) } else { nil }
+  }.first)
+  #expect(example.0 == "decisions/2026-12.md")
+  #expect(example.1 == Guide.decisionExample)
+  #expect(example.1.hasPrefix("# Décisions de décembre 2026\n\n## "))
+  #expect(example.1.contains("Motif : "))
+  let texts = guide.texts.joined(separator: " ")
+  for button in [BaseText.createInDocuments, BaseText.moveAction] {
+    #expect(texts.contains("« \(button) »"), "le guide ne cite pas « \(button) »")
+  }
+  for word in ["commit", "revenir en arrière", "pousse"] {
+    #expect(texts.contains(word), "le guide ne parle pas de \(word)")
+  }
+  #expect(guide.blocks.contains(.link(.settings(.base))))
+  #expect(Guide.guide(.base).next == .loops)
+}
+
+@Test func `the loops guide explains the rhythm, the lesson and the five states, with a real lessons file`() throws {
+  let guide = Guide.guide(.loops)
+  #expect(guide.title == "Tes boucles")
+  #expect(Guide.all.last?.id == .loops)
+  let examples = guide.blocks.compactMap { block -> (String, String)? in
+    if case .example(let title, let markdown) = block { (title, markdown) } else { nil }
+  }
+  let lessons = try #require(examples.first { $0.0 == "lecons/2026-12.md" })
+  #expect(lessons.1 == Guide.lessonExample)
+  #expect(lessons.1.hasPrefix("# Leçons de décembre 2026\n\n## "))
+  #expect(lessons.1.contains("Ce que je retiens : "))
+  let header = try #require(examples.first { $0.0 == "Lettre du jeudi.md" })
+  #expect(Playbook.parse(markdown: header.1, id: "lettre")?.rhythm == .weekly(weekday: 5))
+  let texts = guide.texts.joined(separator: " ")
+  for state in LoopHealth.State.allCases {
+    #expect(texts.contains(state.label), "le guide n’explique pas « \(state.label) »")
+  }
+  for button in [PlaybookText.newCycle, LessonText.record, LessonText.nothing, LessonText.question] {
+    #expect(texts.contains("« \(button) »"), "le guide ne cite pas « \(button) »")
+  }
+  #expect(guide.blocks.contains(.link(.settings(.base))))
+  #expect(guide.blocks.contains(.link(.projects)))
+}
+
+@Test func `the loops guide explains what waits for you and the morning report, with a real report file`() throws {
+  let guide = Guide.guide(.loops)
+  let texts = guide.texts.joined(separator: " ")
+  for title in [AttentionText.title, ReportText.title] {
+    #expect(texts.contains("« \(title) »"), "le guide ne présente pas « \(title) »")
+  }
+  for word in ["depuis", "trois lignes", "rapports/", "Reprendre", "Ouvrir la fiche"] {
+    #expect(texts.contains(word), "le guide ne parle pas de \(word)")
+  }
+  let report = try #require(guide.blocks.compactMap { block -> (String, String)? in
+    if case .example(let title, let markdown) = block { (title, markdown) } else { nil }
+  }.first { $0.0.hasPrefix("rapports/") })
+  #expect(report.0 == "rapports/2026-12-10.md")
+  #expect(report.1 == Guide.reportExample)
+  #expect(report.1.hasPrefix("# Rapport du matin du 10 décembre 2026\n\n## "))
+  #expect(guide.blocks.contains(.link(.today)))
+  #expect(guide.readingMinutes <= 5)
+}
+

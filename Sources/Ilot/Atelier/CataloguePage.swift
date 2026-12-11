@@ -29,6 +29,8 @@ struct CatalogueStack: View {
             } else {
               missing(CatalogText.missingModel)
             }
+          case .sort:
+            CatalogueSortPage(state: state)
           }
         }
     }
@@ -71,6 +73,15 @@ struct CataloguePage: View {
     .onChange(of: state.searchRequests) { searchFocused = true }
     .toolbar {
       // La séance, puis la recherche au bord (même ordre que Projets).
+      ToolbarItem(placement: .primaryAction) {
+        Button {
+          state.catalogPath = [.sort]
+        } label: {
+          Label(CatalogSortText.open, systemImage: "square.stack.3d.down.right")
+        }
+        .help(CatalogSortText.openHelp)
+        .disabled(state.catalog.entries.isEmpty)
+      }
       SeanceToolbar(state: state)
       if #available(macOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
     }

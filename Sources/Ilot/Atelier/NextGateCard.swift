@@ -39,14 +39,16 @@ struct NextGateCard: View {
     let options = GateOptions(card: followed.card, playbook: playbook, stage: stage, now: state.now,
                               calendar: state.calendar)
     let tools = StageTools(stage: stage, catalog: state.catalog)
-    return GateSummary(playbook: playbook, stage: stage, cycle: item.card.cycle, lane: followed.lane) {
+    return GateSummary(playbook: playbook, stage: stage, cycle: item.card.cycle, lane: followed.lane,
+                       health: state.loopHealth(item)) {
+      // L’affiche d’abord, d’un coup d’œil ; elle ouvre le fichier pour le détail.
       Button {
-        state.actions?.openPlaybook(playbook.id)
+        state.actions?.showPoster(playbook.id)
       } label: {
         Label("Playbook", systemImage: "book.closed")
       }
       .buttonStyle(.borderless)
-      .help("Ouvrir le playbook « \(playbook.title) » pour le modifier")
+      .help("Voir l’affiche du playbook « \(playbook.title) » : ses outils, le geste des agents, ce que toi seul fais")
     } decision: {
       decision(options)
       toolsRow(tools)
@@ -61,7 +63,7 @@ struct NextGateCard: View {
       .buttonStyle(ProminenceStyle(prominent: !options.asksVerdict))
       .help("Copie le prompt de l’étape, à coller dans une session Claude Code du projet")
       if !options.asksVerdict, let choice = options.choices.first {
-        Button(choice.title) { decide(choice.verdict) }
+        Button(choice.title) { decide(choice) }
           .buttonStyle(.bordered)
           .help(choice.help)
       }
@@ -92,7 +94,7 @@ struct NextGateCard: View {
             .padding(.top, Space.xs)
           HStack(spacing: Space.s) {
             ForEach(Array(options.choices.enumerated()), id: \.element.id) { index, choice in
-              Button(choice.title) { decide(choice.verdict) }
+              Button(choice.title) { decide(choice) }
                 .buttonStyle(ProminenceStyle(prominent: index == 0))
                 .help(choice.help)
             }
@@ -144,9 +146,15 @@ struct NextGateCard: View {
     }
   }
 
-  private func decide(_ verdict: Verdict) {
-    let typed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
-    state.actions?.decide(root: item.card.root, verdict: verdict, reason: typed.isEmpty ? nil : typed)
+  /// Un choix qui ferme le cycle demande d’abord la leçon (la feuille décide) ; les autres décident tout de suite.
+  private func decide(_ choice: GateOptions.Choice) {
+    let typed = reason.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+    if choice.closesCycle {
+      state.lessonRequest = LessonRequest(root: item.card.root, verdict: choice.verdict, reason: typed,
+                                          project: item.card.name, cycle: item.card.cycle)
+    } else {
+      state.actions?.decide(root: item.card.root, verdict: choice.verdict, reason: typed, lesson: nil)
+    }
     reason = ""
   }
 
@@ -159,7 +167,8 @@ struct NextGateCard: View {
   }
 
   private func copyPrompt(playbook: Playbook, stage: PlaybookStage, lane: PlaybookLane) {
-    let text = PlaybookPrompt.text(project: item.card.name, playbook: playbook, stage: stage, lane: lane)
+    let text = PlaybookPrompt.text(project: item.card.name, playbook: playbook, stage: stage, lane: lane,
+                                   memory: state.memoryBase, rhythm: state.loopRhythm(item.card))
     NSPasteboard.general.clearContents()
     NSPasteboard.general.setString(text, forType: .string)
     copied = true
@@ -180,72 +189,5 @@ private struct ProminenceStyle: PrimitiveButtonStyle {
     } else {
       Button(configuration).buttonStyle(.bordered)
     }
-  }
-}
-
-/// La porte d’une étape : où en est le playbook, l’anneau, l’étape, son fichier et sa décision de sortie, puis les
-/// gestes. Partagée par la fiche d’un projet et par le guide « Suivre un projet », qui la montre telle quelle.
-struct GateSummary<Accessory: View, Decision: View, Actions: View>: View {
-  let playbook: Playbook
-  let stage: PlaybookStage
-  let cycle: Int
-  /// La voie suivie : dite dans l’en-tête si elle est courte.
-  var lane: PlaybookLane = .full
-  @ViewBuilder var accessory: Accessory
-  /// Sous la décision de sortie : qui décide, les verdicts (la fiche d’un projet).
-  @ViewBuilder var decision: Decision
-  @ViewBuilder var actions: Actions
-
-  var body: some View {
-    let number = (playbook.index(of: stage.id) ?? 0) + 1
-    VStack(alignment: .leading, spacing: Space.l) {
-      SectionHeader(title: "Prochaine porte",
-                    detail: PlaybookText.gateDetail(playbook: playbook.title, number: number,
-                                                    count: playbook.stages.count, cycle: cycle, lane: lane)) {
-        accessory
-      }
-      HStack(alignment: .center, spacing: Space.m) {
-        CycleRing(playbook: playbook, step: stage.id, cycle: cycle, size: 44, lineWidth: 5)
-        Text(stage.title)
-          .font(Typo.signature)
-          .contentTransition(.opacity)
-        if !stage.artifacts.isEmpty {
-          Text(stage.artifacts.joined(separator: " · "))
-            .font(Typo.mono)
-            .foregroundStyle(Tone.secondary)
-            .lineLimit(1)
-        }
-      }
-      if stage.gate == .human {
-        VStack(alignment: .leading, spacing: Space.xs) {
-          Text("Décision de sortie")
-            .font(Typo.label)
-            .foregroundStyle(Tone.secondary)
-          Text(stage.exit)
-            .font(Typo.body)
-            .foregroundStyle(Tone.primary)
-            .lineSpacing(2)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-      } else {
-        Text(PlaybookText.noDecision)
-          .font(Typo.secondary)
-          .foregroundStyle(Tone.secondary)
-      }
-      decision
-      HStack(spacing: Space.s) {
-        actions
-        Spacer(minLength: 0)
-      }
-    }
-  }
-}
-
-extension GateSummary where Decision == EmptyView {
-  /// Sans verdicts ni décideur : le guide « Suivre un projet » montre la porte telle quelle.
-  init(playbook: Playbook, stage: PlaybookStage, cycle: Int, @ViewBuilder accessory: () -> Accessory,
-       @ViewBuilder actions: () -> Actions) {
-    self.init(playbook: playbook, stage: stage, cycle: cycle, accessory: accessory, decision: { EmptyView() },
-              actions: actions)
   }
 }

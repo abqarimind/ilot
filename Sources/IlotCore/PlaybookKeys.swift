@@ -16,11 +16,12 @@ enum PlaybookKeys {
   static let stage: [String: String] = [
     "fichiers": "files", "sortie": "exit", "prompt": "prompt", "source": "source", "porte": "gate",
     "décideur": "decider", "verdicts": "verdicts", "voie": "lane", "outils": "tools", "poste": "role",
+    "geste": "pattern", "interventions": "interventions",
   ]
   /// Les clés qui ne valent qu’en tête, avant la première étape.
   static let header: [String: String] = [
     "source": "source", "format": "format", "description": "description", "version": "version",
-    "auteurs": "authors", "licence": "license", "connecteurs": "connectors",
+    "auteurs": "authors", "licence": "license", "connecteurs": "connectors", "rythme": "rhythm",
   ]
   /// Les autres façons d’écrire une clé : sans accent.
   static let spellings = ["decideur": "décideur"]
@@ -87,6 +88,23 @@ enum PlaybookKeys {
     language == .french ? "facultatif" : "optional"
   }
 
+  /// « via fal.ai » : le fournisseur d’un outil, même mot dans les deux langues.
+  static let viaPrefix = "via "
+
+  /// « pour vectoriser », « to execute », « for planning » : à quoi sert l’outil.
+  static func purposePrefix(in language: PlaybookKeyLanguage) -> String {
+    language == .french ? "pour " : "to "
+  }
+
+  static let purposePrefixes = ["pour ", "to ", "for "]
+
+  /// Le texte d’une étiquette qui commence par l’un des préfixes, sans lui ; `nil` sinon, ou s’il ne reste rien.
+  static func value(of label: String, after prefixes: [String]) -> String? {
+    guard let prefix = prefixes.first(where: { label.lowercased().hasPrefix($0) }) else { return nil }
+    let rest = label.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces)
+    return rest.isEmpty ? nil : rest
+  }
+
   /// Marque un verdict, autre que le premier, qui fait aussi avancer l’étape : « (suite) », « (advances) ».
   static func advancesMarker(in language: PlaybookKeyLanguage) -> String {
     language == .french ? "(suite)" : "(advances)"
@@ -107,9 +125,15 @@ extension Playbook {
           .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         let accesses = labels.compactMap { PlaybookKeys.access(label: $0) }
         let optional = labels.contains { PlaybookKeys.isOptional(label: $0) }
-        let understood = labels.allSatisfy { PlaybookKeys.access(label: $0) != nil || PlaybookKeys.isOptional(label: $0) }
-        if !name.isEmpty, !labels.isEmpty, understood, accesses.count <= 1 {
-          return StageTool(name: name, access: accesses.first, optional: optional)
+        let providers = labels.compactMap { PlaybookKeys.value(of: $0, after: [PlaybookKeys.viaPrefix]) }
+        let purposes = labels.compactMap { PlaybookKeys.value(of: $0, after: PlaybookKeys.purposePrefixes) }
+        let understood = labels.allSatisfy {
+          PlaybookKeys.access(label: $0) != nil || PlaybookKeys.isOptional(label: $0)
+            || PlaybookKeys.value(of: $0, after: [PlaybookKeys.viaPrefix] + PlaybookKeys.purposePrefixes) != nil
+        }
+        if !name.isEmpty, !labels.isEmpty, understood, accesses.count <= 1, providers.count <= 1, purposes.count <= 1 {
+          return StageTool(name: name, access: accesses.first, optional: optional, provider: providers.first,
+                           purpose: purposes.first)
         }
       }
       return StageTool(name: item)

@@ -51,4 +51,24 @@ public enum PlaybookDetector {
     }
     return names
   }
+
+  /// Le fichier de l’étape dans le dossier du projet (à la racine ou dans un sous-dossier usuel, sans tenir compte de
+  /// la casse), avec sa date de modification ; s’il y en a plusieurs, le plus récemment modifié. `nil` s’il n’existe
+  /// pas encore.
+  public static func stageFile(_ stage: PlaybookStage, in folder: URL) -> StageFile? {
+    let wanted = Set(stage.artifacts.map { $0.lowercased() })
+    guard !wanted.isEmpty else { return nil }
+    let manager = FileManager.default
+    let root = (try? manager.contentsOfDirectory(atPath: folder.path)) ?? []
+    let places = [folder] + root.filter { folders.contains($0.lowercased()) }.map { folder.appendingPathComponent($0) }
+    var found: StageFile?
+    for place in places {
+      for name in (try? manager.contentsOfDirectory(atPath: place.path)) ?? [] where wanted.contains(name.lowercased()) {
+        let path = place.appendingPathComponent(name).path
+        guard let modified = (try? manager.attributesOfItem(atPath: path))?[.modificationDate] as? Date else { continue }
+        if found.map({ modified > $0.modified }) ?? true { found = StageFile(name: name, modified: modified) }
+      }
+    }
+    return found
+  }
 }

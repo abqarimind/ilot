@@ -8,6 +8,8 @@ public enum GuideID: String, CaseIterable, Identifiable, Sendable {
   case projects
   case writing
   case sharing
+  case base
+  case loops
 
   public var id: String { rawValue }
 }
@@ -94,12 +96,14 @@ public enum GuideLink: Equatable, Sendable {
   case guide(GuideID)
   case settings(SettingsPane)
   case projects
+  case today
 
   public var title: String {
     switch self {
     case .guide(let id): "Lire « \(Guide.guide(id).title) »"
     case .settings(let pane): "Ouvrir Réglages › \(pane.title)"
     case .projects: "Voir mes projets"
+    case .today: "Voir Aujourd’hui"
     }
   }
 
@@ -108,6 +112,7 @@ public enum GuideLink: Equatable, Sendable {
     case .guide: "arrow.right"
     case .settings: "gearshape"
     case .projects: "square.grid.2x2"
+    case .today: "sun.max"
     }
   }
 }
@@ -140,6 +145,8 @@ public struct Guide: Equatable, Sendable, Identifiable {
     case .projects: projects
     case .writing: writing
     case .sharing: sharing
+    case .base: base
+    case .loops: loops
     }
   }
 

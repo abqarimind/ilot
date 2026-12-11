@@ -33,6 +33,8 @@ public struct IlotFiles: Sendable {
   public var catalogue: URL { support.appendingPathComponent("catalogue", isDirectory: true) }
   /// Marques posées sur les fiches du catalogue (« déjà chez moi », « pas pour moi »).
   public var catalogueMarks: URL { support.appendingPathComponent("catalogue-marks.json") }
+  /// Le classement que la personne fait des outils (le mur de classement).
+  public var catalogueRanking: URL { support.appendingPathComponent("catalogue-tri.json") }
   /// Réponses de l’IA de l’Atelier, par jour et par projet.
   public var aiCache: URL { support.appendingPathComponent("ai-cache", isDirectory: true) }
 

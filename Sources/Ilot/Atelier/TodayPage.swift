@@ -1,7 +1,7 @@
 import IlotCore
 import SwiftUI
 
-/// « Aujourd’hui », par ordre d’importance (DESIGN_SPEC.md § 4) : ce qui t’attend, la séance, les chiffres du jour,
+/// « Aujourd’hui », par ordre d’importance (DESIGN_SPEC.md § 4) : le rapport du matin, ce qui t’attend, la séance, les chiffres du jour,
 /// puis le fil et le point à la demande. Fenêtre étroite : le point passe sous le fil au lieu de l’écraser.
 struct TodayPage: View {
   @Bindable var state: AtelierState
@@ -16,8 +16,11 @@ struct TodayPage: View {
         SeanceStrip(state: state)
         EmptyDay(state: state)
       } else {
+        if let report = state.morningReport {
+          MorningReportCard(state: state, report: report)
+        }
         WaitingSection(state: state)
-        SeanceStrip(state: state, prominent: state.waiting.isEmpty)
+        SeanceStrip(state: state, prominent: state.attention.isEmpty)
         StatBand(figures: StatFigures.today(state.stats, working: state.workingCount))
         threadAndReview
       }
@@ -56,7 +59,8 @@ struct TodayPage: View {
   }
 
   private var isEmptyDay: Bool {
-    state.seance == nil && state.feed.isEmpty && (state.timeline?.lanes.isEmpty ?? true) && state.waiting.isEmpty
+    state.seance == nil && state.feed.isEmpty && (state.timeline?.lanes.isEmpty ?? true) && state.attention.isEmpty
+      && state.morningReport == nil
   }
 }
 

@@ -45,5 +45,12 @@ extension ReviewFixtures {
   static let skillCopies: [SkillCopyKey: SkillCopyFeedback] = [
     SkillCopyKey(playbook: "lettre-du-jeudi", skill: "relecture"): SkillCopyFeedback(.success(())),
   ]
+
+  /// « Édition », exporté en plugin Claude Code dans les Téléchargements d’une personne inventée.
+  static var exportOutcome: ExportOutcome {
+    let home = URL(fileURLWithPath: "/Users/delta", isDirectory: true)
+    return ExportOutcome(playbook: "edition-demo", format: .claudePlugin,
+                         result: .success(home.appendingPathComponent("Downloads/edition-demo")), home: home)
+  }
 }
 #endif

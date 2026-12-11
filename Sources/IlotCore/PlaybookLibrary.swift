@@ -10,14 +10,17 @@ public struct PlaybookLibrary: Sendable {
     self.directory = directory
   }
 
-  /// Écrit les playbooks de départ absents ; ne touche jamais un fichier existant.
-  public func installDefaults() {
+  /// Écrit les playbooks de départ absents ; ne touche jamais un fichier existant. Rend les identifiants écrits.
+  @discardableResult
+  public func installDefaults() -> [String] {
     try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    var written: [String] = []
     for playbook in Playbook.defaults {
       let url = directory.appendingPathComponent(playbook.id + ".md")
       guard !FileManager.default.fileExists(atPath: url.path) else { continue }
-      try? Data(playbook.markdown.utf8).write(to: url, options: .atomic)
+      if (try? Data(playbook.markdown.utf8).write(to: url, options: .atomic)) != nil { written.append(playbook.id) }
     }
+    return written
   }
 
   /// Ajoute un playbook fourni (un exemple) au dossier ; ne remplace jamais un fichier existant. Vrai s’il a été écrit.

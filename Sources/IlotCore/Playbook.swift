@@ -39,11 +39,18 @@ public struct StageTool: Equatable, Sendable {
   public var access: ToolAccess?
   /// Le playbook s’en passe : « (facultatif) », « (optional) ».
   public var optional: Bool
+  /// Le fournisseur qui donne accès à l’outil, souvent un modèle : « (via fal.ai) », « (via Claude) ».
+  public var provider: String?
+  /// À quoi il sert dans l’étape : « (pour vectoriser) », « (to execute) ».
+  public var purpose: String?
 
-  public init(name: String, access: ToolAccess? = nil, optional: Bool = false) {
+  public init(name: String, access: ToolAccess? = nil, optional: Bool = false, provider: String? = nil,
+              purpose: String? = nil) {
     self.name = name
     self.access = access
     self.optional = optional
+    self.provider = provider
+    self.purpose = purpose
   }
 
   /// « context7 (lecture) », « Régie (engage de l’argent, facultatif) », ou le nom seul : tel qu’il s’écrit dans le
@@ -54,7 +61,10 @@ public struct StageTool: Equatable, Sendable {
 
   /// Le même, avec les étiquettes dans la langue demandée : « Régie (spends money, optional) ».
   public func written(in language: PlaybookKeyLanguage) -> String {
-    var labels = access.map { [PlaybookKeys.access($0, in: language)] } ?? []
+    var labels: [String] = []
+    if let provider { labels.append(PlaybookKeys.viaPrefix + provider) }
+    if let purpose { labels.append(PlaybookKeys.purposePrefix(in: language) + purpose) }
+    if let access { labels.append(PlaybookKeys.access(access, in: language)) }
     if optional { labels.append(PlaybookKeys.optional(in: language)) }
     return labels.isEmpty ? name : name + " (" + labels.joined(separator: ", ") + ")"
   }
@@ -83,10 +93,16 @@ public struct PlaybookStage: Equatable, Sendable, Identifiable {
   public var tools: [StageTool]
   /// Le poste qui fait l’étape (`poste:`), par son nom de dossier dans le paquet (`postes/<nom>/AGENTS.md`).
   public var role: String?
+  /// Comment les agents travaillent pendant l’étape (`geste:`) ; `nil` si le playbook ne le dit pas.
+  public var pattern: AgentPattern?
+  /// Les gestes que seule une personne peut faire pendant l’étape (`interventions:`), dans l’ordre écrit.
+  public var interventions: [HumanAct]
 
   public init(id: String, title: String, artifacts: [String], exit: String, prompt: String, gate: GateKind = .human,
               decider: String? = nil, verdicts: [Verdict] = [], inShortLane: Bool = false, tools: [StageTool] = [],
-              role: String? = nil) {
+              role: String? = nil, pattern: AgentPattern? = nil, interventions: [HumanAct] = []) {
+    self.pattern = pattern
+    self.interventions = interventions
     self.id = id
     self.title = title
     self.artifacts = artifacts
@@ -145,10 +161,12 @@ public struct Playbook: Equatable, Sendable, Identifiable {
   public var license: String?
   /// Les connecteurs que le playbook demande, sans jamais les installer (`connecteurs:`).
   public var connectors: [StageTool]
+  /// Le rythme proposé aux projets qui le suivent (`rythme: chaque jeudi`) ; `nil` : un projet qui se finit.
+  public var rhythm: LoopRhythm?
 
   public init(id: String, title: String, source: String? = nil, method: String? = nil, stages: [PlaybookStage],
               formatVersion: String? = nil, description: String? = nil, version: String? = nil, authors: [String] = [],
-              license: String? = nil, connectors: [StageTool] = []) {
+              license: String? = nil, connectors: [StageTool] = [], rhythm: LoopRhythm? = nil) {
     self.id = id
     self.title = title
     self.source = source
@@ -160,6 +178,8 @@ public struct Playbook: Equatable, Sendable, Identifiable {
     self.authors = authors
     self.license = license
     self.connectors = connectors
+    // Un playbook ne connaît pas tes dates : son rythme n’a pas d’ancre.
+    self.rhythm = rhythm?.unanchored
   }
 
   public func stage(_ id: String?) -> PlaybookStage? {

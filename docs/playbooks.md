@@ -57,6 +57,7 @@ prompt: …
 | --- | --- | --- |
 | `# Titre` | Le nom du playbook | oui |
 | `source:` | L'auteur de la méthode, ou un lien | pour la galerie |
+| `rythme:` | Le rythme proposé aux projets qui suivent ce playbook : ils deviennent des boucles (voir plus bas) | non |
 | Texte libre sous le titre | Ta façon de travailler | non |
 | `## Titre` | Une étape. L'ordre du fichier est l'ordre des étapes | au moins une |
 | `fichiers:` | Les fichiers qui prouvent que l'étape est faite, séparés par des virgules. Le premier est celui à produire | recommandé |
@@ -97,6 +98,8 @@ Le nom du fichier sert d'identifiant : minuscules, sans accents, avec des tirets
 | `voie: courte` | `lane: short` | étape |
 | `outils:` | `tools:` | étape |
 | `poste:` | `role:` | étape |
+| `geste: confronter` | `pattern: confront` | étape |
+| `interventions: payer (Crédits)` | `interventions: pay (Crédits)` | étape |
 | `source:` | `source:` | en-tête |
 | `format:` | `format:` | en-tête |
 | `description:` | `description:` | en-tête |
@@ -104,10 +107,47 @@ Le nom du fichier sert d'identifiant : minuscules, sans accents, avec des tirets
 | `auteurs:` | `authors:` | en-tête |
 | `licence:` | `license:` | en-tête |
 | `connecteurs:` | `connectors:` | en-tête |
+| `rythme:` | `rhythm:` | en-tête |
 
-Les étiquettes entre parenthèses suivent la même règle : `(lecture)` et `(read)`, `(écriture)` et `(write)`, `(engage de l’argent)` et `(spends money)`, `(facultatif)` et `(optional)`, à combiner : `Régie publicitaire (engage de l’argent, facultatif)`. Un verdict qui fait avancer s’écrit `(suite)` ou `(advances)`.
+Les étiquettes entre parenthèses suivent la même règle : `(lecture)` et `(read)`, `(écriture)` et `(write)`, `(engage de l’argent)` et `(spends money)`, `(facultatif)` et `(optional)`, à combiner : `Régie publicitaire (engage de l’argent, facultatif)`. Un verdict qui fait avancer s’écrit `(suite)` ou `(advances)`. Deux étiquettes disent d’où vient un outil et à quoi il sert : `(via fal.ai)` (le fournisseur, souvent celui d’un modèle) et `(pour vectoriser)` ou `(to execute)`. Exemple : `Recraft V3 (via fal.ai, pour vectoriser, engage de l’argent)`.
+
+Les gestes s’écrivent `enchaîner` / `chain`, `en parallèle` / `parallel`, `aiguiller` / `route`, `orchestrer` / `orchestrate`, `confronter` / `confront` ; les interventions `décider` / `decide`, `orienter` / `steer`, `payer` / `pay`, `compte` / `account`, `connexion` / `sign-in`.
 
 Les clés d’en-tête se placent sous `source:`, avant la première étape ; `poste:` se place juste sous le titre de l’étape, avec les autres clés facultatives. `format: playbook/1` dit la version du format. Une ancienne version d’Îlot ignore `poste:` ; elle lit les nouvelles clés d’en-tête comme du texte libre.
+
+### L'affiche d'un playbook
+
+Réglages › Playbooks › « Affiche », ou le bouton « Playbook » de la carte d'un projet, montre le playbook d'un coup d'œil : sa promesse (`description:`), ses outils avec leurs logos, les modèles rangés derrière leur fournisseur, puis chaque étape avec le **geste** de ses agents et ce que **toi seul** fais. À l'ouverture, l'affiche se raconte une fois, étape par étape ; au survol d'une étape, ses agents travaillent en boucle et seuls ses outils restent en haut.
+
+- **`geste:`** dit comment les agents travaillent pendant l'étape. Ce sont les cinq schémas décrits par Anthropic (« Building effective agents ») : chaque agent passe son travail au suivant (`enchaîner`), plusieurs agents en même temps puis on rassemble (`en parallèle`), le cas choisit une voie (`aiguiller`), un agent répartit le travail puis assemble (`orchestrer`), un agent propose et un autre critique (`confronter`). Sans clé, l'affiche dessine `enchaîner`.
+- **`interventions:`** dit où ta responsabilité est engagée : `décider`, `orienter` (l'intention, la patte qui fait la personnalité du résultat), `payer`, `compte` (en créer un), `connexion` (se connecter, donner une clé). Un libellé court entre parenthèses remplace celui du geste : `payer (Crédits fal)`. Une étape avec une porte humaine compte déjà une décision.
+- **Les logos** se rangent dans le dossier `logos/` de la base (ou du paquet), un fichier par nom d'outil en slug : `fal-ai.png`, `opus-5-5.svg`, `canva.jpg`. Sans logo, l'affiche montre les initiales. Îlot n'en fournit aucun : ce sont des marques.
+
+Ces clés se placent elles aussi juste sous le titre de l'étape, avant `fichiers:`.
+
+### Le rythme d'une boucle
+
+Un projet qui suit un playbook devient une **boucle** quand il a un rythme : il repart à chaque échéance (une lettre chaque jeudi, une veille chaque jour, la facturation chaque mois). Le rythme se choisit sur la fiche du projet ; un playbook peut en proposer un par défaut, sous `source:` :
+
+```markdown
+# Lettre du jeudi
+source: Atelier Démo
+rythme: chaque jeudi
+```
+
+La fiche le reprend en « proposé », comme l'étape devinée, tant que tu n'en as pas choisi un à la main. Une version d'Îlot qui ne connaît pas cette clé la lit comme du texte libre.
+
+| Rythme | En français | En anglais |
+| --- | --- | --- |
+| Aucun (par défaut) | `aucun`, ou pas de clé | `none` |
+| Chaque jour | `chaque jour`, `tous les jours` | `daily`, `every day` |
+| Chaque semaine, tel jour | `chaque jeudi`, `chaque semaine le jeudi` | `every thursday`, `weekly on thursday` |
+| Toutes les deux semaines, tel jour | `toutes les deux semaines le lundi`, `un lundi sur deux` | `every two weeks on monday`, `every other monday` |
+| Chaque mois, tel jour | `chaque mois le 5`, `le 1er de chaque mois`, `chaque mois le dernier jour` | `monthly on the 5th`, `monthly on the last day` |
+
+La lecture est tolérante : majuscules, accents et ponctuation ne comptent pas. « Chaque semaine » sans jour se lit le lundi, « chaque mois » sans jour le 1er ; un jour du mois au-delà du 28 se lit « dernier jour ». Un rythme incompris est ignoré : le playbook ne propose alors aucun rythme. Îlot écrit `chaque jeudi` en français et `every thursday` en anglais.
+
+À chaque fin de cycle, Îlot demande ce que tu en retiens ; la leçon va dans la base (`lecons/AAAA-MM.md`). La fiche dit l'état de la boucle : bloquée, en retard, muette, sans leçon ou en forme (voir le guide « Tes boucles »).
 
 ## Comment Îlot devine l'étape
 
@@ -242,7 +282,53 @@ Les skills d'un paquet installé restent dans son dossier : Îlot ne les copie j
 - seul ce qui a été installé voyage : le code laissé de côté reste dehors, même ajouté depuis à la main ;
 - une fois copiée, la ligne dit « Copiée ».
 
-À venir : le bouton « Exporter ».
+### Exporter
+
+Ton playbook n’est pas enfermé dans Îlot. Dans **Réglages → Playbooks**, le menu « Exporter », à côté de « Modifier », propose trois formats. La base « Développement » s’exporte aussi.
+
+| Choix | Ce qu’Îlot écrit |
+| --- | --- |
+| « En paquet .plbk… » | L’archive, à l’endroit choisi (nom proposé : `<id>.plbk`). Un playbook `.md` y devient un `PLAYBOOK.md` écrit en anglais (`format: playbook/1`) ; un paquet installé y part tel qu’il est maintenant, avec tes modifications |
+| « En plugin Claude Code… » | Un dossier `<id>/` dans le dossier choisi, à charger avec `claude --plugin-dir <dossier>` |
+| « En paquet Agent Companies… » | Un dossier `<id>/` au format Agent Companies (`COMPANY.md`) |
+
+Le plugin Claude Code :
+
+```text
+marque/
+├── .claude-plugin/plugin.json        name, displayName, version (sinon 0.1.0), description, author, license,
+│                                     keywords ; metadata.ilot garde l’ordre des étapes, leurs fichiers, décisions,
+│                                     portes, décideurs, verdicts, voie, outils, postes, et les connecteurs
+├── skills/marque/SKILL.md            la méthode, la liste des étapes et la règle des portes
+├── skills/marque-diagnostic/SKILL.md une skill par étape, disable-model-invocation: true : /marque:marque-diagnostic
+├── skills/revue-de-marque/SKILL.md   les skills du paquet, telles quelles
+├── agents/directrice-artistique.md   un sous-agent par poste (name, description, skills ; title et reportsTo en commentaire)
+└── README.md                         d’où il vient, les connecteurs à brancher, comment l’essayer
+```
+
+Le paquet Agent Companies :
+
+```text
+marque/
+├── COMPANY.md                            schema: agentcompanies/v1, kind: company, slug, name, description, version,
+│                                         license, authors, metadata.ilot (portes et ordre) ; corps : la méthode
+├── agents/directrice-artistique/AGENTS.md les postes, tels quels
+├── skills/revue-de-marque/SKILL.md       les skills, telles quelles
+├── projects/marque/PROJECT.md            la méthode
+└── tasks/01-diagnostic/TASK.md           une tâche par étape : name, description, assignee (le poste), project,
+                                          metadata.ilot (ordre, fichiers, décision, porte, décideur, verdicts) ; corps : le prompt
+```
+
+Ces deux formats ne savent pas dire une porte : chaque skill d’étape (ou chaque tâche) s’arrête et demande la décision, et la porte reste lisible dans `metadata.ilot`. Aucun `.mcp.json` n’est écrit : le README nomme les connecteurs, Îlot ne connaît pas leur configuration.
+
+Les règles communes :
+
+- un export ne suit jamais un lien, ne copie jamais les dossiers `.ilot-*`, ni le code d’une skill installée sans lui ;
+- il n’écrase rien : si la cible existe, il s’appelle `marque-2`, puis `marque-3`… ;
+- il s’écrit d’abord dans un élément caché voisin, renommé à la fin : il est là en entier, ou pas du tout ;
+- aucun chemin propre à ta machine, aucun secret.
+
+Après coup, une ligne dit où est l’export (« Exporté : ~/Downloads/marque.plbk ») avec « Montrer dans le Finder », ou l’erreur en clair. Pour un plugin, elle rappelle la commande qui l’essaie. Pour le vérifier : `claude plugin validate <dossier>`.
 
 ## Partager le tien
 

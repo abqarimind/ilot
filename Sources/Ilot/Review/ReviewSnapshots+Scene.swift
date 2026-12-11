@@ -15,6 +15,12 @@ extension ReviewSnapshots {
     case todayHidden = "aujourdhui-masquee"
     /// Barre latérale rouverte après l’ouverture.
     case todayShown = "aujourdhui-rouverte"
+    /// Le rapport du matin déplié, puis « Ce qui t’attend » : sessions, portes et une boucle en retard.
+    case todayReport = "aujourdhui-rapport"
+    /// Sans boucle : le registre seul (deux sessions, une porte), sans carte de rapport.
+    case todayNoLoop = "aujourdhui-sans-boucle"
+    /// « Ouvrir la fiche » sur la première ligne de « Ce qui t’attend », après l’affichage, comme d’un clic.
+    case todayOpenProject = "aujourdhui-ouvrir-fiche"
     case projects = "projets"
     case cycles = "projets-cycles"
     case projectsCompact = "projets-min"
@@ -36,6 +42,10 @@ extension ReviewSnapshots {
     /// Une semaine passée : « Cette semaine » apparaît.
     case weekPast = "semaine-passee"
     case settings = "reglages"
+    /// Réglages › Base sans base choisie.
+    case settingsNoBase = "reglages-base-aucune"
+    /// Réglages › Base, l’historique en pause sur un conflit, rien à déménager.
+    case settingsBasePaused = "reglages-base-pause"
     case guides = "guides"
     case guidesCompact = "guides-min"
     /// Un guide par scène : `guide-playbooks`, `guide-projects`…
@@ -45,6 +55,8 @@ extension ReviewSnapshots {
     case guideProjects = "guide-projects"
     case guideWriting = "guide-writing"
     case guideSharing = "guide-sharing"
+    case guideBase = "guide-base"
+    case guideLoops = "guide-loops"
     case guidePlaybooksCompact = "guide-playbooks-min"
     case catalogue = "catalogue"
     case catalogueCompact = "catalogue-min"
@@ -53,6 +65,8 @@ extension ReviewSnapshots {
     /// Un texte cherché sans résultat.
     case catalogueSearch = "catalogue-recherche"
     case catalogueEntry = "catalogue-fiche"
+    /// Le mur de classement, avec quelques outils déjà classés et le rappel ouvert.
+    case catalogueSort = "catalogue-tri"
     case catalogueModel = "catalogue-modele"
     /// La Ruche à l’étape Build, un modèle choisi, une marque « Je l’ai », un doublon et des outils repliés.
     case catalogueShelf = "catalogue-etagere"
@@ -74,9 +88,38 @@ extension ReviewSnapshots {
     case packageUpdate = "paquet-mise-a-jour"
     /// Le même paquet, déjà à jour.
     case packageUpToDate = "paquet-a-jour"
+    /// Une boucle par état de santé, sur sa fiche.
+    case loopBlocked = "fiche-boucle-bloquee"
+    case loopLate = "fiche-boucle-en-retard"
+    case loopSilent = "fiche-boucle-muette"
+    case loopNoLesson = "fiche-boucle-sans-lecon"
+    case loopFine = "fiche-boucle-en-forme"
+    /// « Ce que tu retiens de ce cycle ? », posée par « Nouveau cycle ».
+    case loopLesson = "fiche-lecon"
+    /// Les boucles dans Projets, en liste et en cycles.
+    case loopProjects = "projets-boucles"
+    case loopCycles = "projets-cycles-boucles"
+    /// L’affiche d’un playbook, au repos, puis une étape survolée : seuls ses outils restent.
+    case poster = "affiche"
+    case posterStage = "affiche-etape"
+    /// L’affiche d’un grand playbook : la feuille s’élargit, le parcours défile, les tuiles passent à la ligne.
+    case posterWide = "affiche-large"
+
+    /// La scène montre les boucles inventées en plus des projets ordinaires.
+    var showsLoops: Bool {
+      [.loopBlocked, .loopLate, .loopSilent, .loopNoLesson, .loopFine, .loopLesson, .loopProjects, .loopCycles]
+        .contains(self)
+    }
+
+    /// La scène se regarde dans la fenêtre des Réglages ; les scènes de la base, sur leur seul volet.
+    var isSettings: Bool { [.settings, .settingsNoBase, .settingsBasePaused].contains(self) }
 
     /// La scène se regarde dans la feuille posée sur l’Atelier.
-    var isSheet: Bool { [.package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate].contains(self) }
+    var isSheet: Bool {
+      [.package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate, .loopLesson, .poster, .posterStage,
+       .posterWide]
+        .contains(self)
+    }
   }
 }
 #endif

@@ -19,11 +19,13 @@ final class AtelierController: AtelierActions {
     state: state, files: files, savePreferences: { [weak self] in self?.settings.save($0) },
     projectFolders: { [weak self] in self?.store.cards.map { URL(fileURLWithPath: $0.root, isDirectory: true) } ?? [] })
   lazy var packages = PackageActions(
-    state: state, files: files, present: { [weak self] in self?.presentAtelier?() },
-    reload: { [weak self] in
-      self?.loadPlaybooks()
-      self?.discover()
-    }, window: { [weak self] in self?.window })
+    state: state, folder: { [weak self] in self?.playbooksFolder }, present: { [weak self] in self?.presentAtelier?() },
+    reload: { [weak self] in self?.playbooksChanged() },
+    written: { [weak self] in self?.base.commitPlaybook(at: $0, message: $1) }, window: { [weak self] in self?.window })
+  lazy var exports = ExportActions(state: state, folder: { [weak self] in self?.playbooksFolder },
+                                   window: { [weak self] in self?.window })
+  lazy var base = BaseActions(state: state, files: files, savePath: { [weak self] in self?.saveBasePath($0) },
+                              reload: { [weak self] in self?.playbooksChanged() })
   private var store: ProjectStore
   private var discovered: [DiscoveredProject] = []
   private let rules = ProjectDiscovery.live
@@ -91,6 +93,7 @@ final class AtelierController: AtelierActions {
 
   func deactivate() {
     active = false
+    state.markReportRead()
     ticker?.invalidate()
     ticker = nil
     // Les rappels des observations en cours ne relanceront plus rien.
@@ -161,9 +164,9 @@ final class AtelierController: AtelierActions {
     let roots = store.cards.map(\.root)
     let job = RefreshJob(
       now: now, weekOffset: state.weekOffset, preferencesURL: files.preferences,
-      seances: model.seances.history.seances, cards: store.cards, discovered: discovered, live: model.sessions,
+      seances: model.seances.history.seances, cards: store.cards, playbooks: state.playbooks, discovered: discovered, live: model.sessions,
       resolutions: resolutions, discovery: rules, journal: journal, cache: journalCache,
-      reviews: ai.reviewsToLoad(now: now, calendar: .autoupdatingCurrent, roots: roots))
+      reviews: ai.reviewsToLoad(now: now, calendar: .autoupdatingCurrent, roots: roots), base: base.current)
     Task { [weak self] in
       let result = await AtelierRefresh.run(job)
       guard let self, token == self.generation else { return }
@@ -174,6 +177,8 @@ final class AtelierController: AtelierActions {
       self.state.apply(result.snapshot)
       self.settings.readAppNames(result.snapshot.preferences.workApps)
       if let reviews = result.reviews { self.ai.apply(reviews, roots: roots) }
+      // Le rapport du jour, une fois les projets découverts : leur dernière activité est alors connue.
+      if let report = result.reportToWrite, !self.state.discovering { self.base.write(report) }
     }
   }
 
@@ -199,8 +204,10 @@ final class AtelierController: AtelierActions {
       // Étapes devinées d’après les fichiers de chaque dossier : elles avancent avec le travail, tant que l’utilisateur ne
       // les a pas choisies lui-même.
       let stepped = self.store.refreshSteps(scan.steps)
+      // Le rythme proposé par le playbook de chaque fiche sans rythme choisi : la boucle se suit dès lors.
+      let rhythms = self.store.refreshRhythms(playbooks, at: Date())
       let sorted = self.refreshAudiences()
-      if !added.isEmpty || stepped || sorted { self.saveStore() }
+      if !added.isEmpty || stepped || rhythms || sorted { self.saveStore() }
       self.refresh()
     }
   }
@@ -210,14 +217,6 @@ final class AtelierController: AtelierActions {
       try store.save(to: files.projects)
     } catch {
       log.error("Écriture de projects.json impossible : \(error.localizedDescription, privacy: .public)")
-    }
-  }
-
-  func pruneAICache() {
-    let cache = AICache(directory: files.aiCache)
-    Task {
-      let removed = await AtelierRefresh.prune(cache)
-      if removed > 0 { log.info("Réponses de l’IA effacées (plus de 30 jours) : \(removed)") }
     }
   }
 
@@ -246,6 +245,7 @@ final class AtelierController: AtelierActions {
 
   func save(_ card: ProjectCard) {
     store.update(card)
+    store.refreshRhythms(state.playbooks, at: Date())  // le rythme d’un playbook choisi à l’instant
     saveStore()
     refresh()
   }
@@ -255,12 +255,16 @@ final class AtelierController: AtelierActions {
     save(card)
   }
 
-  func decide(root: String, verdict: Verdict, reason: String?) {
+  func decide(root: String, verdict: Verdict, reason: String?, lesson: LessonAnswer?) {
     guard let stored = store.card(root), let followed = state.followed(stored) else { return }
     // La décision part de l’étape telle que la voie la voit, et avance dans la voie.
     var card = followed.card
-    let decision = card.decide(verdict, of: followed.playbook, reason: reason, at: Date())
+    let closing = card.cycle
+    let decision = card.decide(verdict, of: followed.playbook, reason: reason, at: Date(), lesson: lesson)
     model.recordGate(decision, root: root)
+    base.record(DecisionEntry(decision, project: card.name, in: followed.playbook))
+    // La leçon du cycle fermé : dans la base s’il y en a une ; sinon, elle reste sur la fiche.
+    if card.cycle > closing, let learned = card.lastLesson { base.record(LessonEntry(learned, project: card.name, in: followed.playbook)) }
     save(card)
   }
 

@@ -1,5 +1,6 @@
 import AppKit
 import IlotCore
+import os
 
 /// Les Réglages, les guides, les liens et le catalogue : des gestes qui passent à `SettingsActions` et à
 /// `CatalogActions`, ou ouvrent ailleurs (une session Claude Desktop, un dossier, une page).
@@ -17,7 +18,10 @@ extension AtelierController {
   func removeHooks() { settings.removeHooks() }
   func setLaunchAtLogin(_ enabled: Bool) { settings.setLaunchAtLogin(enabled) }
   func openLoginItemsSettings() { settings.openLoginItemsSettings() }
-  func settingsAppeared() { settings.readStatus() }
+  func settingsAppeared() {
+    settings.readStatus()
+    base.refresh()
+  }
 
   func showGuide(_ id: GuideID?) {
     state.open(guide: id)
@@ -31,6 +35,7 @@ extension AtelierController {
   }
 
   func mark(entry id: String, as mark: CatalogMark?) { catalogue.mark(entry: id, as: mark) }
+  func saveRanking(_ ranking: CatalogRanking) { catalogue.saveRanking(ranking) }
   func setCatalogModel(_ id: String?) { catalogue.setCatalogModel(id) }
   func allowEnvironment(_ allowed: Bool) { catalogue.allowEnvironment(allowed) }
 
@@ -46,5 +51,17 @@ extension AtelierController {
 
   func revealFolder(_ path: String) {
     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+  }
+
+  /// Les réponses de l’IA de plus de 30 jours, effacées hors de l’acteur principal.
+  func pruneAICache() {
+    let cache = AICache(directory: files.aiCache)
+    Task {
+      let removed = await AtelierRefresh.prune(cache)
+      if removed > 0 {
+        Logger(subsystem: "fr.lerouage.ilot", category: "atelier")
+          .info("Réponses de l’IA effacées (plus de 30 jours) : \(removed)")
+      }
+    }
   }
 }
