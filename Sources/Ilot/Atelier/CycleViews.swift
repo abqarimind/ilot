@@ -121,12 +121,17 @@ struct CycleCard: View {
           // que les cartes d’une rangée restent égales sans laisser de trou sous le nom.
           Text(" ").font(Typo.legend).accessibilityHidden(true)
         }
-        // Toujours à sa place, visible ou non : les cartes d’une rangée gardent la même hauteur.
-        Text("T’attend")
-          .font(Typo.legend.weight(.medium))
-          .foregroundStyle(Signal.waiting)
-          .opacity(item.live == .waiting ? 1 : 0)
-          .accessibilityHidden(item.live != .waiting)
+        // Toujours à sa place, visible ou non : les cartes d’une rangée gardent la même hauteur. Une session qui
+        // t’attend passe avant la santé de la boucle.
+        let health = state.loopHealth(item)
+        ZStack {
+          Text("T’attend")
+            .font(Typo.legend.weight(.medium))
+            .foregroundStyle(Signal.waiting)
+            .opacity(item.live == .waiting ? 1 : 0)
+            .accessibilityHidden(item.live != .waiting)
+          if item.live != .waiting, let health { LoopBadge(health: health) }
+        }
       }
     }
     .frame(maxWidth: .infinity)

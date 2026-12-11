@@ -29,7 +29,7 @@ app.setActivationPolicy(.accessory)
 
 let model = AppModel(files: files, notifier: notifier)
 let atelier = AtelierWindow(controller: AtelierController(model: model, files: files))
-let appDelegate = AppDelegate(reopen: { atelier.show() }, terminate: {
+let appDelegate = AppDelegate(reopen: { atelier.show() }, open: { atelier.openPackages($0) }, terminate: {
   atelier.commitEdits()
   model.willTerminate()
 })

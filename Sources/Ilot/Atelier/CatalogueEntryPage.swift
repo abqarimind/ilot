@@ -35,7 +35,7 @@ struct CatalogueEntryPage: View {
 
   private var header: some View {
     HStack(alignment: .top, spacing: Space.m) {
-      GuideSymbol(symbol: CatalogSymbol.kind(entry.kind), size: 40)
+      CatalogBadge(entry: entry, logos: state.catalogLogos, size: 40)
       VStack(alignment: .leading, spacing: Space.xs) {
         Text(entry.name)
           .font(Typo.signature)

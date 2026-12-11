@@ -33,14 +33,19 @@ public struct GateDecision: Codable, Equatable, Sendable {
 public extension ProjectCard {
   /// Décide à la porte de l’étape en cours. Un verdict qui avance fait comme « Porte franchie » (étape suivante, ou
   /// nouveau cycle après la dernière) ; un autre laisse l’étape en place. Dans les deux cas l’étape devient le choix de
-  /// l’utilisateur (une proposition ne la déplacerait plus) et la décision est gardée sur la fiche.
+  /// l’utilisateur (une proposition ne la déplacerait plus) et la décision est gardée sur la fiche. Quand la décision
+  /// ferme le cycle, `lesson` est la réponse à « Ce que tu retiens de ce cycle ? » : sans réponse, le cycle s’est fermé
+  /// sans leçon.
   @discardableResult
-  mutating func decide(_ verdict: Verdict, of playbook: Playbook, reason: String?, at date: Date) -> GateDecision {
+  mutating func decide(_ verdict: Verdict, of playbook: Playbook, reason: String?, at date: Date,
+                       lesson: LessonAnswer? = nil) -> GateDecision {
     let decision = GateDecision(
       playbook: playbook.id, stage: step ?? playbook.stages.first?.id ?? "", cycle: cycle, verdict: verdict.label,
       advanced: verdict.advances, reason: ActivityRecord.clip(reason, GateDecision.reasonLimit), date: date)
     if verdict.advances {
-      pass(gateOf: playbook)
+      let closing = cycle
+      pass(gateOf: playbook, at: date)
+      if cycle > closing, let lesson { lastLesson = CycleLesson(cycle: closing, answer: lesson, date: date) }
     } else {
       stepIsProposed = false
     }

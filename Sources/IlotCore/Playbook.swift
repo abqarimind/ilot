@@ -30,21 +30,43 @@ public struct Verdict: Equatable, Sendable {
   }
 }
 
-/// Un outil prévu pour une étape (`outils:`) : son nom, tel qu’écrit, et ce qu’il a le droit de faire s’il est dit.
-/// Un nom qui, passé en slug, est l’identifiant d’une fiche du catalogue désigne cet outil (voir `StageTools`).
+/// Un outil prévu pour une étape (`outils:`), ou un connecteur demandé par le playbook (`connecteurs:`) : son nom, tel
+/// qu’écrit, ce qu’il a le droit de faire s’il est dit, et s’il est facultatif. Un nom qui, passé en slug, est
+/// l’identifiant d’une fiche du catalogue désigne cet outil (voir `StageTools`).
 public struct StageTool: Equatable, Sendable {
   public var name: String
   /// Lecture, écriture ou engage de l’argent ; `nil` si le playbook ne le dit pas (ou dit autre chose).
   public var access: ToolAccess?
+  /// Le playbook s’en passe : « (facultatif) », « (optional) ».
+  public var optional: Bool
+  /// Le fournisseur qui donne accès à l’outil, souvent un modèle : « (via fal.ai) », « (via Claude) ».
+  public var provider: String?
+  /// À quoi il sert dans l’étape : « (pour vectoriser) », « (to execute) ».
+  public var purpose: String?
 
-  public init(name: String, access: ToolAccess? = nil) {
+  public init(name: String, access: ToolAccess? = nil, optional: Bool = false, provider: String? = nil,
+              purpose: String? = nil) {
     self.name = name
     self.access = access
+    self.optional = optional
+    self.provider = provider
+    self.purpose = purpose
   }
 
-  /// « context7 (lecture) », ou le nom seul : tel qu’il s’écrit dans le Markdown et dans le prompt.
+  /// « context7 (lecture) », « Régie (engage de l’argent, facultatif) », ou le nom seul : tel qu’il s’écrit dans le
+  /// Markdown et dans le prompt.
   public var written: String {
-    name + (access.map { " (" + PlaybookText.toolAccess($0) + ")" } ?? "")
+    written(in: .french)
+  }
+
+  /// Le même, avec les étiquettes dans la langue demandée : « Régie (spends money, optional) ».
+  public func written(in language: PlaybookKeyLanguage) -> String {
+    var labels: [String] = []
+    if let provider { labels.append(PlaybookKeys.viaPrefix + provider) }
+    if let purpose { labels.append(PlaybookKeys.purposePrefix(in: language) + purpose) }
+    if let access { labels.append(PlaybookKeys.access(access, in: language)) }
+    if optional { labels.append(PlaybookKeys.optional(in: language)) }
+    return labels.isEmpty ? name : name + " (" + labels.joined(separator: ", ") + ")"
   }
 }
 
@@ -69,9 +91,18 @@ public struct PlaybookStage: Equatable, Sendable, Identifiable {
   public var inShortLane: Bool
   /// Les outils prévus pour l’étape (`outils:`), dans l’ordre écrit.
   public var tools: [StageTool]
+  /// Le poste qui fait l’étape (`poste:`), par son nom de dossier dans le paquet (`postes/<nom>/AGENTS.md`).
+  public var role: String?
+  /// Comment les agents travaillent pendant l’étape (`geste:`) ; `nil` si le playbook ne le dit pas.
+  public var pattern: AgentPattern?
+  /// Les gestes que seule une personne peut faire pendant l’étape (`interventions:`), dans l’ordre écrit.
+  public var interventions: [HumanAct]
 
   public init(id: String, title: String, artifacts: [String], exit: String, prompt: String, gate: GateKind = .human,
-              decider: String? = nil, verdicts: [Verdict] = [], inShortLane: Bool = false, tools: [StageTool] = []) {
+              decider: String? = nil, verdicts: [Verdict] = [], inShortLane: Bool = false, tools: [StageTool] = [],
+              role: String? = nil, pattern: AgentPattern? = nil, interventions: [HumanAct] = []) {
+    self.pattern = pattern
+    self.interventions = interventions
     self.id = id
     self.title = title
     self.artifacts = artifacts
@@ -83,6 +114,7 @@ public struct PlaybookStage: Equatable, Sendable, Identifiable {
     self.verdicts = Verdict.normalized(verdicts)
     self.inShortLane = inShortLane
     self.tools = tools
+    self.role = role?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? role : nil
   }
 
   /// Les choix à la porte : les verdicts déclarés, ou le seul « Porte franchie ».
@@ -102,8 +134,8 @@ public struct PlaybookStage: Equatable, Sendable, Identifiable {
 /// Quelques lignes libres : ta façon de travailler, rappelée à l’agent à chaque étape.
 ///
 /// ## Plan
-/// décideur: Le responsable produit        (facultatif, juste sous le titre, comme `porte:`, `verdicts:`,
-///                                          `voie: courte` et `outils:`)
+/// décideur: Le responsable produit        (facultatif, juste sous le titre, comme `poste:`, `porte:`,
+///                                          `verdicts:`, `voie: courte` et `outils:`)
 /// fichiers: intent.md
 /// sortie: Le responsable produit a accepté l’intention.
 /// prompt: Pose-moi tes questions d’analyste…
@@ -117,13 +149,37 @@ public struct Playbook: Equatable, Sendable, Identifiable {
   /// La façon de travailler, en texte libre sous le titre : elle accompagne le prompt de chaque étape.
   public var method: String?
   public var stages: [PlaybookStage]
+  /// La version du format (`format: playbook/1`), si le fichier la dit.
+  public var formatVersion: String?
+  /// Une phrase, affichée à l’installation et dans la galerie.
+  public var description: String?
+  /// La version du playbook, par exemple « 1.2.0 ».
+  public var version: String?
+  /// Des noms publics, jamais un e-mail.
+  public var authors: [String]
+  /// Par exemple « MIT », ou « tous droits réservés ».
+  public var license: String?
+  /// Les connecteurs que le playbook demande, sans jamais les installer (`connecteurs:`).
+  public var connectors: [StageTool]
+  /// Le rythme proposé aux projets qui le suivent (`rythme: chaque jeudi`) ; `nil` : un projet qui se finit.
+  public var rhythm: LoopRhythm?
 
-  public init(id: String, title: String, source: String? = nil, method: String? = nil, stages: [PlaybookStage]) {
+  public init(id: String, title: String, source: String? = nil, method: String? = nil, stages: [PlaybookStage],
+              formatVersion: String? = nil, description: String? = nil, version: String? = nil, authors: [String] = [],
+              license: String? = nil, connectors: [StageTool] = [], rhythm: LoopRhythm? = nil) {
     self.id = id
     self.title = title
     self.source = source
     self.method = method
     self.stages = stages
+    self.formatVersion = formatVersion
+    self.description = description
+    self.version = version
+    self.authors = authors
+    self.license = license
+    self.connectors = connectors
+    // Un playbook ne connaît pas tes dates : son rythme n’a pas d’ancre.
+    self.rhythm = rhythm?.unanchored
   }
 
   public func stage(_ id: String?) -> PlaybookStage? {

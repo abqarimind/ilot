@@ -6,6 +6,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
   case hours
   case drift
   case playbooks
+  case base
   case claudeCode
   case shortcuts
 
@@ -18,6 +19,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case .hours: "Horaires"
     case .drift: "Dérive"
     case .playbooks: "Playbooks"
+    case .base: "Base"
     case .claudeCode: "Claude Code"
     case .shortcuts: "Raccourcis"
     }
@@ -30,6 +32,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case .hours: "clock"
     case .drift: "hourglass"
     case .playbooks: "list.bullet.rectangle"
+    case .base: "building.2"
     case .claudeCode: "terminal"
     case .shortcuts: "keyboard"
     }
@@ -38,7 +41,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
   /// Groupes de la barre latérale : ta journée, tes outils, l’aide-mémoire.
   public static let groups: [[SettingsPane]] = [
     [.general, .hours, .drift],
-    [.playbooks, .claudeCode],
+    [.playbooks, .base, .claudeCode],
     [.shortcuts],
   ]
 

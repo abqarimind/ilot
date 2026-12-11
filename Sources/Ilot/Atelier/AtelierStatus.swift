@@ -1,4 +1,4 @@
-/// Ce que l’Atelier sait du Mac : les hooks de Claude Code et l’ouverture à la connexion (volets de Réglages).
+/// Ce que les Réglages disent des hooks et de l’ouverture à la connexion.
 enum HookState: Equatable {
   case installed
   case partial

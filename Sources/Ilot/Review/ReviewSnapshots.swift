@@ -24,79 +24,6 @@ enum ReviewSnapshots {
     }
   }
 
-  enum Scene: String, CaseIterable {
-    case today = "aujourdhui"
-    case todayEmpty = "aujourdhui-vide"
-    /// En séance, personne n’attend.
-    case todayCalm = "aujourdhui-seance"
-    /// Deux sessions attendent, hors séance.
-    case todayWaiting = "aujourdhui-attente"
-    /// La taille minimale de la fenêtre.
-    case todayCompact = "aujourdhui-min"
-    /// Barre latérale masquée.
-    case todayCollapsed = "aujourdhui-replie"
-    /// Barre latérale masquée après l’ouverture, comme d’un clic sur son bouton.
-    case todayHidden = "aujourdhui-masquee"
-    /// Barre latérale rouverte après l’ouverture.
-    case todayShown = "aujourdhui-rouverte"
-    /// Une journée chargée sans séance : la nuit, un matin creux, un après-midi d’allers-retours.
-    case todayCrowded = "aujourdhui-chargee"
-    /// La même, la frise survolée à 14 h 25.
-    case todayProbe = "aujourdhui-chargee-survol"
-    /// La même, la séquence du site dépliée.
-    case todayUnfolded = "aujourdhui-chargee-deplie"
-    /// La même à la taille minimale de la fenêtre.
-    case todayCrowdedCompact = "aujourdhui-chargee-min"
-    case projects = "projets"
-    case cycles = "projets-cycles"
-    case projectsCompact = "projets-min"
-    /// Les projets archivés.
-    case projectsArchived = "projets-archives"
-    case detail = "fiche"
-    case detailCompact = "fiche-min"
-    /// Une étape qui nomme son décideur et ses verdicts (playbook inventé).
-    case detailVerdicts = "fiche-verdicts"
-    /// Le même playbook, après un verdict « À corriger » d’hier.
-    case detailToFix = "fiche-a-corriger"
-    /// Le même playbook en voie courte, à une étape qui prévoit ses outils.
-    case detailTools = "fiche-outils"
-    /// La fiche, panneau fermé.
-    case detailBare = "fiche-sans-panneau"
-    /// Le panneau fermé après l’ouverture, comme d’un clic sur son bouton.
-    case detailClosing = "fiche-panneau-ferme"
-    case week = "semaine"
-    /// Une semaine passée : « Cette semaine » apparaît.
-    case weekPast = "semaine-passee"
-    case settings = "reglages"
-    case guides = "guides"
-    case guidesCompact = "guides-min"
-    /// Un guide par scène : `guide-playbooks`, `guide-projects`…
-    case guideStart = "guide-start"
-    case guideIsland = "guide-island"
-    case guidePlaybooks = "guide-playbooks"
-    case guideProjects = "guide-projects"
-    case guideWriting = "guide-writing"
-    case guidePlaybooksCompact = "guide-playbooks-min"
-    case catalogue = "catalogue"
-    case catalogueCompact = "catalogue-min"
-    /// Un modèle choisi dans « Vu avec ».
-    case catalogueLens = "catalogue-vu-avec"
-    /// Un texte cherché sans résultat.
-    case catalogueSearch = "catalogue-recherche"
-    case catalogueEntry = "catalogue-fiche"
-    case catalogueModel = "catalogue-modele"
-    /// La Ruche à l’étape Build, un modèle choisi, une marque « Je l’ai », un doublon et des outils repliés.
-    case catalogueShelf = "catalogue-etagere"
-    /// Aucun projet suivi n’a de playbook ; la lecture de l’installation remise à plus tard.
-    case catalogueNoProject = "catalogue-sans-projet"
-    /// Une fiche et son bloc « Pour toi, ici », marquée « Je l’ai ».
-    case catalogueCard = "catalogue-carte"
-    /// Ta trousse d’après un inventaire inventé : une fiche dont le modèle n’a plus besoin, des listes illisibles.
-    case catalogueKit = "catalogue-trousse"
-    /// La lecture de l’installation pas encore demandée.
-    case catalogueInvite = "catalogue-invitation"
-  }
-
   static func run(into folder: String) -> Never {
     let output = URL(fileURLWithPath: folder, isDirectory: true)
     try? FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
@@ -111,7 +38,9 @@ enum ReviewSnapshots {
       let only = ProcessInfo.processInfo.environment["ILOT_SNAPSHOT_ONLY"]?.split(separator: ",").map(String.init)
       for scene in Scene.allCases where only?.contains(scene.rawValue) ?? true {
         // Les réglages : chaque volet, comme si on l’avait regardé en dernier.
-        let panes: [SettingsPane?] = scene == .settings ? SettingsPane.allCases : [nil]
+        // `ILOT_SNAPSHOT_PANE=base` : un seul volet des réglages.
+        let pane = ProcessInfo.processInfo.environment["ILOT_SNAPSHOT_PANE"].flatMap(SettingsPane.init(rawValue:))
+        let panes: [SettingsPane?] = scene == .settings ? pane.map { [$0] } ?? SettingsPane.allCases : [nil]
         for pane in panes {
           for variant in Variant.allCases {
             await capture(scene, variant, pane: pane, into: output)
@@ -126,21 +55,38 @@ enum ReviewSnapshots {
     exit(0)
   }
 
+  /// Lancée depuis un terminal, l’app n’obtient pas le premier plan (`activate()` est refusé) : Stage Manager range alors
+  /// ses fenêtres sur le côté, inclinées. System Events la passe devant.
+  private static func bringToFront() {
+    let pid = ProcessInfo.processInfo.processIdentifier
+    run("/usr/bin/osascript",
+        ["-e", "tell application \"System Events\" to set frontmost of (first process whose unix id is \(pid)) to true"])
+  }
+
+  static func run(_ tool: String, _ arguments: [String]) {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: tool)
+    process.arguments = arguments
+    try? process.run()
+    process.waitUntilExit()
+  }
+
   private static func capture(_ scene: Scene, _ variant: Variant, pane: SettingsPane?, into folder: URL) async {
     guard let defaults = UserDefaults(suiteName: suite) else { return }
     defaults.removePersistentDomain(forName: suite)
     if let pane { defaults.set(pane.rawValue, forKey: SettingsPage.paneKey) }
+    if scene.isSettings, pane == nil { defaults.set(SettingsPane.base.rawValue, forKey: SettingsPage.paneKey) }
     let state = makeState(scene, defaults: defaults)
     // Le volet Claude Code se regarde dans son pire état ordinaire : hooks incomplets.
     if pane == .claudeCode { state.hooks = .partial }
     let forced = variant == .contrast
     Signal.forcesHighContrast = forced
-    let root: AnyView = scene == .settings
+    let root: AnyView = scene.isSettings
       ? AnyView(SettingsPage(state: state).defaultAppStorage(defaults).environment(\.forcesIncreasedContrast, forced))
       : AnyView(AtelierRoot(state: state).environment(\.forcesIncreasedContrast, forced))
     let hosting = NSHostingController(rootView: root)
     hosting.sizingOptions = []
-    let size = scene == .settings ? AtelierWindow.settingsSize
+    let size = scene.isSettings ? AtelierWindow.settingsSize
       : [.todayCompact, .todayCrowdedCompact, .projectsCompact, .detailCompact, .guidesCompact, .guidePlaybooksCompact, .catalogueCompact,
          .catalogueNoProject].contains(scene)
         ? NSSize(width: 900, height: 600)
@@ -152,7 +98,7 @@ enum ReviewSnapshots {
     window.contentViewController = hosting
     window.toolbarStyle = .unified
     window.title = "Atelier"
-    if scene == .settings { AtelierWindow.styleAsSettings(window) }
+    if scene.isSettings { AtelierWindow.styleAsSettings(window) }
     window.isReleasedWhenClosed = false
     window.appearance = variant.appearance
     // Sans l’animation d’ouverture : la capture la prendrait en plein zoom.
@@ -168,11 +114,20 @@ enum ReviewSnapshots {
       state.sidebarCollapsed.toggle()
       try? await Task.sleep(for: .milliseconds(900))
     }
+    if scene == .todayOpenProject, case .openProject(let root) = state.attention.entries.first?.action {
+      state.open(project: root)
+      try? await Task.sleep(for: .milliseconds(900))
+    }
     if scene == .detailClosing {
       state.showsInspector = false
       try? await Task.sleep(for: .milliseconds(900))
     }
     let name = scene.rawValue + (pane.map { "-" + $0.rawValue } ?? "") + "-\(variant.rawValue)"
+    if scene.isSheet {
+      await captureSheet(of: window, name: name, into: folder)
+      window.close()
+      return
+    }
     run("/usr/sbin/screencapture", ["-x", "-o", "-l", String(window.windowNumber), folder.appendingPathComponent(name + ".png").path])
     // `ILOT_SNAPSHOT_SCROLL=1` : la suite d’une page longue (un guide), une capture par hauteur de fenêtre.
     if ProcessInfo.processInfo.environment["ILOT_SNAPSHOT_SCROLL"] != nil, let scroll = largestScrollView(in: window.contentView) {
@@ -193,26 +148,58 @@ enum ReviewSnapshots {
     window.close()
   }
 
+  /// La zone de défilement de la page (la plus grande de la fenêtre).
+  private static func largestScrollView(in view: NSView?) -> NSScrollView? {
+    guard let view else { return nil }
+    var found = (view as? NSScrollView).map { [$0] } ?? []
+    for child in view.subviews { if let inner = largestScrollView(in: child) { found.append(inner) } }
+    return found.max { $0.frame.height * $0.frame.width < $1.frame.height * $1.frame.width }
+  }
+
   private static func makeState(_ scene: Scene, defaults: UserDefaults) -> AtelierState {
     let fixtures = ReviewFixtures.self
     let state = AtelierState(now: fixtures.now, plannedEnd: fixtures.now.addingTimeInterval(3600), defaults: defaults)
-    state.apply(fixtures.inputs(busy: scene != .todayEmpty, running: scene != .todayWaiting,
-                                waiting: scene != .todayCalm, crowded: [.todayCrowded, .todayProbe, .todayUnfolded, .todayCrowdedCompact].contains(scene),
-                                cards: cards(scene)))
+    state.apply([.todayReport, .todayOpenProject].contains(scene) ? fixtures.attentionLoopInputs()
+      : scene == .todayNoLoop ? fixtures.attentionInputs()
+      : scene.showsLoops ? fixtures.loopInputs()
+      : fixtures.inputs(busy: scene != .todayEmpty, running: scene != .todayWaiting, waiting: scene != .todayCalm,
+                        crowded: scene.isCrowded, cards: cards(scene)))
     state.appNames = fixtures.appNames
     state.hooks = .installed
     state.login = .enabled
     state.catalog = fixtures.catalog
-    state.playbooks = Playbook.defaults + [fixtures.edition]
+    // Les logos sont des marques : aucun dans le dépôt. `ILOT_SNAPSHOT_LOGOS` désigne un dossier de logos nommés
+    // d’après l’identifiant des fiches inventées (`pinceau.png`) ; sans lui, les fiches gardent leur symbole.
+    if let folder = ProcessInfo.processInfo.environment["ILOT_SNAPSHOT_LOGOS"] {
+      let shelf = LogoShelf(folders: [URL(fileURLWithPath: folder, isDirectory: true)])
+      state.catalogLogos = fixtures.catalog.entries.reduce(into: [:]) { logos, entry in
+        if let url = shelf.file(for: entry.id), let image = NSImage(contentsOf: url) { logos[entry.id] = image }
+      }
+    }
+    state.playbooks = Playbook.defaults + [fixtures.edition, fixtures.letter, fixtures.routine]
     switch scene {
     case .today:
       state.dayReview = .ready(fixtures.dayReview, at: fixtures.now.addingTimeInterval(-600))
+    case .settings:
+      // Réglages › Playbooks : un paquet installé et ses skills, l’une déjà copiée dans Claude Code.
+      state.playbooks.append(fixtures.packageCalm.playbook)
+      state.packageSkills = fixtures.packageSkills
+      state.skillCopies = fixtures.skillCopies
+      state.base.summary = fixtures.baseSummary
+      // Et la ligne de retour d’un export en plugin, sous ce paquet.
+      state.exportOutcome = fixtures.exportOutcome
+    case .settingsNoBase:
+      break
+    case .settingsBasePaused:
+      state.base.summary = fixtures.basePaused
+    case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact, .todayNoLoop, .todayCrowded, .todayCrowdedCompact:
+      break
     case .todayProbe:
       state.threadProbe = fixtures.at(fixtures.today, 14, 25)
     case .todayUnfolded:
       state.openEpisodes = Set(state.episodes.filter { $0.project == fixtures.site && $0.events.count > 1 }.prefix(1).map(\.id))
-    case .todayEmpty, .todayCalm, .todayWaiting, .todayCompact, .todayCrowded, .todayCrowdedCompact, .settings:
-      break
+    case .todayReport, .todayOpenProject:
+      state.morningReport = fixtures.morningReport(state)
     case .todayCollapsed, .todayShown:
       state.sidebarCollapsed = true
     case .todayHidden:
@@ -243,6 +230,9 @@ enum ReviewSnapshots {
     case .guidePlaybooks, .guidePlaybooksCompact: state.open(guide: .playbooks)
     case .guideProjects: state.open(guide: .projects)
     case .guideWriting: state.open(guide: .writing)
+    case .guideSharing: state.open(guide: .sharing)
+    case .guideBase: state.open(guide: .base)
+    case .guideLoops: state.open(guide: .loops)
     case .catalogue, .catalogueCompact: state.open(catalog: nil)
     case .catalogueLens:
       state.open(catalog: nil)
@@ -252,6 +242,11 @@ enum ReviewSnapshots {
       state.open(catalog: nil)
       state.catalogQuery.text = "aquarelle"
     case .catalogueEntry: state.open(catalog: .entry("ardoise-mcp"))
+    case .catalogueSort:
+      state.open(catalog: .sort)
+      let ids = state.catalog.entries.map(\.id)
+      state.catalogRanking = CatalogRanking(tiers: [.want: Array(ids.prefix(8)), .useful: Array(ids.dropFirst(8).prefix(1))],
+                                            reasons: ids.first.map { [$0: .now] } ?? [:])
     case .catalogueModel: state.open(catalog: .model("modele-texte-x"))
     case .catalogueShelf, .catalogueCard, .catalogueKit:
       state.open(catalog: scene == .catalogueCard ? .entry("pinceau") : nil)
@@ -262,6 +257,12 @@ enum ReviewSnapshots {
       state.catalogMarks = fixtures.catalogMarks
       state.inventoryMatches = scene == .catalogueKit ? fixtures.inventory : ["ardoise-mcp": "serveur MCP"]
       state.inventoryUnreadable = scene == .catalogueKit
+    case .package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate:
+      preparePackage(scene, state: state)
+    case .poster, .posterStage, .posterWide:
+      preparePoster(scene, state: state)
+    case .loopBlocked, .loopLate, .loopSilent, .loopNoLesson, .loopFine, .loopLesson, .loopProjects, .loopCycles:
+      prepareLoops(scene, state: state)
     case .catalogueNoProject, .catalogueInvite:
       state.open(catalog: nil)
       state.preferences.readsEnvironment = scene == .catalogueNoProject ? false : nil

@@ -27,6 +27,22 @@ struct AtelierRoot: View {
     } detail: {
       detail
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          if let notice = state.packageNotice {
+            PackageNotice(text: notice) { state.packageNotice = nil }
+          }
+        }
+    }
+    // L’écran d’installation d’un paquet (double-clic sur une archive, ou Réglages) : le fermer jette ce qui a été ouvert.
+    .sheet(item: Binding(get: { state.packageInstall }, set: { request in
+      guard request == nil else { return }
+      if let actions = state.actions { actions.cancelPackage() } else { state.packageInstall = nil }
+    })) { request in
+      PackageInstallSheet(state: state, request: request)
+    }
+    // L’affiche d’un playbook : Réglages › Playbooks, ou le bouton « Playbook » de la carte d’un projet.
+    .sheet(item: Binding(get: { state.poster }, set: { state.poster = $0 })) { request in
+      PlaybookPosterSheet(state: state, request: request)
     }
     // Changer de client ou de page referme la fiche ouverte. Un détour par les guides (lien « Qu’est-ce qu’un
     // playbook ? » d’une fiche) ou par le catalogue la garde, si l’on revient là d’où l’on venait ; chaque détour
@@ -37,7 +53,9 @@ struct AtelierRoot: View {
         return
       }
       if old?.isDetour == true, new == beforeDetour { return }
-      state.projectPath = []
+      // Une fiche ouverte depuis « Ce qui t’attend » : la pile repart d’elle.
+      state.projectPath = state.pendingProject.map { [$0] } ?? []
+      state.pendingProject = nil
     }
   }
 
@@ -128,8 +146,8 @@ struct AtelierSidebar: View {
   @ViewBuilder
   private func row(_ place: AtelierPlace) -> some View {
     // Ce qui t’attend se voit depuis n’importe quelle page : un compte sur « Aujourd’hui », comme dans Mail.
-    if place == .today, !state.waiting.isEmpty {
-      Label(place.title, systemImage: place.symbol).badge(state.waiting.count).tag(place)
+    if place == .today, case let count = state.attention.entries.count, count > 0 {
+      Label(place.title, systemImage: place.symbol).badge(count).tag(place)
     } else {
       Label(place.title, systemImage: place.symbol).tag(place)
     }

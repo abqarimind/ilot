@@ -25,7 +25,7 @@ struct ProjectsPage: View {
               ForEach(group.items) { item in
                 NavigationLink(value: item.card.root) {
                   ProjectRow(item: item, now: state.now, calendar: state.calendar, step: state.stepLabel(item.card),
-                             showsClient: Self.mixedGroups.contains(group.client))
+                             showsClient: Self.mixedGroups.contains(group.client), health: state.loopHealth(item))
                 }
                 .contextMenu { ProjectMenu(state: state, item: item) }
               }
@@ -185,6 +185,8 @@ struct ProjectRow: View {
   /// Étape du playbook (« Design »), ou le playbook sans étape.
   var step: String?
   var showsClient = false
+  /// La santé de la boucle ; `nil` pour un projet sans rythme.
+  var health: LoopHealth?
 
   var body: some View {
     HStack(alignment: .top, spacing: Space.m) {
@@ -221,6 +223,7 @@ struct ProjectRow: View {
               .lineLimit(1)
           }
           Spacer(minLength: 8)
+          if let health { LoopBadge(health: health) }
           if let step {
             Text(step)
               .font(Typo.legend)
