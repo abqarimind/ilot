@@ -48,6 +48,8 @@ enum AtelierPlace: Hashable {
 nonisolated enum CatalogRoute: Hashable {
   case entry(String)
   case model(String)
+  /// Le mur de classement.
+  case sort
 }
 
 extension AtelierState {

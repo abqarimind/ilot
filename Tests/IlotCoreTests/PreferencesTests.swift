@@ -43,4 +43,29 @@ struct PreferencesTests {
     #expect(preferences.readsEnvironment == nil)
     #expect(FileManager.default.fileExists(atPath: url.path))
   }
+
+  @Test func `sans base choisie, le chemin est vide et le délai « bloquée » vaut deux jours`() throws {
+    let url = try tempURL()
+    try Data(#"{"driftGrace": 90}"#.utf8).write(to: url)
+    let preferences = Preferences.load(from: url)
+    #expect(preferences.basePath == nil)
+    #expect(preferences.blockedDelay == 2 * 86_400)
+    #expect(Preferences().blockedDelay == Preferences.defaultBlockedDelay)
+  }
+
+  @Test func `le chemin de la base et le délai s’enregistrent ; une valeur absurde reprend sa valeur par défaut`() throws {
+    let url = try tempURL()
+    var preferences = Preferences()
+    preferences.basePath = "/Users/exemple/Documents/La Ruche"
+    preferences.blockedDelay = 3 * 86_400
+    try preferences.save(to: url)
+    #expect(Preferences.load(from: url) == preferences)
+    try Data(#"{"basePath": 12, "blockedDelay": -5}"#.utf8).write(to: url)
+    let odd = Preferences.load(from: url)
+    #expect(odd.basePath == nil)
+    #expect(odd.blockedDelay == Preferences.defaultBlockedDelay)
+    try Data(#"{"basePath": "  "}"#.utf8).write(to: url)
+    #expect(Preferences.load(from: url).basePath == nil)
+  }
 }
+

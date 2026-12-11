@@ -1,3 +1,4 @@
+import AppKit
 import IlotCore
 import SwiftUI
 
@@ -9,6 +10,8 @@ struct CatalogueCard: View {
   let shelf: CatalogShelf.Kind
   /// Le modèle regardé, pour dire « Plus besoin avec… ».
   let model: CatalogModel?
+  /// Les logos des fiches, trouvés dans la base ; sans logo, le symbole du type.
+  var logos: [String: NSImage] = [:]
   @State private var hovering = false
 
   var body: some View {
@@ -52,7 +55,7 @@ struct CatalogueCard: View {
   private var title: some View {
     let entry = pick.entry
     let name = HStack(alignment: .center, spacing: Space.s) {
-      GuideSymbol(symbol: CatalogSymbol.kind(entry.kind), size: 24)
+      CatalogBadge(entry: entry, logos: logos, size: 24)
       Text(entry.name)
         .font(Typo.rowTitle)
         .foregroundStyle(Tone.primary)

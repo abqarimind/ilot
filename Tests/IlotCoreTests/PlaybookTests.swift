@@ -100,8 +100,9 @@ private let provided = Playbook.defaults + Playbook.examples
 @Test func `the library writes the base once, keeps edits and reads added playbooks`() throws {
   let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ilot-lib-" + UUID().uuidString)
   let library = PlaybookLibrary(directory: folder)
-  library.installDefaults()
+  #expect(library.installDefaults() == Playbook.defaults.map(\.id))
   #expect(library.load() == Playbook.defaults)
+  #expect(library.installDefaults().isEmpty)
   // Un playbook de départ modifié à la main : la version modifiée est gardée, même après une nouvelle installation.
   let edited = Playbook.development.markdown.replacingOccurrences(of: "## Plan", with: "## Cadrage")
   try Data(edited.utf8).write(to: folder.appendingPathComponent("developpement.md"))

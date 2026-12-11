@@ -162,6 +162,18 @@ Quand la recherche est vide, le Catalogue répond à une question : avec ce proj
 
 Chaque étagère montre **sept outils au plus** à considérer. Ce qui est déjà là passe dans une ligne « Déjà chez toi : … » ; les doublons, ce dont on n'a plus besoin et ce qui dépasse les sept sont repliés sous « N autres, moins utiles ici ».
 
+## Le mur de classement
+
+Le bouton « Trier » du catalogue ouvre un mur : en haut les outils « à classer », puis quatre bandes, « Je veux », « Utile », « À voir » et « Bof ». La personne y pose son intuition, sans noter dans l'absolu : elle compare.
+
+- **À la souris** : on fait glisser une tuile dans une bande. Dans une bande, l'ordre compte : en tête, ce qu'on veut le plus.
+- **Au clavier** : les flèches promènent la sélection ; ⇧ + ↑ ou ↓ change la tuile de bande, ⇧ + ← ou → la fait avancer ou reculer.
+- **Espace** ouvre un rappel court sur la tuile ; deux fois de suite, la tuile retourne « à classer ». **Entrée** amène la sélection sur le prochain outil à classer.
+- Chaque zone tient sur une rangée : le reste attend derrière « +N » et arrive quand une place se libère. Un clic sur « +N » ouvre la zone en grand, pour tout voir et ranger à l'intérieur ; « replier » la referme.
+- À droite, la fiche de l'outil, et une raison d'un mot : « maintenant », « plus tard », « pour un client », « du vent ».
+
+Le classement est un avis personnel : il est écrit dans `catalogue-tri.json`, à côté des marques, et ne part jamais ailleurs. Les règles sont dans `CatalogRanking`, `CatalogBoard` et `CatalogBoardLayout`.
+
 ## Contribuer
 
 1. Écris la fiche avec la skill `/nouvelle-fiche`, ou à la main d'après ce document.

@@ -21,7 +21,7 @@ struct CatalogueShelf: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: CatalogueMetrics.cardWidth), spacing: Space.m)],
                   alignment: .leading, spacing: Space.m) {
           ForEach(cards) { pick in
-            CatalogueCard(pick: pick, shelf: shelf.kind, model: context.model)
+            CatalogueCard(pick: pick, shelf: shelf.kind, model: context.model, logos: state.catalogLogos)
           }
         }
       } else if isKit, reads == false, shelf.alreadyHave.isEmpty {

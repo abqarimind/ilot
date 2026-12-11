@@ -90,6 +90,13 @@ struct CardSheet: View {
             Spacer(minLength: 0)
           }
         }
+        if card.playbook != nil {
+          HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+            fieldLabel(LoopText.rhythmLabel)
+            RhythmChoice(state: state, card: card)
+            Spacer(minLength: 0)
+          }
+        }
         if let followed = state.followed(card) {
           StageStepper(playbook: followed.playbook, step: followed.card.step) { step in
             save {

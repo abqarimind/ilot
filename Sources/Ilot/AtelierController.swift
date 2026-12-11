@@ -11,13 +11,21 @@ final class AtelierController: AtelierActions {
   let state: AtelierState
 
   private let model: AppModel
-  private let files: IlotFiles
+  let files: IlotFiles
   private let journal: ActivityLog
   private let ai: AtelierAIRequests
-  private let settings: SettingsActions
-  private lazy var catalogue = CatalogActions(
+  let settings: SettingsActions
+  lazy var catalogue = CatalogActions(
     state: state, files: files, savePreferences: { [weak self] in self?.settings.save($0) },
     projectFolders: { [weak self] in self?.store.cards.map { URL(fileURLWithPath: $0.root, isDirectory: true) } ?? [] })
+  lazy var packages = PackageActions(
+    state: state, folder: { [weak self] in self?.playbooksFolder }, present: { [weak self] in self?.presentAtelier?() },
+    reload: { [weak self] in self?.playbooksChanged() },
+    written: { [weak self] in self?.base.commitPlaybook(at: $0, message: $1) }, window: { [weak self] in self?.window })
+  lazy var exports = ExportActions(state: state, folder: { [weak self] in self?.playbooksFolder },
+                                   window: { [weak self] in self?.window })
+  lazy var base = BaseActions(state: state, files: files, savePath: { [weak self] in self?.saveBasePath($0) },
+                              reload: { [weak self] in self?.playbooksChanged() })
   private var store: ProjectStore
   private var discovered: [DiscoveredProject] = []
   private let rules = ProjectDiscovery.live
@@ -85,6 +93,7 @@ final class AtelierController: AtelierActions {
 
   func deactivate() {
     active = false
+    state.markReportRead()
     ticker?.invalidate()
     ticker = nil
     // Les rappels des observations en cours ne relanceront plus rien.
@@ -105,7 +114,7 @@ final class AtelierController: AtelierActions {
 
   /// Client et agence ou client, proposés d’après le chemin et « Mes marques » pour chaque fiche que l’utilisateur n’a pas tranchée.
   @discardableResult
-  private func refreshAudiences() -> Bool {
+  func refreshAudiences() -> Bool {
     let brands = Preferences.load(from: files.preferences).agencyBrands
     let home = FileManager.default.homeDirectoryForCurrentUser.path
     let clients = store.refreshClients(home: home)
@@ -155,9 +164,9 @@ final class AtelierController: AtelierActions {
     let roots = store.cards.map(\.root)
     let job = RefreshJob(
       now: now, weekOffset: state.weekOffset, preferencesURL: files.preferences,
-      seances: model.seances.history.seances, cards: store.cards, discovered: discovered, live: model.sessions,
+      seances: model.seances.history.seances, cards: store.cards, playbooks: state.playbooks, discovered: discovered, live: model.sessions,
       resolutions: resolutions, discovery: rules, journal: journal, cache: journalCache,
-      reviews: ai.reviewsToLoad(now: now, calendar: .autoupdatingCurrent, roots: roots))
+      reviews: ai.reviewsToLoad(now: now, calendar: .autoupdatingCurrent, roots: roots), base: base.current)
     Task { [weak self] in
       let result = await AtelierRefresh.run(job)
       guard let self, token == self.generation else { return }
@@ -168,6 +177,8 @@ final class AtelierController: AtelierActions {
       self.state.apply(result.snapshot)
       self.settings.readAppNames(result.snapshot.preferences.workApps)
       if let reviews = result.reviews { self.ai.apply(reviews, roots: roots) }
+      // Le rapport du jour, une fois les projets découverts : leur dernière activité est alors connue.
+      if let report = result.reportToWrite, !self.state.discovering { self.base.write(report) }
     }
   }
 
@@ -193,58 +204,19 @@ final class AtelierController: AtelierActions {
       // Étapes devinées d’après les fichiers de chaque dossier : elles avancent avec le travail, tant que l’utilisateur ne
       // les a pas choisies lui-même.
       let stepped = self.store.refreshSteps(scan.steps)
+      // Le rythme proposé par le playbook de chaque fiche sans rythme choisi : la boucle se suit dès lors.
+      let rhythms = self.store.refreshRhythms(playbooks, at: Date())
       let sorted = self.refreshAudiences()
-      if !added.isEmpty || stepped || sorted { self.saveStore() }
+      if !added.isEmpty || stepped || rhythms || sorted { self.saveStore() }
       self.refresh()
     }
   }
 
-  /// Playbooks : celui de départ écrit s’il manque, puis tout le dossier relu (fichiers ajoutés ou modifiés à la main
-  /// compris).
-  private func loadPlaybooks() {
-    let library = PlaybookLibrary(directory: files.playbooks)
-    library.installDefaults()
-    let playbooks = library.load()
-    if playbooks != state.playbooks { state.playbooks = playbooks }
-  }
-
-  func openPlaybook(_ id: String?) {
-    loadPlaybooks()
-    let folder = files.playbooks
-    if let id {
-      NSWorkspace.shared.open(folder.appendingPathComponent(id + ".md"))
-    } else {
-      NSWorkspace.shared.activateFileViewerSelecting([folder])
-    }
-  }
-
-  func createPlaybook(title: String) -> Bool {
-    guard let url = PlaybookLibrary(directory: files.playbooks).create(title: title) else { return false }
-    loadPlaybooks()
-    NSWorkspace.shared.open(url)
-    return true
-  }
-
-  func installPlaybook(_ playbook: Playbook) {
-    PlaybookLibrary(directory: files.playbooks).install(playbook)
-    loadPlaybooks()
-    // Les projets dont les fichiers correspondent à ce playbook le prennent à la prochaine relecture.
-    discover()
-  }
-
-  private func saveStore() {
+  func saveStore() {
     do {
       try store.save(to: files.projects)
     } catch {
       log.error("Écriture de projects.json impossible : \(error.localizedDescription, privacy: .public)")
-    }
-  }
-
-  func pruneAICache() {
-    let cache = AICache(directory: files.aiCache)
-    Task {
-      let removed = await AtelierRefresh.prune(cache)
-      if removed > 0 { log.info("Réponses de l’IA effacées (plus de 30 jours) : \(removed)") }
     }
   }
 
@@ -273,6 +245,7 @@ final class AtelierController: AtelierActions {
 
   func save(_ card: ProjectCard) {
     store.update(card)
+    store.refreshRhythms(state.playbooks, at: Date())  // le rythme d’un playbook choisi à l’instant
     saveStore()
     refresh()
   }
@@ -282,12 +255,16 @@ final class AtelierController: AtelierActions {
     save(card)
   }
 
-  func decide(root: String, verdict: Verdict, reason: String?) {
+  func decide(root: String, verdict: Verdict, reason: String?, lesson: LessonAnswer?) {
     guard let stored = store.card(root), let followed = state.followed(stored) else { return }
     // La décision part de l’étape telle que la voie la voit, et avance dans la voie.
     var card = followed.card
-    let decision = card.decide(verdict, of: followed.playbook, reason: reason, at: Date())
+    let closing = card.cycle
+    let decision = card.decide(verdict, of: followed.playbook, reason: reason, at: Date(), lesson: lesson)
     model.recordGate(decision, root: root)
+    base.record(DecisionEntry(decision, project: card.name, in: followed.playbook))
+    // La leçon du cycle fermé : dans la base s’il y en a une ; sinon, elle reste sur la fiche.
+    if card.cycle > closing, let learned = card.lastLesson { base.record(LessonEntry(learned, project: card.name, in: followed.playbook)) }
     save(card)
   }
 
@@ -295,15 +272,6 @@ final class AtelierController: AtelierActions {
     guard var card = store.card(root), let playbook = state.playbook(card.playbook) else { return }
     card.setLane(lane, of: playbook)
     save(card)
-  }
-
-  func openDesktopSession(_ session: DesktopSession) {
-    guard let url = session.resumeURL else { return }
-    NSWorkspace.shared.open(url)
-  }
-
-  func revealFolder(_ path: String) {
-    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
   }
 
   func showWeek(offset: Int) {
@@ -326,42 +294,5 @@ final class AtelierController: AtelierActions {
     AIContext(now: Date(), seances: model.seances.history.seances, live: model.sessions, resolutions: resolutions,
               discovery: rules, journal: journal, playbooks: state.playbooks,
               names: Dictionary(store.cards.map { ($0.root, $0.name) }, uniquingKeysWith: { first, _ in first }))
-  }
-
-  // MARK: Réglages
-
-  func savePreferences(_ preferences: Preferences) {
-    settings.save(preferences)
-    // « Mes marques » a pu changer : les fiches non tranchées changent de côté.
-    if refreshAudiences() {
-      saveStore()
-      refresh()
-    }
-  }
-  func addWorkApp() { settings.addWorkApp() }
-  func installHooks() { settings.installHooks() }
-  func removeHooks() { settings.removeHooks() }
-  func setLaunchAtLogin(_ enabled: Bool) { settings.setLaunchAtLogin(enabled) }
-  func openLoginItemsSettings() { settings.openLoginItemsSettings() }
-  func settingsAppeared() { settings.readStatus() }
-
-  func showGuide(_ id: GuideID?) {
-    state.open(guide: id)
-    presentAtelier?()
-  }
-
-  func openLink(_ url: URL) {
-    // Les fiches ne gardent que des liens https ; rien d’autre ne s’ouvre d’ici.
-    guard url.scheme?.lowercased() == "https" else { return }
-    NSWorkspace.shared.open(url)
-  }
-
-  func mark(entry id: String, as mark: CatalogMark?) { catalogue.mark(entry: id, as: mark) }
-  func setCatalogModel(_ id: String?) { catalogue.setCatalogModel(id) }
-  func allowEnvironment(_ allowed: Bool) { catalogue.allowEnvironment(allowed) }
-
-  func showSettings(_ pane: SettingsPane) {
-    UserDefaults.standard.set(pane.rawValue, forKey: SettingsPage.paneKey)
-    presentSettings?()
   }
 }

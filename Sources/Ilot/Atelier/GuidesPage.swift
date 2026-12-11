@@ -15,6 +15,8 @@ extension AtelierState {
       if place == .guides { guidePath.append(id) } else { open(guide: id) }
     case .projects:
       go(to: .projects)
+    case .today:
+      go(to: .today)
     case .settings(let pane):
       actions?.showSettings(pane)
     }

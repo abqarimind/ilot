@@ -3,9 +3,15 @@ import Foundation
 /// Le prompt à copier pour lancer une étape dans Claude Code.
 public enum PlaybookPrompt {
   /// `lane` : la voie suivie (voir `ProjectCard.following`) ; en voie courte, l’agent va à l’essentiel.
+  /// `memory` et `rhythm` : la base de l’entreprise et le rythme du projet. Une boucle, quand la base existe, invite
+  /// l’agent à relire ses décisions et ses leçons : le chemin des dossiers seulement, jamais leur contenu.
   public static func text(project: String, playbook: Playbook, stage: PlaybookStage,
-                          lane: PlaybookLane = .full) -> String {
+                          lane: PlaybookLane = .full, memory: CompanyBase? = nil, rhythm: LoopRhythm? = nil) -> String {
     var lines = ["Projet : \(project). Playbook \(playbook.title), étape « \(stage.title) »."]
+    if let memory, rhythm != nil {
+      lines.append("Ce projet tourne en boucle. Avant de commencer, relis dans ma base les décisions et les leçons "
+        + "qui portent le nom « \(project) », sans les modifier : \(memory.decisions.path) et \(memory.lecons.path).")
+    }
     if let method = playbook.method { lines.append("Ma façon de travailler : " + method) }
     if lane == .short { lines.append("Voie courte : va à l’essentiel, sans livrable intermédiaire.") }
     if !stage.prompt.isEmpty { lines.append(stage.prompt) }
@@ -59,7 +65,7 @@ public enum PlaybookPrompt {
     sortie: La décision qui ferme l’étape, et qui la prend.
     prompt: Ce que l’agent doit faire, lire et écrire pendant l’étape.
 
-    Cinq clés facultatives, seulement si elles servent : place-les juste sous le titre de l’étape, avant « fichiers: ».
+    Sept clés facultatives, seulement si elles servent : place-les juste sous le titre de l’étape, avant « fichiers: ».
     décideur: la personne ou le rôle qui prend la décision de sortie.
     verdicts: Validé, Validé avec réserves (suite), À corriger, Refusé. Le premier fait avancer l’étape, \
     un autre marqué « (suite) » aussi ; les autres la laissent en place.
@@ -67,7 +73,11 @@ public enum PlaybookPrompt {
     Une telle étape n’a pas de « sortie: ».
     voie: courte, sur les étapes gardées quand le projet est petit (la voie courte).
     outils: context7 (lecture), figma-mcp-server (écriture), Régie publicitaire (engage de l’argent). \
-    Les outils prévus à l’étape, séparés par des virgules ; l’étiquette entre parenthèses est facultative.
+    Les outils prévus à l’étape, séparés par des virgules ; l’étiquette entre parenthèses est facultative. \
+    Pour un modèle, dis son fournisseur et son rôle : Recraft V3 (via fal.ai, pour vectoriser).
+    geste: enchaîner, en parallèle, aiguiller, orchestrer ou confronter : comment les agents travaillent pendant l’étape.
+    interventions: décider, orienter, payer, compte ou connexion, avec un libellé court entre parenthèses si utile \
+    (payer (Crédits fal)) : ce que seule la personne fait pendant l’étape.
 
     Les noms de fichier ne doivent pas être ceux d’un autre playbook du dossier : Îlot devine l’étape d’un projet \
     d’après les fichiers présents dans son dossier.

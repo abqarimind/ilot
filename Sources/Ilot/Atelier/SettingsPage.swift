@@ -46,6 +46,7 @@ struct SettingsPage: View {
     case .hours: HoursPane(state: state)
     case .drift: DriftPane(state: state)
     case .playbooks: PlaybooksPane(state: state)
+    case .base: BasePane(state: state)
     case .claudeCode: ClaudeCodePane(state: state)
     case .shortcuts: ShortcutsPane()
     }

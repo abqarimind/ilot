@@ -34,6 +34,14 @@ final class AtelierWindow: NSObject, NSWindowDelegate, NSMenuItemValidation {
     controller.activate()
   }
 
+  /// Des fichiers ouverts depuis le Finder : l’Atelier vient devant, sur l’écran d’installation du premier paquet.
+  /// L’app est discrète (`LSUIElement`) : `show()` la passe en `.regular` et l’active.
+  func openPackages(_ urls: [URL]) {
+    guard let url = urls.first(where: { $0.pathExtension.lowercased() == "plbk" }) ?? urls.first else { return }
+    show()
+    controller.openPackage(url)
+  }
+
   /// ⌃⌥A : ouvre l’Atelier, ou le ferme s’il est déjà devant (lui, une de ses feuilles ou un de ses popovers).
   func toggle() {
     if let window, isInFront(window) {

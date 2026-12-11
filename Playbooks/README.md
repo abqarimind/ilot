@@ -12,3 +12,5 @@ Chaque fichier de ce dossier est une façon de mener un type de projet avec des 
 Il manque ton métier : cybersécurité, comptabilité, administratif, juridique, recrutement… Le format est expliqué dans [docs/playbooks.md](../docs/playbooks.md), et la marche à suivre pour proposer le tien dans [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 Les quatre fichiers ci-dessus sont générés d'après le code de l'app (`make playbooks`) : ne les modifie pas à la main. Les playbooks ajoutés par la communauté, eux, s'écrivent directement ici.
+
+Le dossier [`paquets/`](paquets/) contient des paquets : un playbook qui transporte aussi ses postes et ses skills. [`paquets/marque/`](paquets/marque/) en est l’exemple ; le format est décrit dans [docs/playbooks.md](../docs/playbooks.md#le-paquet-plbk).

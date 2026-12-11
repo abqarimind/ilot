@@ -1,3 +1,4 @@
+import AppKit
 import IlotCore
 import SwiftUI
 
@@ -5,6 +6,8 @@ import SwiftUI
 /// statut. Avec un modèle choisi, le statut cède la place à l’état de l’outil face à ce modèle.
 struct CatalogueRow: View {
   let row: CatalogRow
+  /// Les logos des fiches, trouvés dans la base ; sans logo, le symbole du type.
+  var logos: [String: NSImage] = [:]
   /// Le modèle choisi dans « Vu avec ».
   let lens: CatalogModel?
   @State private var hovering = false
@@ -12,7 +15,7 @@ struct CatalogueRow: View {
   var body: some View {
     let entry = row.entry
     HStack(spacing: Space.m) {
-      GuideSymbol(symbol: CatalogSymbol.kind(entry.kind))
+      CatalogBadge(entry: entry, logos: logos)
       VStack(alignment: .leading, spacing: 2) {
         Text(entry.name)
           .font(Typo.rowTitle)

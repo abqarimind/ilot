@@ -26,7 +26,7 @@ Quand plusieurs agents travaillent en parallèle, le temps se perd entre deux : 
 
 ### L'Atelier, la fenêtre
 
-- **Aujourd'hui** : la séance, ce qui t'attend, le fil de la journée, et « Faire le point ».
+- **Aujourd'hui** : le **rapport du matin** (trois lignes par boucle : où elle en est, ce qui s'est passé depuis hier, le geste attendu), puis **ce qui t'attend** en une seule liste (sessions, portes à décider, boucles dues), avec ta charge du jour en une phrase ; la séance, le fil de la journée, et « Faire le point ».
 - **Projets** : tes projets retrouvés tout seuls d'après tes sessions. En liste, ou en **cycles** (un anneau par projet : l'étape en cours et le numéro du cycle).
 - **Fiche d'un projet** : la « prochaine porte », c'est-à-dire l'étape en cours, le fichier attendu, la décision à prendre, et le prompt de l'étape à copier.
 - **Semaine** : où est passé le temps.
@@ -56,6 +56,7 @@ Trois façons d'en créer un, dans **Réglages → Playbooks** :
 1. **Créer** : donne un nom, Îlot écrit un modèle à compléter.
 2. **L'écrire avec Claude** : Îlot copie un prompt ; Claude Code te pose ses questions, puis écrit le fichier.
 3. **Ajouter un exemple** : *Marque* et *Campagne* sont fournis.
+4. **Installer un paquet** : une archive `.plbk` reçue s'ouvre d'un double-clic. Îlot montre ce qu'elle apporte et ce qu'elle demande avant de copier quoi que ce soit.
 
 Îlot devine ensuite l'étape de chaque projet d'après les fichiers présents dans son dossier. Le format complet est dans [docs/playbooks.md](docs/playbooks.md), et la galerie dans [Playbooks/](Playbooks/). Partage le tien : voir [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -94,12 +95,14 @@ L'app est signée localement (« ad hoc »), sans compte développeur Apple. mac
 
 | Quoi | Où | Pourquoi |
 | --- | --- | --- |
-| Ses propres fichiers | `~/Library/Application Support/Ilot/` | Journal, séances, fiches projet, playbooks, réglages |
+| Ses propres fichiers | `~/Library/Application Support/Ilot/` | Journal, séances, fiches projet, playbooks (sans base), réglages |
+| Ta base, si tu en choisis une | le dossier que tu choisis | Tes playbooks, chaque décision prise à une porte avec son motif, la leçon de chaque fin de cycle et le rapport du matin de chaque jour, en Markdown. Îlot y fait un commit git des seuls fichiers qu'il vient d'écrire, avec le `git` de ton Mac ; il ne pousse, ne tire et ne change jamais de branche : rien ne quitte ton Mac |
 | Les hooks de Claude Code | `~/.claude/settings.json` | Ajoute un script qui note les évènements de tes sessions. « Retirer » dans les Réglages les enlève |
 | Les transcripts de tes sessions | là où Claude Code les range | Lecture seule, pour résumer la session qui t'attend |
 | La liste des sessions de Claude Desktop | `~/Library/Application Support/Claude/` | Lecture seule, pour retrouver tes projets |
 | Les dossiers de tes projets | là où ils sont | Lecture seule : les noms de fichiers (étape du playbook) et le début de `intent.md`, `CLAUDE.md` ou `README.md` (intention proposée) |
 | L'app au premier plan | macOS | Son identifiant seulement, pour reconnaître la dérive. Rien de ce qu'elle affiche |
+| Un paquet `.plbk` que tu ouvres | là où il est, puis un dossier temporaire | Contrôlé, puis ouvert pour te le montrer. « Installer » copie son texte dans `playbooks/<nom>/` avec `.ilot-install.json` (version, d'où il vient, code laissé de côté). La provenance vient de ce que macOS note au téléchargement : l'app et le site, jamais l'adresse complète |
 | Ce qui est installé pour Claude | `~/.claude`, `~/.claude.json`, `.claude` de tes projets | Seulement si tu l'acceptes dans le Catalogue : les **noms** de tes skills, plugins et connecteurs, pour savoir ce que tu as déjà. Jamais leur contenu ni tes clés ; gardés en mémoire, rien ne quitte ton Mac |
 
 **Les résumés passent par ton Claude Code.** Pour écrire « Objectif, Fait, Ensuite », « Faire le point » et « Où on en est », Îlot lance la commande `claude` de ton Mac avec le modèle Haiku, et lui donne un extrait de la session : tes dernières demandes et la dernière réponse de l'agent. Cet extrait part donc chez Anthropic, par ton propre compte, comme tout ce que tu fais dans Claude Code. Sans la commande `claude`, Îlot affiche un résumé plus simple, fait sur place.

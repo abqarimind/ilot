@@ -2,54 +2,6 @@ import AppKit
 import IlotCore
 import Observation
 
-/// Les gestes de l’Atelier. L’app les relie à l’îlot, aux fichiers et au pont IA ; les captures de revue ne font rien.
-protocol AtelierActions: AnyObject {
-  func startSeance(until end: Date)
-  func endSeance()
-  /// Repousse la fin de la séance en cours de `minutes`.
-  func extendSeance(minutes: Int)
-  func resume(sessionID: String)
-  func requestDayReview()
-  func requestProjectReview(root: String)
-  func save(_ card: ProjectCard)
-  /// Modifie la fiche enregistrée (la plus récente, pas une copie affichée) ; `change` dit si elle a changé.
-  func edit(_ root: String, _ change: (inout ProjectCard) -> Bool)
-  /// Décide à la porte de l’étape en cours du projet : la fiche avance ou garde son étape, la décision est notée sur
-  /// la fiche et dans le journal. Le motif ne quitte pas le Mac.
-  func decide(root: String, verdict: Verdict, reason: String?)
-  /// Choisit la voie du projet dans son playbook (complète ou courte) ; l’étape est ramenée dans la voie.
-  func setLane(root: String, lane: PlaybookLane)
-  func openDesktopSession(_ session: DesktopSession)
-  func revealFolder(_ path: String)
-  func savePreferences(_ preferences: Preferences)
-  func addWorkApp()
-  func installHooks()
-  func removeHooks()
-  func setLaunchAtLogin(_ enabled: Bool)
-  func openLoginItemsSettings()
-  func showWeek(offset: Int)
-  /// Ouvre le fichier d’un playbook (ou le dossier des playbooks avec `nil`) pour le modifier.
-  func openPlaybook(_ id: String?)
-  /// Crée un playbook à partir du modèle et ouvre son fichier ; faux si le nom est vide ou déjà pris.
-  func createPlaybook(title: String) -> Bool
-  /// Ajoute un playbook d’exemple fourni avec l’app.
-  func installPlaybook(_ playbook: Playbook)
-  /// « Réglages » s’affiche : l’état des hooks et de l’ouverture à la connexion est relu.
-  func settingsAppeared()
-  /// Ouvre l’Atelier sur un guide (ou sur la liste des guides avec `nil`), d’où que l’on soit.
-  func showGuide(_ id: GuideID?)
-  /// Ouvre la fenêtre « Réglages » sur un volet.
-  func showSettings(_ pane: SettingsPane)
-  /// Ouvre un lien du catalogue (site d’un outil, source d’un avis) dans le navigateur, sur un clic seulement.
-  func openLink(_ url: URL)
-  /// Pose une marque sur une fiche du catalogue (« Je l’ai », « Pas pour moi »), ou l’efface avec `nil`.
-  func mark(entry id: String, as mark: CatalogMark?)
-  /// Le modèle à travers lequel regarder le catalogue ; `nil` : le modèle vu en dernier, sinon le plus récent.
-  func setCatalogModel(_ id: String?)
-  /// Accepte ou non qu’Îlot lise les noms de ce qui est installé pour Claude ; accepté, la lecture part aussitôt.
-  func allowEnvironment(_ allowed: Bool)
-}
-
 /// Liste ou anneaux des cycles, dans « Projets ».
 enum ProjectsLayout: String {
   case list
@@ -89,6 +41,8 @@ nonisolated struct ProjectItem: Identifiable, Equatable {
   var live: LiveState
   var weekAgentTime: TimeInterval
   var weekPrompts: Int
+  /// Le fichier de l’étape en cours et sa date, s’il existe : la santé d’une boucle en dépend.
+  var stageFile: StageFile?
 
   var id: String { card.root }
 }
@@ -108,29 +62,13 @@ nonisolated struct WeekData: Equatable {
   }
 }
 
-enum HookState: Equatable {
-  case installed
-  case partial
-  case absent
-  case unreadable
-
-  /// Tout sauf « installés » demande un regard : Îlot ne voit pas, ou mal, tes agents.
-  var needsAttention: Bool { self != .installed }
-}
-
-enum LoginState: Equatable {
-  case disabled
-  case enabled
-  /// Inscrite, mais macOS attend ton accord dans Réglages Système.
-  case requiresApproval
-  /// L’inscription a échoué : la raison, telle quelle.
-  case unavailable(String)
-}
-
 /// Tout ce que l’Atelier affiche. Les vues ne lisent que cet état et passent par `actions`.
 @Observable final class AtelierState {
   /// Sélection de la barre latérale ; `nil` le temps d’un changement (la liste peut la vider).
-  var place: AtelierPlace? = .today
+  var place: AtelierPlace? = .today {
+    // Aujourd’hui quitté pour une autre page : le rapport du matin compte comme lu.
+    didSet { if oldValue == .today, let place, place != .today { markReportRead() } }
+  }
   var now: Date
   var calendar: Calendar = .autoupdatingCurrent
 
@@ -156,6 +94,16 @@ enum LoginState: Equatable {
   /// Sessions au travail en ce moment (îlot).
   var workingCount = 0
   var dayReview: AIState<DayReview> = .idle
+  /// Le rapport du matin, recalculé à chaque relecture ; `nil` sans boucle (aucune carte n’est montrée).
+  var morningReport: MorningReport?
+  /// Le jour (« 2026-12-08 ») où le rapport a été lu : il s’ouvre replié jusqu’au lendemain.
+  var reportReadDay: String? {
+    didSet { defaults.set(reportReadDay, forKey: "atelier.reportRead") }
+  }
+  /// Déplié ou replié à la main, tant qu’on reste sur la page.
+  var reportExpandedByHand: Bool?
+  /// Une fiche ouverte depuis « Ce qui t’attend » : posée après le changement de page, qui vide la pile.
+  var pendingProject: String?
 
   // Projets.
   var projects: [ProjectItem] = []
@@ -187,9 +135,15 @@ enum LoginState: Equatable {
   /// Fiches et modèles ouverts depuis le catalogue (pile de navigation), et les marques posées sur les fiches.
   var catalogPath: [CatalogRoute] = []
   var catalogMarks = CatalogMarks()
+  /// Le classement que la personne fait des outils (le mur de classement).
+  var catalogRanking = CatalogRanking()
+  /// Les logos des fiches et des modèles du catalogue, trouvés dans `logos/` de la base, par identifiant de fiche.
+  var catalogLogos: [String: NSImage] = [:]
   /// L’installation, en mémoire seulement et vide sans lecture acceptée : ce qu’Îlot a vu par fiche (le genre en mots),
   /// des listes illisibles, le modèle vu en dernier (identifiant brut).
   var inventoryMatches: [String: String] = [:]
+  /// Les clés `ToolMatcher.normalize` des outils lus, pour dire si un connecteur demandé par un paquet est déjà là.
+  var inventoryKeys: Set<String> = []
   var inventoryUnreadable = false
   var detectedModel: String?
   /// Le projet choisi dans la barre de contexte du catalogue (`nil` : la fiche ouverte, sinon le plus récemment actif),
@@ -207,6 +161,21 @@ enum LoginState: Equatable {
   var playbooks: [Playbook] = Playbook.defaults
   /// La découverte n’a pas encore tourné.
   var discovering = false
+
+  /// Le paquet montré par l’écran d’installation (double-clic sur une archive, ou Réglages), puis la confirmation.
+  var packageInstall: PackageRequest?
+  var packageNotice: String?
+  /// L’affiche d’un playbook, en feuille sur l’Atelier.
+  var poster: PosterRequest?
+  /// Les skills des paquets installés, par playbook, et ce qu’a donné « Copier dans Claude Code ».
+  var packageSkills: [String: [InstalledSkill]] = [:]
+  var skillCopies: [SkillCopyKey: SkillCopyFeedback] = [:]
+  /// Ce qu’a donné le dernier export : la ligne de retour, sous son playbook.
+  var exportOutcome: ExportOutcome?
+  /// Réglages › Base : la base lue sur le disque, le dossier des playbooks, le compte rendu du dernier geste.
+  var base = BasePanel()
+  /// « Nouveau cycle » cliqué : la feuille « Ce que tu retiens de ce cycle ? » attend sa réponse.
+  var lessonRequest: LessonRequest?
 
   // Semaine.
   var weekOffset = 0
@@ -236,6 +205,7 @@ enum LoginState: Equatable {
     scope = ProjectAudience(rawValue: defaults.string(forKey: "atelier.scope") ?? "") ?? .client
     clientsExpanded = defaults.object(forKey: "atelier.clientsExpanded") as? Bool ?? true
     projectsLayout = ProjectsLayout(rawValue: defaults.string(forKey: "atelier.layout") ?? "") ?? .list
+    reportReadDay = defaults.string(forKey: "atelier.reportRead")
   }
 
   /// Nom affiché d’un projet à partir de sa clé (sa racine) : le nom choisi sur la fiche, sinon le dossier.

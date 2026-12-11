@@ -19,6 +19,11 @@ struct ProjectDetailPage: View {
     .frame(maxWidth: 820, alignment: .topLeading)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { toolbarInset = $0 }
+    // « Nouveau cycle » : la leçon d’abord. Fermer la feuille sans répondre ne décide rien.
+    .sheet(item: Binding(get: { state.lessonRequest.flatMap { $0.root == item.card.root ? $0 : nil } },
+                         set: { if $0 == nil { state.lessonRequest = nil } })) { request in
+      LessonSheet(state: state, request: request)
+    }
     // Une fiche par projet : changer de projet repart de la fiche enregistrée.
     .id(item.card.root)
     .navigationTitle(item.card.name)
