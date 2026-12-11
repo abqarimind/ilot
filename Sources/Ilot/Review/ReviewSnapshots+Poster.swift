@@ -7,7 +7,8 @@ import IlotCore
 /// l’affiche montre les initiales.
 extension ReviewSnapshots {
   static func preparePoster(_ scene: Scene, state: AtelierState) {
-    guard let playbook = Playbook.parse(markdown: ReviewFixtures.posterPlaybook, id: "identite-visuelle") else { return }
+    let markdown = scene == .posterWide ? ReviewFixtures.widePosterPlaybook : ReviewFixtures.posterPlaybook
+    guard let playbook = Playbook.parse(markdown: markdown, id: "identite-visuelle") else { return }
     let poster = PlaybookPoster(playbook: playbook)
     var logos: [String: URL] = [:]
     if let folder = ProcessInfo.processInfo.environment["ILOT_SNAPSHOT_LOGOS"] {

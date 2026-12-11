@@ -238,6 +238,11 @@ enum ReviewSnapshots {
       state.open(catalog: nil)
       state.catalogQuery.text = "aquarelle"
     case .catalogueEntry: state.open(catalog: .entry("ardoise-mcp"))
+    case .catalogueSort:
+      state.open(catalog: .sort)
+      let ids = state.catalog.entries.map(\.id)
+      state.catalogRanking = CatalogRanking(tiers: [.want: Array(ids.prefix(8)), .useful: Array(ids.dropFirst(8).prefix(1))],
+                                            reasons: ids.first.map { [$0: .now] } ?? [:])
     case .catalogueModel: state.open(catalog: .model("modele-texte-x"))
     case .catalogueShelf, .catalogueCard, .catalogueKit:
       state.open(catalog: scene == .catalogueCard ? .entry("pinceau") : nil)
@@ -250,7 +255,7 @@ enum ReviewSnapshots {
       state.inventoryUnreadable = scene == .catalogueKit
     case .package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate:
       preparePackage(scene, state: state)
-    case .poster, .posterStage:
+    case .poster, .posterStage, .posterWide:
       preparePoster(scene, state: state)
     case .loopBlocked, .loopLate, .loopSilent, .loopNoLesson, .loopFine, .loopLesson, .loopProjects, .loopCycles:
       prepareLoops(scene, state: state)

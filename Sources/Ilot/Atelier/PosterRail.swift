@@ -6,6 +6,8 @@ import SwiftUI
 /// colonne a la même structure (le geste, le titre, deux lignes d’outils, une ligne de balises) pour que tout s’aligne.
 struct PosterRail: View {
   let poster: PlaybookPoster
+  /// La largeur d’une colonne, et si le parcours défile (`PosterLayout`).
+  let layout: PosterLayout
   let images: [String: NSImage]
   let logos: [String: URL]
   @Binding var focus: PosterFocus
@@ -21,6 +23,23 @@ struct PosterRail: View {
   static let lineY: CGFloat = 4 + 12 + 7 + 29
 
   var body: some View {
+    if layout.railScrolls {
+      // Un parcours plus large que la feuille défile ; pendant l’explication, il suit l’étape qui joue.
+      ScrollViewReader { proxy in
+        ScrollView(.horizontal) { columns.padding(.bottom, Space.s) }
+          .scrollClipDisabled()
+          .scrollIndicators(.visible)
+          .onChange(of: focus.introStage) { _, stage in
+            guard let stage, poster.stages.indices.contains(stage) else { return }
+            withAnimation(AtelierMotion.appear) { proxy.scrollTo(poster.stages[stage].id, anchor: .center) }
+          }
+      }
+    } else {
+      columns
+    }
+  }
+
+  private var columns: some View {
     HStack(alignment: .top, spacing: 0) {
       ForEach(Array(poster.stages.enumerated()), id: \.element.id) { index, stage in
         PosterStageColumn(stage: stage, images: images, logos: logos, mode: mode(index),
@@ -28,7 +47,8 @@ struct PosterRail: View {
                           highlighted: focus.activeStage == index || (focus.activeStage == nil && focus.selectedStage == index),
                           dimmed: focus.isDimmed(stage: index, in: poster),
                           hovered: focus.hoveredStage == index, toolName: poster.toolName)
-          .frame(maxWidth: .infinity)
+          .frame(width: layout.railScrolls ? CGFloat(layout.columnWidth) : nil)
+          .frame(maxWidth: layout.railScrolls ? nil : .infinity)
           .contentShape(Rectangle())
           .onHover { hovering in
             if hovering { interrupt() }
@@ -36,6 +56,7 @@ struct PosterRail: View {
           }
           .onTapGesture { focus.selectedStage = index }
           .zIndex(focus.hoveredStage == index ? 1 : 0)
+          .id(stage.id)
       }
     }
     .background(alignment: .topLeading) { track }

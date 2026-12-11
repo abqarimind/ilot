@@ -33,14 +33,17 @@ final class CatalogActions {
     let bundled = AtelierRefresh.bundledCatalog()
     let personal = files.catalogue
     let marksURL = files.catalogueMarks
+    let rankingURL = files.catalogueRanking
     catalogTask = Task { [weak self] in
       async let load = AtelierRefresh.loadCatalog(bundled: bundled, personal: personal)
       async let marks = AtelierRefresh.loadMarks(from: marksURL)
-      let (catalog, read) = await (load, marks)
+      async let ranks = AtelierRefresh.loadRanking(from: rankingURL)
+      let (catalog, read, ranking) = await (load, marks, ranks)
       guard let self else { return }
       self.catalogTask = nil
       if catalog.catalog != self.state.catalog { self.state.catalog = catalog.catalog }
       if read != self.state.catalogMarks { self.state.catalogMarks = read }
+      if ranking != self.state.catalogRanking { self.state.catalogRanking = ranking }
       if catalog.rejected != self.state.catalogRejected {
         self.state.catalogRejected = catalog.rejected
         if !catalog.rejected.isEmpty {
@@ -107,6 +110,16 @@ final class CatalogActions {
       try marks.save(to: files.catalogueMarks)
     } catch {
       log.error("Écriture des marques du catalogue impossible : \(error.localizedDescription, privacy: .public)")
+    }
+  }
+
+  /// Le mur écrit tout le classement d’un coup : c’est lui qui le tient, d’un geste à l’autre.
+  func saveRanking(_ ranking: CatalogRanking) {
+    state.catalogRanking = ranking
+    do {
+      try ranking.save(to: files.catalogueRanking)
+    } catch {
+      log.error("Écriture du classement impossible : \(error.localizedDescription, privacy: .public)")
     }
   }
 

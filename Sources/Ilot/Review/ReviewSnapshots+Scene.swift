@@ -65,6 +65,8 @@ extension ReviewSnapshots {
     /// Un texte cherché sans résultat.
     case catalogueSearch = "catalogue-recherche"
     case catalogueEntry = "catalogue-fiche"
+    /// Le mur de classement, avec quelques outils déjà classés et le rappel ouvert.
+    case catalogueSort = "catalogue-tri"
     case catalogueModel = "catalogue-modele"
     /// La Ruche à l’étape Build, un modèle choisi, une marque « Je l’ai », un doublon et des outils repliés.
     case catalogueShelf = "catalogue-etagere"
@@ -100,6 +102,8 @@ extension ReviewSnapshots {
     /// L’affiche d’un playbook, au repos, puis une étape survolée : seuls ses outils restent.
     case poster = "affiche"
     case posterStage = "affiche-etape"
+    /// L’affiche d’un grand playbook : la feuille s’élargit, le parcours défile, les tuiles passent à la ligne.
+    case posterWide = "affiche-large"
 
     /// La scène montre les boucles inventées en plus des projets ordinaires.
     var showsLoops: Bool {
@@ -112,7 +116,8 @@ extension ReviewSnapshots {
 
     /// La scène se regarde dans la feuille posée sur l’Atelier.
     var isSheet: Bool {
-      [.package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate, .loopLesson, .poster, .posterStage]
+      [.package, .packageCalm, .packageError, .packageUpdate, .packageUpToDate, .loopLesson, .poster, .posterStage,
+       .posterWide]
         .contains(self)
     }
   }

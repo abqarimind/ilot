@@ -4,9 +4,11 @@ import SwiftUI
 
 /// La rangée d’outils de l’affiche : des tuiles égales. Un fournisseur cache ses modèles derrière lui ; ils dépassent
 /// un peu, et s’étalent à côté de lui quand on le survole ou qu’une étape s’en sert. Sur une étape, les autres tuiles
-/// s’effacent sans bouger la rangée.
+/// s’effacent sans bouger la rangée. Un grand playbook range ses tuiles sur plusieurs rangées (`PosterLayout`).
 struct PosterDeck: View {
   let poster: PlaybookPoster
+  /// Les tuiles, rangée par rangée : chaque rangée tient même avec ses fournisseurs ouverts.
+  let rows: [[Int]]
   let images: [String: NSImage]
   let logos: [String: URL]
   @Binding var focus: PosterFocus
@@ -16,26 +18,32 @@ struct PosterDeck: View {
   let interrupt: () -> Void
 
   var body: some View {
-    HStack(alignment: .top, spacing: Space.l) {
-      ForEach(Array(poster.groups.enumerated()), id: \.element.id) { index, group in
-        PosterTile(group: group, images: images, logos: logos,
-                   open: focus.isOpen(group: group, in: poster),
-                   visible: focus.isVisible(group: group.id, in: poster),
-                   lit: { focus.isLit(tool: $0, in: poster) },
-                   hoverGroup: { hovering in
-                     if hovering { interrupt() }
-                     focus.hoveredGroup = hovering ? group.id : (focus.hoveredGroup == group.id ? nil : focus.hoveredGroup)
-                   },
-                   hoverTool: { tool in
-                     if tool != nil { interrupt() }
-                     focus.hoveredTool = tool
-                   })
-          .opacity(appeared ? 1 : 0)
-          .offset(y: appeared ? 0 : 6)
-          // Une vague dont les écarts raccourcissent : la première tuile mène, les suivantes la rattrapent.
-          .animation(.easeOut(duration: 0.48).delay([0.22, 0.29, 0.345, 0.39, 0.425][min(index, 4)]), value: appeared)
+    VStack(alignment: .leading, spacing: Space.l) {
+      ForEach(rows, id: \.self) { row in
+        HStack(alignment: .top, spacing: PosterLayout.tileGap) {
+          ForEach(row, id: \.self) { index in tile(poster.groups[index], index: index) }
+        }
       }
     }
+  }
+
+  private func tile(_ group: PlaybookPoster.Group, index: Int) -> some View {
+    PosterTile(group: group, images: images, logos: logos,
+               open: focus.isOpen(group: group, in: poster),
+               visible: focus.isVisible(group: group.id, in: poster),
+               lit: { focus.isLit(tool: $0, in: poster) },
+               hoverGroup: { hovering in
+                 if hovering { interrupt() }
+                 focus.hoveredGroup = hovering ? group.id : (focus.hoveredGroup == group.id ? nil : focus.hoveredGroup)
+               },
+               hoverTool: { tool in
+                 if tool != nil { interrupt() }
+                 focus.hoveredTool = tool
+               })
+      .opacity(appeared ? 1 : 0)
+      .offset(y: appeared ? 0 : 6)
+      // Une vague dont les écarts raccourcissent : la première tuile mène, les suivantes la rattrapent.
+      .animation(.easeOut(duration: 0.48).delay([0.22, 0.29, 0.345, 0.39, 0.425][min(index, 4)]), value: appeared)
   }
 }
 
@@ -52,8 +60,8 @@ private struct PosterTile: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// La largeur d’une carte, libellé compris ; le pas entre deux cartes étalées.
-  private static let card: CGFloat = 78
-  private static let step: CGFloat = 86
+  private static let card = CGFloat(PosterLayout.tile)
+  private static let step = CGFloat(PosterLayout.tileStep)
 
   private var models: [PlaybookPoster.Tool] { group.kind == .provider ? group.members : [] }
 

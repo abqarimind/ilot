@@ -20,6 +20,7 @@ struct PlaybookPosterSheet: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var poster: PlaybookPoster { request.poster }
+  private var layout: PosterLayout { PosterLayout(poster: poster) }
   /// L’explication va deux fois plus vite que le survol : elle montre, elle ne s’attarde pas.
   private static let introSpeed = 2.1
 
@@ -28,10 +29,10 @@ struct PlaybookPosterSheet: View {
       FittedScroll(maxHeight: 660) {
         VStack(alignment: .leading, spacing: Space.xl) {
           header
-          PosterDeck(poster: poster, images: images, logos: request.logos, focus: $focus, appeared: appeared,
-                     interrupt: interrupt)
-          PosterRail(poster: poster, images: images, logos: request.logos, focus: $focus, mode: mode(of:),
-                     revealed: revealed, landed: landed, interrupt: interrupt)
+          PosterDeck(poster: poster, rows: layout.deckRows, images: images, logos: request.logos, focus: $focus,
+                     appeared: appeared, interrupt: interrupt)
+          PosterRail(poster: poster, layout: layout, images: images, logos: request.logos, focus: $focus,
+                     mode: mode(of:), revealed: revealed, landed: landed, interrupt: interrupt)
             .opacity(appeared ? 1 : 0)
             .animation(.easeOut(duration: 0.42).delay(0.3), value: appeared)
           PosterDetail(poster: poster, index: focus.shownStage)
@@ -39,11 +40,13 @@ struct PlaybookPosterSheet: View {
         }
         .padding(Space.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Une capture de revue ne dépend pas de l’endroit où traîne le pointeur.
+        .allowsHitTesting(request.review == nil)
       }
       Divider()
       footer
     }
-    .frame(width: 860)
+    .frame(width: layout.sheetWidth)
     .onChange(of: focus.hoveredStage) { hoverStart = Date() }
     .task {
       images = await PosterImages.load(request.logos)

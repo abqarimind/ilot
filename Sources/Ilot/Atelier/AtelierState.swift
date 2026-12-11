@@ -135,6 +135,8 @@ nonisolated struct WeekData: Equatable {
   /// Fiches et modèles ouverts depuis le catalogue (pile de navigation), et les marques posées sur les fiches.
   var catalogPath: [CatalogRoute] = []
   var catalogMarks = CatalogMarks()
+  /// Le classement que la personne fait des outils (le mur de classement).
+  var catalogRanking = CatalogRanking()
   /// Les logos des fiches et des modèles du catalogue, trouvés dans `logos/` de la base, par identifiant de fiche.
   var catalogLogos: [String: NSImage] = [:]
   /// L’installation, en mémoire seulement et vide sans lecture acceptée : ce qu’Îlot a vu par fiche (le genre en mots),

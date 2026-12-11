@@ -46,6 +46,8 @@ protocol AtelierActions: AnyObject {
   func openLink(_ url: URL)
   /// Pose une marque sur une fiche du catalogue (« Je l’ai », « Pas pour moi »), ou l’efface avec `nil`.
   func mark(entry id: String, as mark: CatalogMark?)
+  /// Enregistre le classement des outils, tel que la personne vient de le poser sur le mur.
+  func saveRanking(_ ranking: CatalogRanking)
   /// Le modèle à travers lequel regarder le catalogue ; `nil` : le modèle vu en dernier, sinon le plus récent.
   func setCatalogModel(_ id: String?)
   /// Accepte ou non qu’Îlot lise les noms de ce qui est installé pour Claude ; accepté, la lecture part aussitôt.

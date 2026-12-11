@@ -162,6 +162,12 @@ nonisolated enum AtelierRefresh {
     CatalogMarks.load(from: url)
   }
 
+  /// Le classement des outils ; un fichier illisible est mis de côté.
+  @concurrent
+  static func loadRanking(from url: URL) async -> CatalogRanking {
+    CatalogRanking.load(from: url)
+  }
+
   /// Ce qui est installé pour Claude, rapproché des fiches : des noms seulement, gardés en mémoire, jamais écrits ni
   /// envoyés. `apps` : les applications déjà trouvées sur l’acteur principal.
   @concurrent

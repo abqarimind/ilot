@@ -35,6 +35,7 @@ extension AtelierController {
   }
 
   func mark(entry id: String, as mark: CatalogMark?) { catalogue.mark(entry: id, as: mark) }
+  func saveRanking(_ ranking: CatalogRanking) { catalogue.saveRanking(ranking) }
   func setCatalogModel(_ id: String?) { catalogue.setCatalogModel(id) }
   func allowEnvironment(_ allowed: Bool) { catalogue.allowEnvironment(allowed) }
 

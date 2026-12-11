@@ -78,6 +78,7 @@ Tout est dans `~/Library/Application Support/Ilot/` (voir `IlotFiles`), sauf ce 
 | `playbooks/<id>/` | Un paquet installé : `PLAYBOOK.md`, ses postes, skills et modèles ; `.ilot-install.json` (version, provenance, jour, auteurs, skills dont le code a été laissé de côté, empreinte de chaque fichier amont), `.ilot-origine/` (la version amont intacte) et, après une mise à jour, `.ilot-proposee/` (les nouvelles versions des fichiers que tu avais modifiés) |
 | `catalogue/*.md` | Les fiches personnelles du catalogue, lues seulement ; une fiche de même nom remplace la fiche fournie |
 | `catalogue-marks.json` | Les marques posées sur les fiches : « Je l’ai », « Pas pour moi » |
+| `catalogue-tri.json` | Le classement des outils fait sur le mur de classement : une bande par outil, un ordre, une raison |
 | `preferences.json` | Horaires, apps de travail, délai de dérive, marques de l'agence, modèle choisi pour le catalogue, accord pour lire l’installation, chemin de la base, délai avant « bloquée » |
 | `ai-cache/` | Les réponses de l'IA du jour |
 
